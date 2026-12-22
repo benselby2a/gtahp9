@@ -7,6 +7,7 @@ import { pack, unpack, STATE } from '../js/protocol.js';
 import { createShare } from '../js/share.js';
 import { DAMAGE } from '../js/damage.js';
 import { WANTED } from '../js/wanted.js';
+import { WEAPON } from '../js/weapons.js';
 
 function game(quiet = true) {
   const g = createGame(MAP);
@@ -143,6 +144,7 @@ test('the bat swings, somebody goes down, and word gets about', () => {
   g.folk.fill(w, { seed: 1, x: g.person.x + 1.2, y: g.person.y });
   w.owner = 1;
   g.person.a = g.person.pa = 0;
+  g.trouble.weapons.give(WEAPON.bat);
   for (let n = 0; n < 2; n++) {
     place(w, g.person.x + 1.2, g.person.y);
     g.trouble.attack = true;
@@ -174,6 +176,54 @@ test('a fast car sends somebody flying, a slow one doesn’t, and they get up', 
     steps(g, 45);
     assert.ok(w.off || w.state !== DOWN, 'still lying there');
   }
+});
+
+test('you start with bare hands, and pick things up off the ground and outside shops', () => {
+  const g = game(), w = g.trouble.weapons;
+  assert.deepEqual(w.carried(), [WEAPON.fist]);
+  const items = g.armoury.items;
+  assert.ok(items.filter(i => i.shop).length >= 8, 'shops');
+  assert.ok(items.some(i => i.weapon === WEAPON.bat && Math.hypot(i.x - g.person.x, i.y - g.person.y) < 32), 'a bat near the start');
+  for (const i of items) assert.ok(!buildingAt(g.world, i.x, i.y), 'one is inside a house');
+  for (const id of ['hardware', 'sports', 'kitchen', 'bakery']) {
+    const it = items.find(o => o.shop === id);
+    place(g.person, it.x, it.y);
+    const events = steps(g, 0.1);
+    assert.ok(events.some(e => e.type === 'pickup' && e.shop === id), id);
+    assert.ok(w.state.have[it.weapon]);
+  }
+  assert.ok(w.state.have[WEAPON.hammer]);
+  // thrown things run out
+  w.give(WEAPON.ball);
+  w.select(WEAPON.ball);
+  for (let n = 0; n < 6; n++) { g.trouble.attack = true; steps(g, 0.8); }
+  assert.ok(!w.state.have[WEAPON.ball]);
+  assert.equal(w.state.choice, WEAPON.fist);
+  // arrest takes the lot
+  w.give(WEAPON.bat);
+  wantedAt(g, 2);
+  steps(g, 70, () => !g.events.some(e => e.type === 'arrested'));
+  assert.deepEqual(w.carried(), [WEAPON.fist]);
+});
+
+test('weapons dent vehicles until they go bang', () => {
+  const g = game(), car = g.cars[0];
+  g.trouble.safe = 1e9;
+  g.trouble.weapons.give(WEAPON.hammer);
+  const side = car.a + Math.PI / 2, at = { x: car.x + Math.cos(side) * 2, y: car.y + Math.sin(side) * 2 };
+  for (let n = 0; n < 10; n++) {
+    place(g.person, at.x, at.y);
+    g.person.a = g.trouble.aimAt = side + Math.PI;
+    g.trouble.attack = true;
+    steps(g, 0.9, () => place(g.person, at.x, at.y));
+    if (!n) assert.equal(car.hp, 86);
+  }
+  assert.ok(car.burning || car.wreck, `hp ${car.hp}`);
+  assert.ok(g.trouble.wanted.stars >= 1);
+  // a ball does it from further off
+  const other = g.cars[1];
+  g.trouble.hit({ car: other }, WEAPON.ball, 0);
+  assert.equal(other.hp, 95);
 });
 
 test('a swing at a dog or cat never connects and earns a star at once', () => {

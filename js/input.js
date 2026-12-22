@@ -35,6 +35,8 @@ export function createInput(root) {
     if (k === 'KeyM' || k === 'Escape') actions.push(k === 'KeyM' ? 'map' : 'closemap');
     if (k === 'KeyH') actions.push('horn');
     if (k === 'KeyQ') actions.push('weapon');
+    if (/^Digit[1-7]$/.test(k)) actions.push('pick' + k.slice(5));
+    if (k === 'Escape') actions.push('closearms');
     if (k === 'KeyF' || k === 'KeyJ') actions.push('attack');
   });
   addEventListener('keyup', e => keys.delete(e.code));

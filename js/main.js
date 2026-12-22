@@ -96,7 +96,9 @@ function start() {
     else if (action === 'map') hud.toggleMap();
     else if (action === 'closemap') hud.toggleMap(false);
     else if (action === 'attack') swing = true;
-    else if (action === 'weapon') game.trouble.weapons.next();
+    else if (action === 'weapon') trouble.menu();
+    else if (action === 'closearms') trouble.menu(false);
+    else if (action.startsWith('pick')) trouble.pick(+action.slice(4) - 1);
     else if (action === 'horn' && game.car) { horn(); game.share.horn(); honked(game, game.car.x, game.car.y); }
   }
 

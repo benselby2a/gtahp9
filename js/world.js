@@ -297,3 +297,19 @@ export const clampToMap = (world, x, y) => {
   const [x0, y0, x1, y1] = box(world.bound);
   return [clamp(x, x0, x1), clamp(y, y0, y1)];
 };
+
+/** A spot three metres out from whichever wall of a building is nearest a road, or null. */
+export function doorstep(world, p) {
+  let door = null, least = Infinity;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+    const x = (p[i] + p[j]) / 2, y = (p[i + 1] + p[j + 1]) / 2;
+    if (Math.hypot(p[i] - p[j], p[i + 1] - p[j + 1]) < 3) continue;
+    for (const s of world.roads.near(x, y, 20)) {
+      const n = nearSeg(x, y, s.ax, s.ay, s.bx, s.by);
+      if (s.lv || n.d <= 3 || n.d >= least) continue;
+      const at = { x: x + (n.x - x) / n.d * 3, y: y + (n.y - y) / n.d * 3 };
+      if (!buildingAt(world, at.x, at.y)) { least = n.d; door = at; }
+    }
+  }
+  return door;
+}

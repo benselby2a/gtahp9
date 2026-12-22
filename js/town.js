@@ -9,7 +9,7 @@ import { building, churchTower, modelVillage } from './buildings.js';
 import { addTrees, addBarriers } from './plants.js';
 
 export { TILE };
-export const DECK_Y = 2.3;
+export const DECK_Y = 3.9;      // high enough for a train underneath
 const DETAIL_NEAR = 110, DETAIL_FAR = 190;
 // which detail lists go at which level: "trim" lasts longer than "fine"
 const TRIM = ['drive', 'kerb', 'paint', 'trim'], FINE = ['tuft', 'slab', 'fine'];

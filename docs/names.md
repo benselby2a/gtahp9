@@ -3,6 +3,7 @@
 Signs show each business's real name from the map (the user's choice, December 2026). Shops the map has no name for get a made-up one.
 
 ## Rules
+- Signs are sloped fascias in each business's usual colours and style of lettering, without logos (`js/shopsigns.js`).
 - Businesses the map names only on the building are listed in `BUSINESSES` in `js/text.js`.
 - Schools and nurseries have no sign.
 - No real business commits a crime, or is the victim of one, in a story.

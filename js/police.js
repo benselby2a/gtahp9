@@ -89,6 +89,9 @@ export function createPolice(game, units) {
       f.think = 1.5;
       f.path = Math.hypot(me.x - f.x, me.y - f.y) > 6 && !(inSight(game.world, f.x, f.y, me.x, me.y, 90) && !walled(game.world, f.x, f.y, me.x, me.y))
         ? roadPath(game.world, f.x, f.y, me.x, me.y) : null;
+      // don't go back to a junction already behind
+      const p = f.path;
+      while (p?.length > 1 && Math.hypot(p[1][0] - f.x, p[1][1] - f.y) < Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) + 2) p.shift();
     }
     while (f.path?.length && Math.hypot(f.path[0][0] - f.x, f.path[0][1] - f.y) < 3) f.path.shift();
     return f.path?.length ? { x: f.path[0][0], y: f.path[0][1] } : me;
@@ -103,6 +106,12 @@ export function createPolice(game, units) {
       if (f.car && !f.car.off && units.goFoot(f, f.car.x, f.car.y, LAW.officer, dt, 2) > 2 && d < 70) return;
       if (!f.car && d < 45) { units.goFoot(f, f.x * 2 - me.x, f.y * 2 - me.y, 2.5, dt); return; }
       wait[f.kind] = 8;
+      return units.dropFoot(f);
+    }
+    // stuck somewhere far off: give up, and somebody fresh turns up
+    if (d < (f.gained ?? Infinity) - 5 || d < 15) { f.gained = d; f.since = 0; }
+    else if ((f.since = (f.since || 0) + dt) > 12) {
+      wait[f.kind] = 1;
       return units.dropFoot(f);
     }
     if (f.kind === 'dog') {

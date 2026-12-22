@@ -7,6 +7,7 @@ import { sirenOn, WATER } from './units.js';
 import { healthOf, DAMAGE } from './damage.js';
 import { DOWN } from './reactions.js';
 import { WEAPONS } from './weapons.js';
+import { weaponGeometry } from './weaponmodels.js';
 import { UNIT_LINES } from './text.js';
 import { DECK_Y } from './town.js';
 import { lerp, wrap } from './util.js';
@@ -84,6 +85,27 @@ export function createTroubleView(scene, game) {
   const blue = pool(scene, () => mesh(geometry.lamp, plain(0x2f7bff)));
   const glow = pool(scene, () => mesh(new THREE.CircleGeometry(1.3, 14).rotateX(-Math.PI / 2), see(0x3a80ff, 0.3)));
   const dents = pool(scene, () => mesh(geometry.ticket, plain(0x39333f)));
+  const pickups = pool(scene, () => mesh(geometry.ball, material));
+  const halos = pool(scene, () => mesh(new THREE.RingGeometry(0.6, 0.82, 20).rotateX(-Math.PI / 2), see(0xffe14a, 0.8)));
+  // the path of a swing
+  const arc = mesh(new THREE.BufferGeometry(), see(0xffffff, 0.55));
+  arc.material.side = THREE.DoubleSide;
+  arc.visible = false;
+  scene.add(arc);
+  let arcFor = -1;
+  function swung(t) {
+    const { swing, choice } = t.weapons.state, w = WEAPONS[choice], p = game.person;
+    arc.visible = swing > 0 && !game.car && !!w.reach;
+    if (!arc.visible) return;
+    if (arcFor !== choice) {
+      arcFor = choice;
+      arc.geometry.dispose();
+      arc.geometry = new THREE.RingGeometry(w.reach * 0.55, w.reach, 16, 1, -w.arc, w.arc * 2).rotateX(-Math.PI / 2);
+    }
+    arc.position.set(p.x, 1, p.y);
+    arc.rotation.y = -p.a;
+    arc.material.opacity = swing * 2.2;
+  }
   const ticket = mesh(geometry.ticket, plain(0xf2d22c));
   ticket.visible = false;
 
@@ -169,7 +191,7 @@ export function createTroubleView(scene, game) {
           flame.scale.setScalar(0.7 + Math.sin(time * 13 + i * 3) * 0.25);
         }
       }
-      if (c.ai?.line & WATER) {
+      if (c.type === 'fire' && c.ai?.line & WATER) {
         // another player's engine: we only know that it is on, and which way it faces
         const to = !c.remote && c.spray || { x: c.x + cos * 12, y: c.y + sin * 12 };
         const fx = c.x + cos * c.spec.len * 0.3, fz = c.y + sin * c.spec.len * 0.3;
@@ -194,6 +216,16 @@ export function createTroubleView(scene, game) {
         const o = (w.id === 'ball' ? balls : scones).next();
         o.position.set(lerp(s.px, s.x, blend), 1.2 + Math.sin(gone * Math.PI) * 1.2, lerp(s.py, s.y, blend));
       }
+      swung(t);
+      for (const it of game.armoury.items) {
+        if (it.gone > 0 || !seen(it)) continue;
+        const o = pickups.next();
+        o.geometry = weaponGeometry(it.weapon);
+        o.scale.setScalar(1.3);
+        o.position.set(it.x, 0.7 + Math.sin(time * 3 + it.x) * 0.15, it.y);
+        o.rotation.y = time * 1.5;
+        halos.next().position.set(it.x, 0.12, it.y);
+      }
       for (const c of t.weapons.crumbs) scones.next().position.set(c.x, 0.15, c.y);
       for (const w of game.folk.list) if (!w.off && w.state === DOWN && seen(w)) dizzy(w.x, w.y, 1);
       const park = t.park;
@@ -208,7 +240,7 @@ export function createTroubleView(scene, game) {
         rotor.rotation.y = time * 22;
         beam.position.x = h.x; beam.position.z = h.y;
       }
-      for (const p of [starPool, balls, scones, smoke, flames, water, blue, glow, dents]) p.done();
+      for (const p of [starPool, balls, scones, smoke, flames, water, blue, glow, dents, pickups, halos]) p.done();
     },
     /** What wardens, officers and the rest are saying: one line each, now and then. */
     speakers() {

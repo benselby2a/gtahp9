@@ -11,7 +11,7 @@ export const WANTED = {
   woods: 2.5,                   // fades this much faster among trees
   newCar: 2, newCarFor: 20,     // and faster for a while after changing car
   sight: 55,
-  cost: { hit: 1.5, knockout: 2.5, officer: 4, report: 2, jack: 1, ram: 2, smash: 0.2 },
+  cost: { hit: 1.5, knockout: 2.5, officer: 4, report: 2, jack: 1, ram: 2, smash: 0.2, nick: 1, vandal: 0.5 },
 };
 
 export function createWanted(world) {

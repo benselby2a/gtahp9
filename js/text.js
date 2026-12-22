@@ -36,13 +36,13 @@ export const UI = {
   mapTitle: 'Beaconsfield',
   policeStation: 'Police Station',
   hit: 'HIT',
-  swap: 'Swap weapon',
+  swap: 'Choose a weapon',
   health: 'Health',
   wanted: 'Wanted',
   carryOn: 'Carry on',
   arrestedTitle: 'Arrested',
   hospitalTitle: 'Knocked out',
-  keys: 'WASD or arrows to move · E get in or out · Space handbrake · Shift run · F or click to hit · Q swap weapon · H horn · M map',
+  keys: 'WASD or arrows to move · E get in or out · Space handbrake · Shift run · F or click to hit · Q weapons · H horn · M map',
   touch: 'Left thumb to walk, or drag left and right to steer · pedals and HIT on the right · tap the little map for the big one',
   broke: 'Something has gone wrong. The parish council has been informed.',
 };
@@ -282,11 +282,14 @@ export const HOSPITAL = [
   'You’ve been stitched up, medically. Parking was extra. Bill: £{n}.',
 ];
 export const NOTICES = {
+  pickup: 'You picked up: {what}.',
+  took: 'Borrowed from {shop}: {what}.',
   ticket: 'Parking ticket: £{n}. You left it on the road.',
   report: 'Somebody has made a phone call.',
   animal: 'You swung at an animal. Everyone saw.',
 };
-export const WEAPON_NAMES = ['Bat', 'Ball', 'Scone'];
+export const WEAPON_NAMES = ['Cricket bat', 'Cricket balls', 'Scones', 'Bare hands', 'Hammer', 'Frying pan', 'Baguette'];
+export const SHOP_NAMES = { hardware: 'Nuts About Bolts', sports: 'Jolly Good Sport', kitchen: 'Pots & Pardons', bakery: 'The Daily Crust' };
 
 /** What pops out of a crash, a smash or a puddle. */
 export const BANGS = {

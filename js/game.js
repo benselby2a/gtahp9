@@ -1,6 +1,6 @@
 // The player, the cars and getting in and out of them. No drawing here.
 import { rng, SEED, nearSeg, inPoly } from './util.js';
-import { createWorld, roadAt, surfaceAt, buildingAt, insideMap, clampToMap, MAIN } from './world.js';
+import { createWorld, roadAt, surfaceAt, buildingAt, insideMap, clampToMap, doorstep, MAIN } from './world.js';
 import { createCar, stepCars, speedOf, corners, segmentContact, TYPES } from './vehicles.js';
 import { createPerson, stepPerson } from './people.js';
 import { createTraffic, SHOPS } from './traffic.js';
@@ -13,6 +13,7 @@ import { createCats } from './animals.js';
 import { createPuddles } from './puddles.js';
 import { createPigeons } from './pigeons.js';
 import { createTrouble } from './trouble.js';
+import { createArmoury } from './armoury.js';
 import { UI } from './text.js';
 
 const START_NAME = 'Vinny & Ted';
@@ -35,6 +36,7 @@ export function createGame(map) {
   game.cats = createCats(world, cars.slice(1), game.folk.ground.quiet);
   game.puddles = createPuddles(world);
   game.pigeons = createPigeons(game.folk.ground.paths, game.folk.ground.pose, start.person);
+  game.armoury = createArmoury(world, game.folk.ground.paths, game.folk.ground.pose, start.person);
   game.trouble = createTrouble(game);
   return game;
 }
@@ -118,20 +120,6 @@ export function addPoliceStation(world) {
   }
   Object.assign(best.b, { s: [UI.policeStation], police: true });
   pois.police = { n: UI.policeStation, x: best.x, y: best.y, door: doorstep(world, best.b.p) };
-}
-
-// three metres out from whichever wall is nearest a road
-function doorstep(world, p) {
-  let door = null, least = Infinity;
-  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
-    const x = (p[i] + p[j]) / 2, y = (p[i + 1] + p[j + 1]) / 2;
-    if (Math.hypot(p[i] - p[j], p[i + 1] - p[j + 1]) < 3) continue;
-    for (const s of world.roads.near(x, y, 20)) {
-      const n = nearSeg(x, y, s.ax, s.ay, s.bx, s.by);
-      if (!s.lv && n.d > 3 && n.d < least) { least = n.d; door = { x: x + (n.x - x) / n.d * 3, y: y + (n.y - y) / n.d * 3 }; }
-    }
-  }
-  return door;
 }
 
 /** Outside Vinny & Ted: a hatchback at the kerb and you on the pavement beside it. */

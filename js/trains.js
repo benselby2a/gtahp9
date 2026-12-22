@@ -22,6 +22,13 @@ export function createTrains(map) {
     return false;
   });
 
+  /** 0 on the ground to 1 up on a bridge of its own, easing up and down either side. */
+  const upAt = (x, y) => {
+    let d = Infinity;
+    for (const r of bridges) for (let i = 0; i + 3 < r.p.length; i += 2) d = Math.min(d, nearSeg(x, y, r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3]).d);
+    return Math.max(0, Math.min(1, 1 - (d - TRAIN.long / 2) / TRAIN.long));
+  };
+
   function point(d) {
     let i = 1;
     while (i < at.length - 1 && at[i] < d) i++;
@@ -57,7 +64,7 @@ export function createTrains(map) {
         const along = d - i * step - TRAIN.long / 2;
         if (along < 0 || along > length) continue;
         const q = point(dir > 0 ? along : length - along);
-        out.push({ x: q.x, y: q.y, a: dir > 0 ? q.a : wrap(q.a + Math.PI), v, head: i === 0, key: n * 10 + i });
+        out.push({ x: q.x, y: q.y, up: upAt(q.x, q.y), a: dir > 0 ? q.a : wrap(q.a + Math.PI), v, head: i === 0, key: n * 10 + i });
       }
     }
     return out;

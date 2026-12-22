@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { shapes, material } from './shapes.js';
 import { TRAIN } from './trains.js';
+import { DECK_Y } from './town.js';
 
 function carriage(head) {
   const s = shapes(), l = TRAIN.long, w = TRAIN.wide, side = 0x2f5fa8;
@@ -28,7 +29,7 @@ export function createTrainView(scene, game) {
       m.visible = !!t;
       if (!t) return;
       m.geometry = geometry[t.head ? 1 : 0];
-      m.position.set(t.x, 0.1, t.y);
+      m.position.set(t.x, 0.1 + t.up * DECK_Y, t.y);
       m.rotation.y = -t.a;
     });
   };

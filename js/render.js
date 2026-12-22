@@ -6,7 +6,8 @@ import { setBroken } from './plants.js';
 import { carModel, animateCar } from './cars.js';
 import { personModel, walk } from './figures.js';
 import { marker, signModel, debris } from './art.js';
-import { isVinny } from './buildings.js';
+import { frontWall } from './buildings.js';
+import { shopSign } from './shopsigns.js';
 import { speedOf } from './vehicles.js';
 import { createTrafficView } from './trafficview.js';
 import { createStreet } from './streetview.js';
@@ -17,7 +18,9 @@ import { createSkids } from './skids.js';
 import { createEffects } from './fxview.js';
 import { createFolkView } from './folkview.js';
 import { createTroubleView } from './troubleview.js';
-import { rng, SEED, lerp, wrap, clamp, inPoly, nearSeg } from './util.js';
+import { holdWeapon } from './weaponmodels.js';
+import { WEAPON } from './weapons.js';
+import { rng, SEED, lerp, wrap, clamp, inPoly } from './util.js';
 import { roadAt, buildingAt, MAIN } from './world.js';
 import { BUSINESSES, MADE_UP, SIGNS, ROAD_CLOSED, SHOUTS, ARGUE, JACKED, YIELD } from './text.js';
 
@@ -78,15 +81,22 @@ export function createRenderer(canvas, game) {
       const d = Math.hypot(s.x - x, s.y - y);
       if (!s.mesh && d < SIGN_NEAR && made < 2) {
         made++;
-        s.mesh = signModel(s.text, s.width, s.style);
-        s.mesh.position.set(s.x, s.h, s.y);
+        if (s.wall) {
+          s.shop = shopSign(s.text, s.wall, s.h);
+          s.mesh = s.shop.mesh;
+        } else {
+          s.mesh = signModel(s.text, s.width, s.style);
+          s.mesh.position.set(s.x, s.h, s.y);
+        }
         scene.add(s.mesh);
       } else if (s.mesh && d > SIGN_FAR) {
         scene.remove(s.mesh);
-        s.mesh.material.map.dispose(); s.mesh.material.dispose(); s.mesh.geometry.dispose();
-        s.mesh = null;
+        if (s.shop) s.shop.dispose();
+        else { s.mesh.material.map.dispose(); s.mesh.material.dispose(); s.mesh.geometry.dispose(); }
+        s.mesh = s.shop = null;
       }
-      if (s.mesh) s.mesh.rotation.z = view.yaw;      // always the right way up
+      if (s.shop) s.shop.face(view.yaw);
+      else if (s.mesh) s.mesh.rotation.z = view.yaw;      // always the right way up
     }
   }
 
@@ -104,8 +114,11 @@ export function createRenderer(canvas, game) {
     person.visible = !car;
     place(person, p);
     // the swing of the bat
-    const swing = game.trouble.weapons.state.swing;
+    const { swing, choice } = game.trouble.weapons.state;
+    holdWeapon(person, choice);
     if (!car) walk(person, p.stride, Math.hypot(p.vx, p.vy));
+    // held out in front, where it can be seen
+    if (!car && choice !== WEAPON.fist) person.userData.arms[1].rotation.z = 0.9;
     if (!car && swing > 0) person.userData.arms[1].rotation.z = 0.4 + swing * 9;
     const me = car || p;
     const x = lerp(me.px, me.x, blend), y = lerp(me.py, me.y, blend);
@@ -225,20 +238,8 @@ function makeSigns(world) {
     if (!b.s && !BUSINESSES.includes(b.n)) return;
     const [shop, type] = b.s || [], name = shop || b.n, list = MADE_UP[type] || MADE_UP.other;
     const text = name || list[i % list.length];
-    // on the wall that faces the nearest road
-    let best = null;
-    for (let k = 0, j = b.p.length - 2; k < b.p.length; j = k, k += 2) {
-      const len = Math.hypot(b.p[k] - b.p[j], b.p[k + 1] - b.p[j + 1]);
-      if (len < 3) continue;
-      const x = (b.p[k] + b.p[j]) / 2, y = (b.p[k + 1] + b.p[j + 1]) / 2;
-      let near = 40;
-      for (const s of world.roads.near(x, y, 20)) near = Math.min(near, nearSeg(x, y, s.ax, s.ay, s.bx, s.by).d);
-      const score = near - Math.min(len, 12) * 0.5;
-      if (!best || score < best.score) best = { score, x, y };
-    }
-    if (!best) return;
-    const width = clamp(text.length * 0.55, 5, 11);
-    out.push({ text, x: best.x, y: best.y, h: b.h + 2, width, style: isVinny(b) ? 'vinny' : 'shop' });
+    const wall = frontWall(world, b);
+    if (wall) out.push({ text, x: wall.x, y: wall.y, wall, h: b.h });
   });
   map.closures.forEach(([x, y, a], i) => {
     out.push({ text: ROAD_CLOSED[i % ROAD_CLOSED.length], x: x - Math.cos(a) * 6, y: y - Math.sin(a) * 6, h: 2.2, width: 7, style: 'closed' });

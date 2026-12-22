@@ -1,6 +1,7 @@
 // What trouble puts on the screen: health, stars, money, short notices and the card you get
 // when you are arrested or knocked out.
-import { UI, WANTED_NAMES, WANTED_GONE, ARRESTED, HOSPITAL, NOTICES, WEAPON_NAMES } from './text.js';
+import { UI, WANTED_NAMES, WANTED_GONE, ARRESTED, HOSPITAL, NOTICES, WEAPON_NAMES, SHOP_NAMES } from './text.js';
+import { WEAPONS } from './weapons.js';
 import { TROUBLE } from './trouble.js';
 
 const $ = id => document.getElementById(id);
@@ -8,11 +9,33 @@ const pick = list => list[Math.floor(Math.random() * list.length)];
 
 export function createTroubleHud(game) {
   const stars = $('stars'), bar = $('health'), fill = bar.firstElementChild, money = $('money'),
-    notice = $('notice'), card = $('caught'), weapon = $('weapon');
+    notice = $('notice'), card = $('caught'), weapon = $('weapon'), arms = $('arms');
   const [title, words, button] = card.firstElementChild.children;
   let left = 0, opened = 0, shown = '';
   bar.setAttribute('aria-label', UI.health);
   weapon.setAttribute('title', UI.swap);
+  weapon.setAttribute('aria-label', UI.swap);
+  arms.setAttribute('aria-label', UI.swap);
+
+  const span = (kind, text) => Object.assign(document.createElement('span'), { className: kind, textContent: text });
+  const count = i => Number.isFinite(game.trouble.weapons.state.have[i]) ? `×${game.trouble.weapons.state.have[i]}` : '';
+  const face = i => [span('icon', WEAPONS[i].icon), span('name', WEAPON_NAMES[i]), span('count', count(i))];
+
+  /** The list of what you are carrying, to choose from. */
+  function list() {
+    const w = game.trouble.weapons;
+    arms.replaceChildren(...w.carried().map(i => {
+      const b = document.createElement('button');
+      b.append(...face(i));
+      b.setAttribute('aria-pressed', i === w.state.choice);
+      b.addEventListener('pointerdown', e => { e.preventDefault(); w.select(i); arms.hidden = true; });
+      return b;
+    }));
+  }
+  function menu(open = arms.hidden) {
+    arms.hidden = !open;
+    if (open) list();
+  }
   // not too quick, or a thumb already on its way down dismisses it unread
   button.addEventListener('click', () => { if (performance.now() - opened > 500) card.hidden = true; });
   addEventListener('keydown', e => { if (!card.hidden && e.code === 'Enter' && performance.now() - opened > 800) card.hidden = true; });
@@ -33,7 +56,15 @@ export function createTroubleHud(game) {
 
   return {
     get open() { return !card.hidden; },
+    menu,
+    /** By number, as listed. */
+    pick(n) { const w = game.trouble.weapons, i = w.carried()[n]; if (i !== undefined) { w.select(i); arms.hidden = true; } },
     event(e) {
+      if (e.type === 'arrested' || e.type === 'hospital') arms.hidden = true;
+      if (e.type === 'pickup') {
+        say((e.shop ? NOTICES.took.replace('{shop}', SHOP_NAMES[e.shop]) : NOTICES.pickup).replace('{what}', WEAPON_NAMES[e.weapon]), 3);
+        if (!arms.hidden) list();
+      }
       if (e.type === 'arrested') caught(UI.arrestedTitle, pick(ARRESTED).replace('{n}', e.amount));
       else if (e.type === 'hospital') caught(UI.hospitalTitle, pick(HOSPITAL).replace('{n}', e.amount));
       else if (e.type === 'ticket') say(NOTICES.ticket.replace('{n}', e.amount), 5);
@@ -46,7 +77,8 @@ export function createTroubleHud(game) {
     },
     update(dt) {
       const t = game.trouble, n = t.wanted.stars;
-      const key = `${n} ${Math.ceil(t.hp)} ${t.money} ${t.weapons.state.choice} ${n && !t.wanted.seen}`;
+      const held = t.weapons.state.choice;
+      const key = `${n} ${Math.ceil(t.hp)} ${t.money} ${held} ${count(held)} ${n && !t.wanted.seen}`;
       if (left > 0 && (left -= dt) <= 0) notice.hidden = true;
       if (key === shown) return;
       shown = key;
@@ -60,7 +92,8 @@ export function createTroubleHud(game) {
       fill.style.width = `${t.hp / TROUBLE.health * 100}%`;
       bar.setAttribute('aria-valuenow', Math.ceil(t.hp));
       money.textContent = `£${t.money}`;
-      weapon.textContent = WEAPON_NAMES[t.weapons.state.choice];
+      weapon.replaceChildren(...face(held));
+      if (game.car) arms.hidden = true;
     },
   };
 }

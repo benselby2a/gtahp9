@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { test, run, assert } from './helpers.js';
 
 const source = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
@@ -44,6 +45,15 @@ function device() {
   return { net, stores, install, start, ask };
 }
 const all = build => [`${build}:index.html`, `${build}:map.js`, `${build}:js/main.js`];
+
+// the other tests never load the screen files, so a slip in one would only show in a browser
+test('every script parses', () => {
+  const dir = new URL('../js/', import.meta.url);
+  for (const f of readdirSync(dir)) {
+    const r = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: readFileSync(new URL(f, dir)) });
+    assert.equal(r.status, 0, `${f}: ${String(r.stderr).split('\n').find(l => l.includes('Error'))}`);
+  }
+});
 
 test('a new build is used whole, and the old one is thrown away', async () => {
   const d = device();

@@ -87,8 +87,16 @@ body:not(.playing) #bubbles { visibility: hidden; }
 #fight { position: absolute; right: calc(12px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 10px; pointer-events: none !important; }
 #fight > * { pointer-events: auto; }
 #attack { width: 92px; height: 92px; background: #b8473cdd; font-size: 20px; touch-action: none; }
-#weapon { min-width: 76px; background: #2b2233cc; font-size: 14px; }
-.driving #fight, body:not(.touch) #attack { display: none; }
+#weapon { width: 92px; min-height: 80px; border-radius: 18px; background: #2b2233ee; border-color: #ffd45c; padding: 4px; display: grid; justify-items: center; line-height: 1.1; }
+#fight .icon { font-size: 38px; }
+#fight .name { font-size: 12px; }
+#fight .count:empty { display: none; }
+#arms { position: absolute; right: calc(116px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); display: grid; gap: 6px; max-height: 70vh; overflow-y: auto; background: #2b2233f2; border: 3px solid #fff; border-radius: 16px; padding: 8px; touch-action: pan-y; }
+#arms button { display: flex; align-items: center; gap: 10px; border-radius: 12px; min-width: 180px; text-align: left; border-width: 2px; }
+#arms button[aria-pressed="true"] { border-color: #ffd45c; background: #4a3d5c; }
+#arms .icon { font-size: 26px; }
+#arms .name { flex: 1; }
+.driving #fight, .driving #arms, body:not(.touch) #attack { display: none; }
 body:not(.touch) #fight { bottom: 20px; }
 #caught { position: fixed; inset: 0; display: grid; place-items: center; background: #2b223388; padding: 16px; z-index: 5; }
 #caught h2 { margin: 0; font-size: 30px; color: #ffd45c; }

@@ -11,7 +11,7 @@ export function marker() {
 
 /** A flat board with writing on it, to be read from above. */
 export function signModel(text, width, style) {
-  const look = { shop: ['#2b2233', '#fff6d8', '#f2c13c'], road: ['#fffdf2', '#2b2233', '#2b2233'], closed: ['#f2c13c', '#2b2233', '#2b2233'], vinny: ['#1f4a3a', '#fff6d8', '#fff6d8'] }[style];
+  const look = { road: ['#fffdf2', '#2b2233', '#2b2233'], closed: ['#f2c13c', '#2b2233', '#2b2233'] }[style];
   const canvas = document.createElement('canvas'), x = canvas.getContext('2d');
   const size = 44, font = `700 ${size}px 'Trebuchet MS', system-ui, sans-serif`, limit = style === 'road' || style === 'closed' ? 420 : 900;
   x.font = font;

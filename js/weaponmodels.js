@@ -1,0 +1,42 @@
+// What each weapon looks like, in the hand and on the ground. Drawn large, to be seen from above.
+import * as THREE from '../lib/three.module.min.js';
+import { shapes, material } from './shapes.js';
+import { WEAPONS } from './weapons.js';
+
+const WOOD = 0xf0d296, DARK = 0x6b4a30, STEEL = 0xc9ccd4, BLACK = 0x2a2830, CRUST = 0xd99a3e;
+
+// each points along +x, held at the origin
+const DRAW = {
+  bat(s) { s.box(0.12, 0, 0, 0.34, 0.09, 0.09, 0x2f6fd0); s.box(0.72, 0, 0, 0.9, 0.1, 0.26, WOOD); },
+  ball(s) { s.post(0.14, 0, 0.19, 0.19, -0.17, 0.17, 0xd8332b, 10, 0.7); },
+  scone(s) { s.post(0.14, 0, 0.21, 0.21, -0.12, 0.04, CRUST, 10); s.post(0.14, 0, 0.21, 0.21, 0.04, 0.16, 0xf2c878, 10, 0.6); },
+  fist() {},
+  hammer(s) { s.box(0.36, 0, 0, 0.75, 0.09, 0.1, DARK); s.box(0.76, 0, 0, 0.24, 0.22, 0.56, STEEL); },
+  pan(s) { s.box(0.26, 0, 0, 0.55, 0.08, 0.1, BLACK); s.post(0.82, 0, 0.34, 0.34, -0.06, 0.06, BLACK, 14); s.post(0.82, 0, 0.26, 0.26, 0.06, 0.08, 0x55525c, 14); },
+  baguette(s) {
+    s.post(0.2, 0, 0.3, 0.13, -0.09, 0.09, CRUST, 8); s.post(0.66, 0, 0.3, 0.13, -0.09, 0.09, CRUST, 8); s.post(1.05, 0, 0.22, 0.12, -0.08, 0.08, CRUST, 8);
+    for (const x of [0.25, 0.55, 0.85]) s.box(x, 0.095, 0, 0.09, 0.02, 0.18, 0xf7dfa8);
+  },
+};
+
+const cache = new Map();
+export function weaponGeometry(i) {
+  if (!cache.has(i)) {
+    const s = shapes();
+    DRAW[WEAPONS[i].id](s);
+    cache.set(i, s.geometry());
+  }
+  return cache.get(i);
+}
+
+/** The weapon in somebody's right hand: call each frame with its number (fists show nothing). */
+export function holdWeapon(model, i) {
+  let m = model.userData.weapon;
+  if (!m) {
+    m = model.userData.weapon = new THREE.Mesh(undefined, material);
+    m.position.set(0.04, -0.58, 0.02);
+    model.userData.arms[1].add(m);
+  }
+  m.visible = WEAPONS[i].id !== 'fist';
+  if (m.visible) m.geometry = weaponGeometry(i);
+}

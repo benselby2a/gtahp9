@@ -5,7 +5,7 @@ import { createUnits, FOOT_KINDS } from './units.js';
 import { createPolice } from './police.js';
 import { createRescue } from './rescue.js';
 import { createWeapons, WEAPONS } from './weapons.js';
-import { crashes, stepDamage } from './damage.js';
+import { crashes, stepDamage, knock } from './damage.js';
 import { witness, fling, ATTACKED, DOWN, FIGHT } from './reactions.js';
 import { temperOf, GOOSE } from './townsfolk.js';
 import { onRoadNear } from './pilot.js';
@@ -52,7 +52,30 @@ export function createTrouble(game) {
       if (p.foot && !p.down) out.push({ x: p.person.x, y: p.person.y, lv: p.person.lv, player: p });
       for (const f of p.feet || []) if (!(f.down > 0)) out.push({ x: f.x, y: f.y, ...(f.kind === 'dog' ? { animal: f } : { foot: f, theirs: p }) });
     }
+    // vehicles last, so that a ball meant for somebody beside one finds them first
+    for (const c of game.all) if (!c.off && c !== game.car && Math.abs(c.x - me().x) < 30 && Math.abs(c.y - me().y) < 30) out.push({ x: c.x, y: c.y, lv: c.lv, car: c });
     return out;
+  }
+
+  const LAW = ['police', 'watch', 'ambulance', 'fire'];
+  /** Dents for a vehicle of ours. Its alarm goes off, or its driver has something to say. */
+  function dent(c, power) {
+    knock(c, power);
+    if (c.driver === 'ai' && c.ai && !c.unit && c.ai.mood < 2) { Object.assign(c.ai, { mood: 2, moodTime: 0, line: (c.ai.line + 5) & 255 }); note('honk', { x: c.x, y: c.y }); }
+    else if (!c.driver) note('alarm', { car: c });
+  }
+
+  /** You took a swing at a vehicle. */
+  function bash(c, weapon, a) {
+    const w = WEAPONS[weapon];
+    if (!w.car) return;
+    note('thwack', { x: c.x, y: c.y });
+    if (c.wreck || c.burning) return;
+    if (LAW.includes(c.type)) wanted.add('officer'); else wanted.add('vandal');
+    if (!c.remote) return dent(c, w.car);
+    // somebody else's to look after
+    const slot = c.slot !== undefined, target = slot ? c.slot : game.cars.indexOf(c);
+    if (c.owner) t.outbox.push({ to: c.owner, what: slot ? 4 : 3, target, weapon, a });
   }
 
   const speaker = (w, set, group) => Object.assign(w, { set, line: game.folk.decks.draw(set, group), part: 0, sayT: 3 });
@@ -77,6 +100,7 @@ export function createTrouble(game) {
   /** You hit something. */
   function hit(target, weapon, a) {
     const w = WEAPONS[weapon];
+    if (target.car) return bash(target.car, weapon, a);
     if (target.animal) {
       // it is somewhere else by the time you get there, and everybody saw you try
       const o = target.animal;
@@ -101,7 +125,7 @@ export function createTrouble(game) {
     } else if (target.folk) note('scone', { x: target.x, y: target.y });
   }
 
-  const CAR = 3;             // sent in place of a weapon's number
+  const CAR = 255;           // sent in place of a weapon's number
 
   /** Is this spot under the nose or wheels of the car? */
   const under = (c, x, y) => {
@@ -145,6 +169,9 @@ export function createTrouble(game) {
       const p = game.folk.list[h.target], by = peers().find(q => q.id === from);
       if (p && !p.off && !p.remote && h.weapon === CAR) fling(p, Math.cos(h.a) * 10, Math.sin(h.a) * 10);
       else if (p && !p.off && !p.remote && by) game.folk.strike(p, w.power, { id: from, x: by.person.x, y: by.person.y });
+    } else if (h.what === 3 || h.what === 4) {
+      const c = (h.what === 3 ? game.cars : game.traffic.cars)[h.target];
+      if (c && !c.off && !c.remote) dent(c, w.car || 0);
     } else {
       const f = units.feet.find(o => o.id === h.target);
       if (f) strikeFoot(f, w.power);
@@ -221,6 +248,7 @@ export function createTrouble(game) {
   }
 
   function arrest() {
+    weapons.empty();       // confiscated
     const fine = Math.max(TROUBLE.minFine, TROUBLE.fine * wanted.stars);
     t.money = Math.max(0, t.money - fine);
     note('arrested', { amount: fine });
@@ -230,6 +258,18 @@ export function createTrouble(game) {
     t.money = Math.max(0, t.money - TROUBLE.bill);
     note('hospital', { amount: TROUBLE.bill });
     restart('hospital');
+  }
+
+  /** Walk over something and it is yours. Out of a shop's doorway, somebody may mind. */
+  function collect(dt) {
+    if (game.car) return;
+    game.armoury.step(dt, game.person, it => {
+      if (!weapons.give(it.weapon)) return false;
+      note('pickup', { weapon: it.weapon, shop: it.shop });
+      const seen = it.shop && game.folk.list.some(w => !w.off && w.state !== DOWN && inSight(game.world, w.x, w.y, it.x, it.y, ATTACKED.witness));
+      if (seen) wanted.add('nick');
+      return true;
+    });
   }
 
   /** A car you left on the road gets a sticker after half a minute. */
@@ -291,6 +331,7 @@ export function createTrouble(game) {
     t.attack = false;
     weapons.step(dt, list, hit);
     shoves();
+    collect(dt);
     runOver(dt);
 
     crashes(game.events);
