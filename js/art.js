@@ -33,6 +33,15 @@ export function signModel(text, width, style) {
   const height = width * canvas.height / canvas.width;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: texture }));
   mesh.rotation.x = -Math.PI / 2;
+  mesh.userData.height = height;
+  // legs, for when it is seen standing up
+  const posts = mesh.userData.posts = new THREE.Group();
+  for (const side of [-0.36, 0.36]) {
+    const post = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 1.8), new THREE.MeshBasicMaterial({ color: 0x6b4a34 }));
+    post.position.set(side * width, -height / 2 - 0.85, 0);
+    posts.add(post);
+  }
+  mesh.add(posts);
   return mesh;
 }
 

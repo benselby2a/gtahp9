@@ -3,6 +3,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { nearSeg } from './util.js';
 import { DRIVE } from './world.js';
+import { DECK_Y, surveyDecks, deckHeight } from './deckheight.js';
 import { TILE, Tiles, list, quad, ribbon, dashes, block, fill, geometry } from './mesh.js';
 import { L, groundBase, groundIndex, groundDetail } from './ground.js';
 import { building } from './buildings.js';
@@ -10,13 +11,13 @@ import { addLandmarks } from './landmarks.js';
 import { addTrees, addBarriers } from './plants.js';
 
 export { TILE };
-export const DECK_Y = 3.9;      // high enough for a train underneath
 const DETAIL_NEAR = 110, DETAIL_FAR = 190;
 // which detail lists go at which level: "trim" lasts longer than "fine"
 const TRIM = ['drive', 'kerb', 'paint', 'trim'], FINE = ['tuft', 'slab', 'fine'];
 
 export function buildTown(world) {
   const map = world.map;
+  surveyDecks(world);
   const tiles = new Tiles(), group = new THREE.Group();
   groundBase(tiles, map);
 
@@ -142,7 +143,17 @@ function createDetail(world, group, meshOf) {
 /** Bridges, each with its own material so it can fade when you are under it. */
 function addDecks(map, group) {
   const list = [];
-  const make = (p, width, road, rail) => {
+  /** The same line with a point every couple of metres, so that it can bend up and over. */
+  const often = p => {
+    const out = [p[0], p[1]];
+    for (let i = 0; i + 3 < p.length; i += 2) {
+      const n = Math.max(1, Math.ceil(Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]) / 2));
+      for (let k = 1; k <= n; k++) out.push(p[i] + (p[i + 2] - p[i]) * k / n, p[i + 1] + (p[i + 3] - p[i + 1]) * k / n);
+    }
+    return out;
+  };
+  const make = (line, width, road, rail, edge) => {
+    const p = edge ? often(line) : line;
     const t = { pos: [], col: [] };
     if (rail) {
       ribbon(t, p, 3.6, DECK_Y, 0x9b8f7e, 0, false);
@@ -161,12 +172,19 @@ function addDecks(map, group) {
         }
       }
     }
+    if (edge) {
+      // built flat, then bent; near the ends the sides go down to the ground
+      for (let i = 0; i < t.pos.length; i += 3) {
+        const h = deckHeight(edge, t.pos[i], t.pos[i + 2]), low = t.pos[i + 1] < DECK_Y - 0.5;
+        t.pos[i + 1] = low && h < 3 ? 0 : Math.max(0.02, t.pos[i + 1] - DECK_Y + h);
+      }
+    }
     const mesh = new THREE.Mesh(geometry(t), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true }));
     mesh.renderOrder = 1;
     group.add(mesh);
     list.push({ mesh, p, half: width / 2 + 0.8 });
   };
-  for (const e of map.edges) if (e.l) make(e.p, e.w, DRIVE.has(e.t), false);
+  for (const e of map.edges) if (e.l) make(e.p, e.w, DRIVE.has(e.t), false, e);
   for (const r of map.rails) if (r.l) make(r.p, 3, false, true);
   return list;
 }

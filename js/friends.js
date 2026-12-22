@@ -4,7 +4,7 @@ import { nameTag } from './art.js';
 import { personModel, dropPerson, walk } from './figures.js';
 import { CHARACTERS } from './characters.js';
 import { COLOURS } from './protocol.js';
-import { DECK_Y } from './town.js';
+import { heightAt } from './deckheight.js';
 import { lerp, wrap } from './util.js';
 import { UI, MODE_UI } from './text.js';
 
@@ -34,7 +34,7 @@ export function createFriends(view, game) {
       }
       const car = game.all.find(c => !c.off && c.owner === p.id && c.driver === 'peer');
       const o = car || p.person;
-      const x = lerp(o.px, o.x, blend), z = lerp(o.py, o.y, blend), y = o.lv ? DECK_Y + 0.05 : 0;
+      const x = lerp(o.px, o.x, blend), z = lerp(o.py, o.y, blend), y = heightAt(x, z, o.lv);
       m.person.visible = p.shown && !car && p.foot;
       m.person.position.set(x, y, z);
       m.person.rotation.y = -(o.pa + wrap(o.a - o.pa) * blend);

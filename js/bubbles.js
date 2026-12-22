@@ -22,6 +22,7 @@ export function createBubbles(parent, camera) {
   const v = new THREE.Vector3(), up = new THREE.Vector3();
   const onScreen = (x, y, z) => {
     v.set(x, y, z).project(camera);
+    if (v.z > 1) return { x: -1, y: -1 };        // behind the camera
     return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
   };
 

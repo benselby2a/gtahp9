@@ -19,6 +19,7 @@ export const TRAFFIC = {
   old: 320, newTown: 420,  // how far the Old Town and the New Town reach
   outside: 0.5,          // share of the cars wanted when you are out of town
   quiet: 2,              // most of them on side streets out of town
+  open: 135,             // the same when you can see down the road, from behind
   gone: 200,             // and removed beyond this
   unseen: 75,            // far enough away that nobody would see one vanish
   main: 13, side: 9,     // cruising speed
@@ -337,7 +338,7 @@ export function createTraffic(world, seed = SEED + 7) {
       if (ai.wait > 25 && car.rail && !ai.mood) turnRound(car);
     }
     const near = cars.filter(c => !c.off && !c.unit && !c.ai.taken && Math.hypot(c.x - ctx.me.x, c.y - ctx.me.y) < TRAFFIC.near).length;
-    if (near < wanted(ctx) && ctx.spawning !== false) spawn(ctx);
+    if (near < wanted(ctx) && ctx.spawning !== false) spawn(ctx, ctx.open ? TRAFFIC.open : TRAFFIC.from);
   }
 
   /** Fill the streets before anyone has looked. */

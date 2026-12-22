@@ -2,7 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { shapes, material } from './shapes.js';
 import { TRAIN } from './trains.js';
-import { DECK_Y } from './town.js';
+import { DECK_Y } from './deckheight.js';
 
 function carriage(head) {
   const s = shapes(), l = TRAIN.long, w = TRAIN.wide, side = 0x2f5fa8;

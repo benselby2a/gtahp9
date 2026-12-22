@@ -3,16 +3,16 @@
 import * as THREE from '../lib/three.module.min.js';
 import { shapes, material } from './shapes.js';
 import { TILE } from './mesh.js';
-import { DECK_Y } from './town.js';
+import { heightAt } from './deckheight.js';
 
 const MODELS = {
-  bin: s => { s.post(0, 0, 0.3, 0.3, 0, 0.85, 0x3f5a46, 8, 1.1); s.post(0, 0, 0.36, 0.36, 0.85, 0.95, 0x2f4436, 8, 0.8); },
-  bollard: s => { s.post(0, 0, 0.14, 0.14, 0, 0.8, 0x2b2a30, 8); s.post(0, 0, 0.17, 0.17, 0.8, 0.92, 0xf4f4f0, 8, 0.6); },
-  sign: s => { s.post(0, 0, 0.06, 0.06, 0, 1.9, 0x8d9096, 6); s.post(0, 0, 0.42, 0.42, 1.9, 1.98, 0xd8433b, 12); s.post(0, 0, 0.3, 0.3, 1.98, 2.0, 0xf4f4f0, 12); },
-  post: s => { s.post(0, 0, 0.3, 0.3, 0, 1.2, 0xc8352b, 10); s.post(0, 0, 0.36, 0.36, 1.2, 1.4, 0xa8241c, 10, 0.5); s.box(0.29, 0.95, 0, 0.04, 0.07, 0.3, 0x1d1b22); },
-  bench: s => { s.box(0, 0.45, 0, 0.55, 0.1, 1.6, 0x9c6b42); s.box(-0.26, 0.75, 0, 0.09, 0.45, 1.6, 0x8a5c38); for (const z of [0.7, -0.7]) s.box(0, 0.22, z, 0.5, 0.45, 0.1, 0x2b2a30); },
-  stop: s => { s.post(0, 0, 0.06, 0.06, 0, 2.2, 0x8d9096, 6); s.box(0, 2.3, 0, 0.1, 0.4, 0.55, 0xc8352b, 0xf4f4f0); },
-  lamp: s => { s.post(0, 0, 0.09, 0.09, 0, 4.2, 0x33323a, 6, 0.7); s.box(0.25, 4.2, 0, 0.7, 0.08, 0.1, 0x33323a); s.box(0.55, 4.14, 0, 0.3, 0.14, 0.26, 0xf6e7a8, 0x44434c); },
+  bin: s => { s.post(0, 0, 0.3, 0.3, 0, 0.8, 0x3f5a46, 12, 1.08); for (const y of [0.2, 0.55]) s.post(0, 0, 0.325, 0.325, y, y + 0.05, 0xc9a95a, 12); s.post(0, 0, 0.3, 0.3, 0.8, 1, 0x1d2a22, 12); s.post(0, 0, 0.37, 0.37, 1, 1.12, 0x2f4436, 12, 0.7) },
+  bollard: s => { s.post(0, 0, 0.18, 0.18, 0, 0.1, 0x1d1b22, 10); s.post(0, 0, 0.13, 0.13, 0.1, 0.78, 0x2b2a30, 10); s.post(0, 0, 0.145, 0.145, 0.6, 0.7, 0xf4f4f0, 10); s.post(0, 0, 0.17, 0.17, 0.78, 0.92, 0x2b2a30, 10, 0.5) },
+  sign: s => { s.post(0, 0, 0.05, 0.05, 0, 2.3, 0x8d9096, 8); s.post(0, 0, 0.12, 0.12, 0, 0.12, 0x6a6872, 8); s.wheel(0, 2.05, 0, 0.42, 0.05, 0xd8433b, 0xf4f4f0, 20); s.post(0, 0, 0.42, 0.42, 2.47, 2.5, 0xd8433b, 14); s.post(0, 0, 0.3, 0.3, 2.5, 2.52, 0xf4f4f0, 14) },
+  post: s => { s.post(0, 0, 0.34, 0.34, 0, 0.16, 0x1d1b22, 14); s.post(0, 0, 0.29, 0.29, 0.16, 1.25, 0xc8352b, 14); s.post(0, 0, 0.35, 0.35, 1.25, 1.33, 0xd8433b, 14); s.post(0, 0, 0.34, 0.34, 1.33, 1.5, 0xa8241c, 14, 0.35); s.box(0.29, 1.08, 0, 0.04, 0.07, 0.3, 0x1d1b22); s.box(0.29, 0.8, 0, 0.03, 0.26, 0.24, 0xf4f4f0) },
+  bench: s => { for (const x of [-0.18, 0, 0.18]) s.box(x, 0.46, 0, 0.15, 0.05, 1.7, 0x9c6b42); for (const y of [0.66, 0.84]) s.box(-0.29, y, 0, 0.05, 0.14, 1.7, 0x8a5c38); for (const z of [0.72, -0.72]) { s.box(0.18, 0.22, z, 0.06, 0.44, 0.07, 0x2b2a30); s.box(-0.27, 0.46, z, 0.06, 0.92, 0.07, 0x2b2a30); s.box(0, 0.66, z, 0.5, 0.05, 0.08, 0x2b2a30); } },
+  stop: s => { s.post(0, 0, 0.05, 0.05, 0, 2.6, 0x8d9096, 8); s.box(0, 2.4, 0.3, 0.06, 0.5, 0.55, 0xc8352b, 0xf4f4f0); s.box(0, 2.45, 0.3, 0.075, 0.16, 0.4, 0xf4f4f0); s.box(0, 1.4, 0.1, 0.05, 0.5, 0.32, 0xf4f4f0) },
+  lamp: s => { s.post(0, 0, 0.17, 0.17, 0, 0.7, 0x2b2a30, 10, 0.8); s.post(0, 0, 0.08, 0.08, 0.7, 4.3, 0x33323a, 8, 0.7); s.post(0, 0, 0.11, 0.11, 2.9, 2.98, 0x2b2a30, 8); s.strut([0, 4.05, 0], [0.45, 4.36, 0], 0.03, 0x33323a); s.box(0.3, 4.36, 0, 0.8, 0.06, 0.08, 0x33323a); s.box(0.58, 4.26, 0, 0.36, 0.14, 0.24, 0xf6e7a8, 0x44434c) },
   barrel: s => { s.wheel(0, 0, 0, 0.42, 0.62, 0x8d6236, 0x5a5058); },
   gnome: s => { s.post(0, 0, 0.24, 0.24, -0.34, 0.1, 0x2f6fd0, 8, 0.7); s.post(0, 0, 0.18, 0.18, 0.1, 0.3, 0xf2c39a, 8); s.post(0.08, 0, 0.12, 0.14, 0.02, 0.18, 0xf4f4f0, 6); s.post(0, 0, 0.21, 0.21, 0.3, 0.72, 0xd8433b, 8, 0.1); },
   compost: s => { s.box(0, -0.12, 0, 0.7, 0.3, 0.45, 0x5a3f2c, 0x39a06a); },
@@ -83,7 +83,7 @@ export function createStreet(scene, town, game) {
         here.add(o.id);
         let m = loose.get(o.id);
         if (!m) { m = new THREE.Mesh(geometry(o.type), material); m.scale.setScalar(1.2); scene.add(m); loose.set(o.id, m); }
-        m.position.set(o.x, (o.lv ? DECK_Y : 0) + o.r * 1.2, o.y);
+        m.position.set(o.x, heightAt(o.x, o.y, o.lv) + o.r * 1.2, o.y);
         // barrels roll, the rest skid and spin
         if (o.type === 'barrel') m.rotation.set(0, -(o.a - Math.PI / 2), -o.roll, 'YXZ');
         else m.rotation.set(0, -o.a + o.roll * 0.3, 0);

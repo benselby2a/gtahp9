@@ -2,7 +2,7 @@
 
 export const KEY_ACTIONS = {
   up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', handbrake: 'Space', sprint: 'ShiftLeft',
-  getin: 'KeyE', hit: 'KeyF', weapon: 'KeyQ', horn: 'KeyH', map: 'KeyM', job: 'KeyT', games: 'KeyG', repair: 'KeyR',
+  getin: 'KeyE', hit: 'KeyF', weapon: 'KeyQ', horn: 'KeyH', map: 'KeyM', job: 'KeyT', games: 'KeyG', repair: 'KeyR', camera: 'KeyC',
 };
 /** These work whatever you choose above, so nobody can lock themselves out. */
 export const ALSO = {
@@ -20,6 +20,7 @@ export const fresh = still => ({
   still: !!still,         // reduced motion
   safe: false,            // colour-safe markers
   sky: 'clock',           // how it looks: by the game's clock, or always 'day' or 'night'
+  view: 'above',          // or 'chase', from behind
   keys: { ...KEY_ACTIONS },
 });
 
@@ -28,6 +29,7 @@ export function clean(data, still) {
   if (!data || typeof data !== 'object') return out;
   for (const k of ['lefty', 'still', 'safe', 'help']) if (typeof data[k] === 'boolean') out[k] = data[k];
   if (data.steering === 'buttons') out.steering = 'buttons';
+  if (data.view === 'chase') out.view = 'chase';
   if (data.sky === 'day' || data.sky === 'night') out.sky = data.sky;
   if (Number.isFinite(data.sound)) out.sound = Math.max(0, Math.min(1, data.sound));
   for (const action of Object.keys(KEY_ACTIONS)) {

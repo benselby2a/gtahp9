@@ -24,6 +24,7 @@ export function lookFor(seed) {
   };
 }
 
+const BLUSH = new THREE.Color(0xe0604a);
 const mesh = draw => {
   const s = shapes();
   draw(s);
@@ -33,8 +34,8 @@ const mesh = draw => {
 function head(s, look) {
   const y = 1.5, { skin, hair, style, hat } = look;
   s.post(0, 0, 0.19, 0.19, y - 0.02, y + 0.08, skin, 10, 1.3);        // chin
-  s.post(0, 0, 0.25, 0.25, y + 0.08, y + 0.34, skin, 10);
-  s.post(0, 0, 0.25, 0.25, y + 0.34, y + 0.47, skin, 10, 0.68);
+  s.post(0, 0, 0.25, 0.25, y + 0.08, y + 0.34, skin, 14);
+  s.post(0, 0, 0.25, 0.25, y + 0.34, y + 0.47, skin, 14, 0.68);
   for (const z of [0.09, -0.09]) {
     s.box(0.235, y + 0.27, z, 0.05, 0.11, 0.1, 0xffffff);
     s.box(0.262, y + 0.26, z, 0.03, 0.07, 0.055, 0x241c20);
@@ -43,7 +44,11 @@ function head(s, look) {
   }
   s.box(0.27, y + 0.19, 0, 0.09, 0.08, 0.075, skin);
   s.box(0.24, y + 0.08, 0, 0.04, 0.04, 0.13, 0x9a4a44);
+  for (const z of [0.09, -0.09]) s.box(0.279, y + 0.285, z + 0.012, 0.01, 0.022, 0.02, 0xffffff);      // a glint in the eye
+  for (const z of [0.15, -0.15]) s.box(0.222, y + 0.16, z, 0.03, 0.05, 0.06, new THREE.Color(skin).lerp(BLUSH, 0.3).getHex());
   if (style !== 'bald') {
+    for (const z of [0.2, -0.2]) s.box(0.04, y + 0.3, z * 1.16, 0.12, 0.18, 0.05, hair);                 // sideburns
+    s.post(0.15, 0.06, 0.13, 0.16, y + 0.42, y + 0.52, hair, 8, 0.5);                                   // fringe
     s.post(-0.05, 0, 0.25, 0.275, y + 0.38, y + 0.5, hair, 10, 0.72);
     s.post(-0.13, 0, 0.17, 0.25, y + 0.14, y + 0.4, hair, 8);
     if (style === 'long') s.post(-0.17, 0, 0.16, 0.3, y - 0.18, y + 0.22, hair, 8, 0.9);
@@ -64,8 +69,8 @@ function head(s, look) {
 function torso(s, look) {
   const { shirt, clothes, trousers } = look;
   s.post(0, 0, 0.19, 0.29, 0.7, 0.82, clothes === 'dress' ? shirt : trousers, 10);
-  s.post(0, 0, 0.2, 0.3, 0.82, 1.3, shirt, 10, 1.14);
-  s.post(0, 0, 0.228, 0.342, 1.3, 1.46, shirt, 10, 0.68);                       // shoulders
+  s.post(0, 0, 0.2, 0.3, 0.82, 1.3, shirt, 14, 1.14);
+  s.post(0, 0, 0.228, 0.342, 1.3, 1.46, shirt, 14, 0.68);                       // shoulders
   s.post(0, 0, 0.1, 0.11, 1.44, 1.52, look.skin, 8);
   if (clothes === 'jacket') {
     s.box(0.215, 1.1, 0, 0.04, 0.5, 0.17, 0xf3f1ea);                            // shirt showing
@@ -78,23 +83,47 @@ function torso(s, look) {
     s.post(0, 0, 0.215, 0.318, 0.86, 1.36, 0xd8f23c, 10, 1.1);
     for (const y of [0.98, 1.16]) s.post(0, 0, 0.235, 0.34, y, y + 0.06, 0xd9dde2, 10);
   } else s.post(0, 0, 0.13, 0.15, 1.42, 1.48, 0xf3f1ea, 10);                    // collar
+  // the back, which is what you see most from behind
+  const dark = shadeOf(shirt), under = shadeOf(trousers);
+  if (clothes !== 'dress') {
+    for (const z of [0.12, -0.12]) s.box(-0.185, 0.77, z, 0.03, 0.09, 0.1, under);                      // back pockets
+    s.post(0, 0, 0.212, 0.312, 0.81, 0.87, clothes === 'jumper' ? dark : 0x2a2226, 12);                 // hem or belt
+  }
+  if (clothes === 'jacket') {
+    s.box(-0.225, 1.02, 0, 0.02, 0.36, 0.02, dark);                                                     // seam
+    s.box(-0.215, 1.27, 0, 0.03, 0.03, 0.5, dark);
+    for (const z of [0.17, -0.17]) s.box(0.2, 0.98, z, 0.05, 0.03, 0.13, dark);
+    for (const y of [0.95, 1.08, 1.21]) s.box(0.238, y, 0.03, 0.015, 0.03, 0.03, 0x2a2226);
+  } else if (clothes === 'jumper') {
+    for (const y of [1.02, 1.12]) s.post(0, 0, 0.218, 0.322, y, y + 0.045, dark, 12, 1.02);              // stripes
+  } else if (clothes === 'hiviz') for (const z of [0.17, -0.17]) s.box(-0.02, 1.16, z, 0.49, 0.4, 0.05, 0xd9dde2);
 }
+const shadeOf = c => new THREE.Color(c).multiplyScalar(0.6).getHex();
 
 /** A person facing +x, drawn a bit larger than life so they are easy to see. */
 export function personModel(look = YOU) {
   const group = new THREE.Group();
   const legs = [-0.15, 0.15].map(z => {
     const leg = mesh(s => {
-      s.post(0, 0, 0.115, 0.115, -0.64, 0.02, look.clothes === 'dress' ? look.skin : look.trousers, 8, 1.15);
-      s.post(0.07, 0, 0.2, 0.125, -0.72, -0.6, 0x2a2226, 8, 0.8);
+      s.post(0, 0, 0.115, 0.115, -0.64, 0.02, look.clothes === 'dress' ? look.skin : look.trousers, 10, 1.15);
+      if (look.clothes !== 'dress') s.post(0, 0, 0.128, 0.128, -0.62, -0.56, look.trousers, 10);         // turn-ups
+      else s.post(0, 0, 0.12, 0.12, -0.6, -0.46, 0xf3f1ea, 10);                                          // socks
+      const shoe = look.clothes === 'jumper' ? 0xf3f1ea : 0x2a2226;
+      s.post(0.07, 0, 0.21, 0.13, -0.72, -0.68, shoe === 0x2a2226 ? 0x6b4a34 : 0x8d9096, 10);              // soles
+      s.post(0.07, 0, 0.2, 0.125, -0.68, -0.58, shoe, 10, 0.78);
+      s.box(0.13, -0.585, 0, 0.12, 0.02, 0.07, shoe === 0x2a2226 ? 0x6a5a5e : 0x2f6fd0);                   // laces
     });
     leg.position.set(0, 0.72, z);
     return leg;
   });
   const arms = [-0.41, 0.41].map(z => {
     const arm = mesh(s => {
-      s.post(0, 0, 0.09, 0.09, -0.48, 0.02, look.clothes === 'hiviz' ? 0xd8f23c : look.shirt, 8, 1.2);
-      s.post(0, 0, 0.078, 0.078, -0.62, -0.48, look.skin, 8);
+      s.post(0, 0, 0.09, 0.09, -0.48, 0.02, look.clothes === 'hiviz' ? 0xd8f23c : look.shirt, 10, 1.2);
+      s.post(0, 0, 0.1, 0.1, -0.5, -0.45, look.clothes === 'jacket' ? 0x2a2226 : look.shirt, 10);         // cuffs
+      s.post(0, 0, 0.07, 0.07, -0.56, -0.48, look.skin, 8);
+      s.post(0.01, 0, 0.09, 0.055, -0.68, -0.54, look.skin, 8, 0.95);                                    // hand
+      s.box(0.085, -0.585, 0, 0.05, 0.1, 0.045, look.skin);                                              // thumb
+      for (const f of [-0.045, -0.015, 0.015, 0.045]) s.box(0.01 + f, -0.71, 0, 0.026, 0.08, 0.08, look.skin);
     });
     arm.position.set(0, 1.34, z);
     return arm;

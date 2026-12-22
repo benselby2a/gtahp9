@@ -36,7 +36,9 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/game.js` | player, parked cars, getting in and out, repairs |
 | `js/world.js` | map loading, collision grid, road network, routes, levels |
 | `js/vehicles.js`, `js/people.js` | handling and crashes; walking (fighting later) |
-| `js/render.js` | camera, moving things, signs on screen |
+| `js/render.js` | moving things, signs on screen |
+| `js/camera.js` | the camera from above and from behind; sky and haze |
+| `js/deckheight.js` | how high a bridge is at each point |
 | `js/town.js` | puts the town together in tiles; bridges; makes close-up detail near you |
 | `js/buildingstyle.js` | what each part of town is built of: walls, roofs, beams |
 | `js/buildings.js`, `js/ground.js`, `js/plants.js` | houses and shops; ground, roads and markings; trees, hedges, fences |

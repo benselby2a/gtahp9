@@ -64,6 +64,43 @@ function dodgemGeometry(spec, colour) {
   return s.geometry();
 }
 
+/** Doors, arches, bumpers, grille, lights and the exhaust: what you see from behind and beside. */
+function fittings(s, type, l, w, base, top, dark) {
+  const van = isVan(type), sport = type === 'sport', side = w * 0.492;
+  for (const z of [1, -1]) {
+    for (const q of [0.31, -0.31]) s.wheel(l * q, WHEEL.r + 0.02, z * (w / 2 - 0.13), WHEEL.r + 0.1, 0.24, 0x17151b, 0x17151b, 16);      // arches
+    const doors = van ? [0.33, 0.13] : sport ? [0.13, -0.17] : [0.16, -0.06, -0.26];
+    for (const x of doors) s.box(l * x, (base + top) / 2 + 0.06, z * side, 0.025, top - base - 0.3, 0.03, dark);
+    for (let i = 1; i < doors.length; i++) s.box(l * doors[i] + 0.16, top - 0.2, z * (side + 0.02), 0.2, 0.045, 0.05, sport ? TRIM : 0xc9ccd4);      // handles
+    s.box(0, base + 0.2, z * (side + 0.01), l * 0.42, 0.07, 0.04, TRIM);                    // rubbing strip
+    s.box(l * 0.44, top - 0.1, z * w * (sport ? 0.33 : 0.42), 0.16, 0.13, 0.12, 0xf08a28);  // indicators
+    s.box(-l * 0.49, top - 0.24, z * w * 0.33, 0.1, 0.08, 0.34, 0xf08a28);
+    s.box(l * 0.5, base + 0.1, z * w * 0.26, 0.05, 0.1, 0.16, 0xf6f2d8);                     // fog lamps
+  }
+  // bumpers with a step in them, front and back
+  for (const e of [1, -1]) {
+    const half = e > 0 ? w * (sport ? 0.6 : 0.78) : w * 0.86;
+    s.box(e * (l / 2 - 0.02), base + 0.12, 0, 0.16, 0.2, half, TRIM);
+    s.box(e * (l / 2 - 0.03), base + 0.24, 0, 0.1, 0.05, half * 0.96, 0x4a4854);
+  }
+  const mouth = w * (sport ? 0.24 : 0.4);
+  for (let i = 0; i < 3; i++) s.box(l / 2 - 0.02, top - 0.12 - i * 0.075, 0, 0.06, 0.035, mouth, i % 2 ? 0x8d9096 : 0x1d1b22);      // grille
+  s.box(l / 2 + 0.02, top - 0.1, 0, 0.03, 0.09, 0.09, 0xd9dde4);
+  s.box(-l / 2 + 0.02, top - 0.1, 0, 0.05, 0.04, w * 0.22, 0xc9ccd4);                        // boot handle
+  s.box(-l / 2 + 0.02, top - 0.03, 0, 0.05, 0.02, w * 0.62, dark);
+  for (const z of sport ? [w * 0.28, -w * 0.28] : [w * 0.3]) s.box(-l / 2 + 0.03, base + 0.03, z, 0.2, 0.09, 0.11, 0xa9acb4, 0x6a6872);
+  // the letters on the plates: too small to read, but they should be there
+  for (const [x, y] of [[l / 2 + 0.035, base + 0.24], [-l / 2 - 0.035, base + 0.24]]) {
+    for (const z of [-0.19, -0.12, -0.05, 0.06, 0.13, 0.2]) s.box(x, y, z, 0.012, 0.075, 0.04, 0x1d1b22);
+  }
+  if (!van) {
+    const cab = CAB[type], up = top + cab.h;
+    s.strut([l * cab.low[0] - 0.01, top + 0.05, 0.02], [l * lerp(cab.low[0], cab.high[0], 0.6) - 0.03, top + cab.h * 0.55, w * 0.2], 0.018, 0x17151b);      // back wiper
+    s.strut([l * cab.high[0] + 0.12, up + 0.08, 0], [l * cab.high[0] - 0.12, up + 0.42, 0], 0.014, 0x17151b);                                              // aerial
+    for (const z of [0.1, -0.32]) s.strut([l * cab.low[1] + 0.04, top + 0.03, w * z], [l * lerp(cab.low[1], cab.high[1], 0.45) + 0.05, top + cab.h * 0.45, w * (z + 0.2)], 0.016, 0x17151b);
+  }
+}
+
 function bodyGeometry(type, spec, colour, wheels) {
   if (spec.toy) return dodgemGeometry(spec, colour);
   if (isBig(type)) return bigGeometry(type, spec);
@@ -87,6 +124,13 @@ function bodyGeometry(type, spec, colour, wheels) {
   } else {
     const cab = CAB[type], y = top + cab.h;
     s.loft(cabRing(l * cab.low[0], l * cab.low[1], w * 0.45), cabRing(l * cab.high[0], l * cab.high[1], w * 0.37), top, y, GLASS);
+    // pillars between the windows, and a gutter over the doors
+    const corners = (at, half) => [[l * at[0], half * 0.9], [l * (at[0] + at[1]) / 2, half], [l * at[1], half * 0.86]];
+    const lowest = corners(cab.low, w * 0.45), highest = corners(cab.high, w * 0.37);
+    for (const side of [1, -1]) {
+      lowest.forEach(([x, z], i) => s.strut([x, top, z * side], [highest[i][0], y, highest[i][1] * side], i === 1 ? 0.035 : 0.05, paint));
+      for (let i = 0; i < 2; i++) s.strut([highest[i][0], y, highest[i][1] * side], [highest[i + 1][0], y, highest[i + 1][1] * side], 0.03, dark);
+    }
     s.loft(cabRing(l * cab.high[0], l * cab.high[1], w * 0.38), cabRing(l * (cab.high[0] + 0.02), l * (cab.high[1] - 0.02), w * 0.33), y, y + 0.09, paint);
     // a streak of light across the windscreen
     const glint = t => [lerp(l * cab.low[1], l * cab.high[1], t) + 0.02, lerp(top, y, t) + 0.015];
@@ -119,6 +163,7 @@ function bodyGeometry(type, spec, colour, wheels) {
     s.box(l * 0.34, top + 0.02, 0, l * 0.18, 0.03, w * 0.5, band[0]);
   }
   if (type === 'ambulance') for (const [a, b] of [[0.9, 0.32], [0.32, 0.9]]) s.box(-l * 0.17, top + 1.2, 0, a, 0.05, b, 0x2f8f55);
+  fittings(s, type, l, w, base, top, dark);
   const nose = isVan(type) ? l * 0.33 : l * CAB[type].low[1];
   for (const z of [1, -1]) {
     s.box(nose - 0.05, top + 0.08, z * (w / 2 + 0.08), 0.18, 0.13, 0.22, paint);            // wing mirrors

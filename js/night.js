@@ -6,7 +6,7 @@ import { rng, SEED } from './util.js';
 import { settings } from './settings.js';
 
 const DARK = new THREE.Color(0x6674b4), DUSK = new THREE.Color(0xffc9a0);
-const glow = extra => new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, ...extra });
+const glow = extra => new THREE.MeshBasicMaterial({ transparent: true, fog: false, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, ...extra });
 
 /** A flat fan that is bright in the middle of `from` and fades away to nothing. */
 function fan(from, rim, colour) {
@@ -23,7 +23,7 @@ function fan(from, rim, colour) {
 
 export function createNight(scene, camera, town, game) {
   const wash = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
-    blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthTest: false, depthWrite: false,
+    blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthTest: false, depthWrite: false, fog: false,
   }));
   wash.renderOrder = 50;
   wash.position.z = -6;

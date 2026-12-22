@@ -15,6 +15,7 @@ export const FOLK = {
   // nobody appears or goes where a player could see it: metres on foot; in a car, at a
   // standstill and for each m/s; then how deep the ring beyond that is
   sight: 38, drive: 48, ahead: 1.1, fastest: 35, ring: 45,
+  open: 80,                // how far off they start when you can see down the road
   mains: 0.15,             // most of your people who may be on a main road
   dogs: 0.18,              // share who have one with them
   loose: 3,                // most loose dogs near one player
@@ -32,7 +33,7 @@ const SPEAKS = { bumped: 0.35, honked: 0.35, followed: 1, nearly: 0.6 };
 const WAIT = [0.3, 2.5, 1.4, 0.4];       // how long each will stand there before getting round you
 export const IDLE = 0, TALK = 1;
 /** How far off a player can see, or nearly: further the faster they drive. */
-export const sightOf = p => p.foot === false ? FOLK.drive + Math.min(p.speed || 0, FOLK.fastest) * FOLK.ahead : FOLK.sight;
+export const sightOf = p => p.open ? FOLK.open : p.foot === false ? FOLK.drive + Math.min(p.speed || 0, FOLK.fastest) * FOLK.ahead : FOLK.sight;
 const reach = ctx => Math.max(FOLK.near, sightOf(ctx.players.find(p => p.id === ctx.id) || ctx.players[0]) + FOLK.ring);
 
 export function createFolk(world, seed = SEED + 13) {

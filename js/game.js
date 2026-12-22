@@ -61,14 +61,14 @@ function trafficContext(game, now) {
   if (!game.car) people.push({ x: game.person.x, y: game.person.y, lv: game.person.lv, person: true });
   // drivers stop for anybody crossing
   for (const w of game.folk.list) if (!w.off && roadAt(game.world, w.x, w.y)) people.push({ x: w.x, y: w.y, lv: 0 });
-  return { id: game.share?.id || 1, me: where[0], players: where, cars: game.all, people, want: game.want, spawning: !game.share?.settling(now) };
+  return { id: game.share?.id || 1, me: where[0], players: where, cars: game.all, people, want: game.want, open: !!game.chase, spawning: !game.share?.settling(now) };
 }
 const everything = game => [...game.cars, ...game.traffic.active()];
 
 function folkContext(game, now) {
   const id = game.share?.id || 1, p = game.car || game.person;
   const who = (id, o, foot) => ({ id, x: o.x, y: o.y, lv: o.lv, foot, speed: Math.hypot(o.vx, o.vy) });
-  const players = [who(id, p, !game.car)];
+  const players = [{ ...who(id, p, !game.car), open: !!game.chase }];
   for (const q of game.share?.peers.values() || []) {
     if (!q.shown) continue;
     const car = !q.foot && game.all.find(c => c.owner === q.id && c.driver === 'peer');

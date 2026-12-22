@@ -1,6 +1,6 @@
 // The faint blue line along the road to your waypoint, or to where the job in hand wants you.
 import * as THREE from '../lib/three.module.min.js';
-import { DECK_Y } from './town.js';
+import { heightAt } from './deckheight.js';
 import { levelFor } from './world.js';
 
 const WIDE = 1.3, STEP = 3;      // metres
@@ -28,7 +28,7 @@ export function createRouteLine(scene, game) {
       for (let k = 0; k < n; k++) {
         const x = ax + (bx - ax) * k / n, z = ay + (by - ay) * k / n, x2 = ax + (bx - ax) * (k + 1) / n, z2 = ay + (by - ay) * (k + 1) / n;
         lv = levelFor(game.world, lv, x, z, heading, true);      // over the bridges, not under them
-        const y = lv > 0 ? DECK_Y + 0.12 : 0.12;
+        const y = heightAt(x, z, lv) + 0.12;
         at.push(x + nx, y, z + ny, x - nx, y, z - ny, x2 - nx, y, z2 - ny, x + nx, y, z + ny, x2 - nx, y, z2 - ny, x2 + nx, y, z2 + ny);
       }
     }

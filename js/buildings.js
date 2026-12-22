@@ -123,6 +123,8 @@ function windowsAndFront(out, w, b, eaves, front, style) {
       panel(out.fine, w, c - wide - 0.12, c + wide + 0.12, y0 - 0.1, y1 + 0.12, 0.05, style.frame);
       panel(out.windows, w, c - wide, c + wide, y0, y1, 0.07, 0x3d5166, w.shade * 1.15);
       panel(out.fine, w, c - 0.04, c + 0.04, y0, y1, 0.08, style.frame);
+      if (!low) panel(out.fine, w, c - wide, c + wide, y1 - 0.42, y1 - 0.36, 0.08, style.frame);
+      if (!style.hung) panel(out.fine, w, c - wide - 0.2, c + wide + 0.2, y1 + 0.12, y1 + 0.3, 0.045, style.lintel);
       panel(out.fine, w, c - wide - 0.18, c + wide + 0.18, y0 - 0.18, y0 - 0.06, 0.2, 0xe9e3d6);
       // window boxes under some upstairs windows
       if (f && style.boxes && front) {
@@ -166,7 +168,7 @@ export function building(out, world, b, index) {
   const roof = vinny ? VINNY.roof : b.k === 'c' ? 0x55606e : local.roof;
   const style = {
     timber: !plain && local.timber, hung: !plain && pitched && local.hung ? shaded(roof, 1.08) : null,
-    frame: random() < 0.8 ? 0xf4f1e8 : 0x3a3a48, door: pick(DOORS), awning: pick(AWNINGS), bloom: pick(BLOOMS),
+    lintel: shaded(wall, 0.8), frame: random() < 0.8 ? 0xf4f1e8 : 0x3a3a48, door: pick(DOORS), awning: pick(AWNINGS), bloom: pick(BLOOMS),
     porch: random() < 0.55 ? shaded(roof, 1.25) : null, boxes: random() < 0.25,
   };
   // the ridge runs along the longest wall
@@ -219,6 +221,13 @@ export function building(out, world, b, index) {
     const w = { ax, az, tx, tz, nx, nz, len, shade };
     const isFront = front && Math.abs(front.x - (ax + bx) / 2) < 0.01 && Math.abs(front.y - (az + bz) / 2) < 0.01;
     windowsAndFront(out, w, b, eaves, isFront, style);
+    if (out.fine && len > 2.6 && b.k !== 'o') {
+      panel(out.fine, w, 0, len, 0, 0.35, 0.05, shaded(wall, 0.62));                       // plinth
+      if (pitched) {
+        panel(out.fine, w, 0, len, eaves - 0.16, eaves - 0.02, 0.14, 0x2b2a30);           // gutter, and its downpipe
+        panel(out.fine, w, 0.18, 0.3, 0, eaves - 0.1, 0.12, 0x2b2a30);
+      }
+    }
     if (vinny && len > 3) bunting(out.fine, w, eaves);
   }
 

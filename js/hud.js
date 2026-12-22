@@ -140,7 +140,7 @@ export function createHud(game, fps, guide = () => null) {
     c.fillStyle = '#5c8a46';
     c.fillRect(0, 0, size, size);
     // turns with the car, like the view; drawn oversize so the corners stay filled
-    const turn = game.car && !settings.still ? -Math.PI / 2 - me.a : 0, over = 1.5;
+    const turn = game.facing != null ? -Math.PI / 2 - game.facing : game.car && !settings.still ? -Math.PI / 2 - me.a : 0, over = 1.5;
     c.save();
     c.translate(size / 2, size / 2); c.rotate(turn);
     c.drawImage(picture.canvas, sx - span * (over - 1) / 2, sy - span * (over - 1) / 2, span * over, span * over, -size * over / 2, -size * over / 2, size * over, size * over);

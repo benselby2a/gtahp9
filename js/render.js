@@ -1,7 +1,8 @@
-// The scene and the camera: looks straight down, zooms out with speed, and draws what moves.
+// The scene: draws whatever moves, and the signs. The camera is in camera.js.
 import * as THREE from '../lib/three.module.min.js';
-import { buildTown, underDeck, DECK_Y } from './town.js';
-import { COLOURS } from './ground.js';
+import { buildTown, underDeck } from './town.js';
+import { createCamera } from './camera.js';
+import { heightAt, slopeAt } from './deckheight.js';
 import { setBroken } from './plants.js';
 import { carModel, animateCar } from './cars.js';
 import { personModel, walk, dropPerson } from './figures.js';
@@ -10,7 +11,6 @@ import { signSpots } from './buildings.js';
 import { shopSign } from './shopsigns.js';
 import { createScenery } from './scenery.js';
 import { createXmas, festive } from './xmas.js';
-import { speedOf } from './vehicles.js';
 import { createTrafficView } from './trafficview.js';
 import { createStreet } from './streetview.js';
 import { createTrainView } from './trainview.js';
@@ -27,13 +27,8 @@ import { holdWeapon } from './weaponmodels.js';
 import { WEAPON } from './weapons.js';
 import { rng, SEED, lerp, wrap, clamp, inPoly } from './util.js';
 import { roadAt, buildingAt, MAIN } from './world.js';
-import { settings } from './settings.js';
 import { BUSINESSES, MADE_UP, SIGNS, ROAD_CLOSED, SHOUTS, ARGUE, JACKED, YIELD } from './text.js';
 
-const FOV = 40, TAN = Math.tan(FOV * Math.PI / 360);
-// how the camera rides behind a car: leant back from straight down, with the car low on screen
-// span: metres across at a standstill; widen: extra for each m/s
-const CHASE = { tilt: 0.88, low: 0.33, lead: 0.2, span: 19, widen: 0.6 };
 const SIGN_NEAR = 95, SIGN_FAR = 140;
 export const LEVELS = [
   { ratio: 2, shadows: true, windows: true, trees: 1, detail: 2, wheels: true, traffic: 20, folk: 25 },
@@ -47,10 +42,7 @@ const CAR_SEEN = 150;      // metres: well beyond the edges of the picture at an
 export function createRenderer(canvas, game) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(COLOURS.grass);
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 5, 800);
-  camera.rotation.order = 'YXZ';      // turn first, then look straight down
-  camera.rotation.x = -Math.PI / 2;
+  const rig = createCamera(scene, game), { camera, view } = rig;
   const town = buildTown(game.world);
   scene.add(town.group);
 
@@ -65,17 +57,15 @@ export function createRenderer(canvas, game) {
   const skids = createSkids(scene), fx = createEffects(scene, game);
   const scenery = createScenery(scene, game), xmas = festive(new Date()) ? createXmas(scene, game) : null;
   const night = createNight(scene, camera, town, game), bubbles = createBubbles(document.getElementById('bubbles'), camera);
-  const view = { span: 40, x: game.person.x, y: game.person.y, shake: 0, level: 0, yaw: 0, tilt: 0 };
 
   function resize() {
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LEVELS[view.level].ratio));
     renderer.setSize(innerWidth, innerHeight, false);
-    camera.aspect = innerWidth / innerHeight;
-    camera.updateProjectionMatrix();
+    rig.resize();
   }
 
   function setQuality(level) {
-    view.level = level;
+    rig.setLevel(level);
     const q = LEVELS[level];
     for (const m of town.shadows) m.visible = q.shadows;
     for (const m of town.windows) m.visible = q.windows;
@@ -107,15 +97,21 @@ export function createRenderer(canvas, game) {
         s.mesh = s.shop = null;
       }
       // boards on verges turn to be read; fascias stay fixed to their buildings
-      if (s.mesh && !s.shop) s.mesh.rotation.z = view.yaw;
+      if (!s.mesh || s.shop) continue;
+      const up = view.chase;
+      s.mesh.rotation.set(up ? 0 : -Math.PI / 2, up ? view.yaw : 0, up ? 0 : view.yaw);
+      s.mesh.scale.setScalar(up ? 0.6 : 1);
+      s.mesh.position.y = up ? 1 + s.mesh.userData.height * 0.3 : s.h;
+      s.mesh.userData.posts.visible = up;
     }
   }
 
   /** blend: how far we are between the last two fixed steps. */
   function draw(blend, dt) {
     const place = (m, o) => {
-      m.position.set(lerp(o.px, o.x, blend), o.lv ? DECK_Y + 0.05 : 0, lerp(o.py, o.y, blend));
-      m.rotation.y = -(o.pa + wrap(o.a - o.pa) * blend);
+      const x = lerp(o.px, o.x, blend), y = lerp(o.py, o.y, blend), a = o.pa + wrap(o.a - o.pa) * blend;
+      m.position.set(x, heightAt(x, y, o.lv), y);
+      m.rotation.set(0, -a, slopeAt(x, y, a, o.lv));
     };
     game.cars.forEach((c, i) => {
       // nothing to do for one that is nowhere near the picture
@@ -150,37 +146,15 @@ export function createRenderer(canvas, game) {
     if (!car && swing > 0) person.userData.arms[1].rotation.z = punching ? Math.PI / 2 : 0.4 + swing * 9;
     const me = car || p;
     const x = lerp(me.px, me.x, blend), y = lerp(me.py, me.y, blend);
-    ring.position.set(x, (me.lv ? DECK_Y : 0) + 0.1, y);
+    ring.position.set(x, heightAt(x, y, me.lv) + 0.1, y);
     ring.scale.setScalar(car ? car.spec.len * 0.55 : 1);
     // the ring also finds your car under a tree, or behind a house between it and the camera
-    ring.visible = !car || hidden(x, y);
+    ring.visible = !view.chase && (!car || hidden(x, y));
 
-    const speed = car ? speedOf(car) : 0, portrait = camera.aspect < 1;
-    // reduced motion: north stays up, and no leaning, shaking or zooming with speed
-    const still = settings.still;
-    const span = car ? CHASE.span + (still ? 12 : Math.min(speed, 40) * CHASE.widen) : 22;
-    view.span += (span * (portrait ? 1.05 : 1.12) - view.span) * Math.min(1, dt * 1.6);
-    const height = view.span / (2 * TAN * Math.min(1, camera.aspect));
-    const lead = still ? 0 : CHASE.lead, k = Math.min(1, dt * 4);
-    view.lx = lerp(view.lx || 0, car ? car.vx * lead : 0, k);
-    view.ly = lerp(view.ly || 0, car ? car.vy * lead : 0, k);
-    view.shake = still ? 0 : view.shake * Math.exp(-dt * 6);
-    view.x = x + view.lx; view.y = y + view.ly;
-    // in a car the town turns so that you always drive up the screen; on foot north is up
-    const heading = car && !still ? car.pa + wrap(car.a - car.pa) * blend : -Math.PI / 2;
-    view.yaw = wrap(view.yaw + wrap(Math.atan2(-Math.cos(heading), -Math.sin(heading)) - view.yaw) * Math.min(1, dt * 7));
-    camera.rotation.y = view.yaw;
-    // behind the wheel the camera leans back to look up the road; on foot it looks straight down
-    view.tilt += ((car && !still ? CHASE.tilt : 0) - view.tilt) * Math.min(1, dt * 3);
-    camera.rotation.x = view.tilt - Math.PI / 2;
-    // aim ahead of a car so that it sits low on screen; keep the walker above the thumbs
-    const below = 2 * height * TAN * (car ? (still ? 0 : -CHASE.low) : portrait ? 0.11 : 0);
-    const back = below + height * Math.sin(view.tilt);
-    camera.position.set(view.x + Math.sin(view.yaw) * back + (Math.random() - 0.5) * view.shake, height * Math.cos(view.tilt),
-      view.y + Math.cos(view.yaw) * back + (Math.random() - 0.5) * view.shake);
+    rig.update(x, y, me, car, me.pa + wrap(me.a - me.pa) * blend, dt);
 
     for (const d of town.decks) {
-      const under = !me.lv && underDeck(d, x, y);
+      const under = !view.chase && !me.lv && underDeck(d, x, y);
       d.mesh.material.opacity = lerp(d.mesh.material.opacity, under ? 0.35 : 1, Math.min(1, dt * 8));
     }
     updateSigns(view.x, view.y);
@@ -210,11 +184,11 @@ export function createRenderer(canvas, game) {
     const out = [];
     for (const c of game.traffic.cars) {
       if (c.off) continue;
-      if (c.ai.yielding > 0 && c.slot % 3 === 0) out.push({ id: 'y' + c.slot, text: YIELD[c.slot % YIELD.length], x: c.x, y: (c.lv ? DECK_Y : 0) + 1.6, z: c.y, r: c.spec.len / 2 });
+      if (c.ai.yielding > 0 && c.slot % 3 === 0) out.push({ id: 'y' + c.slot, text: YIELD[c.slot % YIELD.length], x: c.x, y: heightAt(c.x, c.y, c.lv) + 1.6, z: c.y, r: c.spec.len / 2 });
       if (c.ai.mood < 2) continue;
       const lines = c.ai.mood === 3 ? ARGUE : SHOUTS, on = c.ai.mood === 3 && traffic.driverAt(c);
       // over the driver once they are out, otherwise over the car
-      out.push({ id: 'c' + c.slot, text: lines[c.ai.line % lines.length], x: on ? on.x : c.x, y: (c.lv ? DECK_Y : 0) + (on ? 2.2 : 1.6), z: on ? on.z : c.y,
+      out.push({ id: 'c' + c.slot, text: lines[c.ai.line % lines.length], x: on ? on.x : c.x, y: heightAt(c.x, c.y, c.lv) + (on ? 2.2 : 1.6), z: on ? on.z : c.y,
         r: on ? 1 : c.spec.len / 2 });
     }
     for (const t of traffic.thrown()) out.push({ id: 't' + t.line, text: JACKED[t.line % JACKED.length], x: t.x, y: t.y + 2.2, z: t.z, r: 1 });
@@ -244,7 +218,7 @@ export function createRenderer(canvas, game) {
     return false;
   }
 
-  const onView = o => Math.hypot(o.x - view.x, o.y - view.y) < 40;
+  const onView = o => Math.hypot(o.x - view.x, o.y - view.y) < (view.chase ? 60 : 40);
   function effect(e) {
     const mine = e.car && e.car === game.car;
     if (e.type === 'splash' && onView(e)) { fx.splash(e); if (mine) fx.shout('splash', e.x, e.y); }

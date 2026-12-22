@@ -46,15 +46,28 @@ export function shapes() {
     box(x, y, z, w, h, d, colour, lid) { const r = rect(x, z, w, d); loft(r, r, y - h / 2, y + h / 2, colour, lid); },
     /** A rounded post or limb: `n` sides, from y0 up to y1, narrowing to `top` of its width. */
     post(x, z, rx, rz, y0, y1, colour, n = 8, top = 1, lid) { loft(ring(x, z, rx, rz, n), ring(x, z, rx * top, rz * top, n), y0, y1, colour, lid); },
+    /** A square bar from one point to another, for pillars, rails and handles. */
+    strut(a, b, r, colour) {
+      const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], len = Math.hypot(...d) || 1, f = d.map(v => v / len);
+      const side = Math.abs(f[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+      const cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      let u = cross(f, side); const m = Math.hypot(...u); u = u.map(v => v / m); const v = cross(f, u);
+      const at = (p, i, j) => p.map((q, k) => q + (u[k] * i + v[k] * j) * r);
+      for (const [i, j, k, l, n] of [[1, 1, 1, -1, u], [-1, -1, -1, 1, u.map(q => -q)], [1, -1, -1, -1, v.map(q => -q)], [-1, 1, 1, 1, v]]) {
+        const s = shade(...n);
+        tri(at(a, i, j), at(a, k, l), at(b, k, l), colour, s); tri(at(a, i, j), at(b, k, l), at(b, i, j), colour, s);
+      }
+    },
     /** A wheel on its side: round in x and y, `wide` along z. */
-    wheel(x, y, z, r, wide, colour, hub, n = 10) {
+    wheel(x, y, z, r, wide, colour, hub, n = 14) {
       const at = (i, s, q = r) => { const a = (i + 0.5) / n * Math.PI * 2; return [x + Math.cos(a) * q, y + Math.sin(a) * q, z + s * wide / 2]; };
       for (let i = 0; i < n; i++) {
         const a = (i + 1) / n * Math.PI * 2, k = shade(Math.cos(a), Math.sin(a), 0);
         tri(at(i, -1), at(i + 1, -1), at(i + 1, 1), colour, k); tri(at(i, -1), at(i + 1, 1), at(i, 1), colour, k);
         for (const s of [-1, 1]) {
           tri([x, y, z + s * wide / 2], at(i, s), at(i + 1, s), colour, 0.8);
-          tri([x, y, z + s * (wide / 2 + 0.01)], at(i, s * 1.04, r * 0.5), at(i + 1, s * 1.04, r * 0.5), hub, 0.95);
+          tri([x, y, z + s * (wide / 2 + 0.01)], at(i, s * 1.04, r * 0.66), at(i + 1, s * 1.04, r * 0.66), i % 2 ? hub : 0x5d6068, 0.95);
+          tri([x, y, z + s * (wide / 2 + 0.02)], at(i, s * 1.07, r * 0.2), at(i + 1, s * 1.07, r * 0.2), hub, 1.05);
         }
       }
     },

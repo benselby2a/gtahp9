@@ -8,7 +8,7 @@ import { createQuality } from './quality.js';
 import { unlock, hush, horn, crash, splash, alarm, beep, bark, siren, whoosh, smack, boom, fanfare } from './audio.js';
 import { createEngines } from './engines.js';
 import { createSettingsView } from './settingsview.js';
-import { settings } from './settings.js';
+import { settings, keep } from './settings.js';
 import { createShopHud } from './shophud.js';
 import { createCharScreen } from './charscreen.js';
 import { atShop, repairCar, repairCost } from './shop.js';
@@ -161,7 +161,8 @@ async function start() {
   function act(action) {
     if (action === 'getin' && game.modes.held) return;
     if (prefs.isOpen) return;
-    if (action === 'games') sport.menu();
+    if (action === 'camera') { settings.view = settings.view === 'chase' ? 'above' : 'chase'; keep(); }
+    else if (action === 'games') sport.menu();
     else if (action === 'getin') {
       if (game.story.nearCast()) tales.meet(game.story.nearCast());
       else if (atShop(game)) shop.open();
@@ -199,6 +200,11 @@ async function start() {
     controls.assist = settings.help;
     // on the grid: no jumping the start
     if (game.modes.held) controls = {};
+    // seen from behind, the stick means "that way on the screen"
+    if (view.view.chase && !game.car && controls.mx !== undefined) {
+      const { mx, my } = controls, cos = Math.cos(view.view.yaw), sin = Math.sin(view.view.yaw);
+      controls.mx = mx * cos + my * sin; controls.my = my * cos - mx * sin;
+    }
     const aim = controls.aimAt && view.groundAt(controls.aimAt.x, controls.aimAt.y), me = game.person;
     game.trouble.aimAt = aim ? Math.atan2(aim.y - me.y, aim.x - me.x) : null;
     if (playing && (swing || controls.attack)) game.trouble.attack = true;

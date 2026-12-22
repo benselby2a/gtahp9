@@ -4,7 +4,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { carModel, animateCar } from './cars.js';
 import { personModel, lookFor, walk, dropPerson } from './figures.js';
 import { DROP } from './drivers.js';
-import { DECK_Y } from './town.js';
+import { heightAt } from './deckheight.js';
 import { lerp, wrap, clamp } from './util.js';
 
 const SEEN = 120;      // beyond this a car is not drawn
@@ -70,7 +70,7 @@ export function createTrafficView(scene, game) {
     /** The driver is out on the road, waving, while somebody else has the wheel. */
     jacked(c) {
       const model = personModel(lookFor(c.slot * 31 + 5)), side = c.spec.wid / 2 + 1.1;
-      model.position.set(c.x - Math.sin(c.a) * side, c.lv ? DECK_Y : 0, c.y + Math.cos(c.a) * side);
+      model.position.set(c.x - Math.sin(c.a) * side, heightAt(c.x, c.y, c.lv), c.y + Math.cos(c.a) * side);
       model.rotation.y = -(c.a - Math.PI / 2);
       scene.add(model);
       thrown.push({ model, left: 7, line: c.slot + c.colour });
@@ -86,7 +86,7 @@ export function createTrafficView(scene, game) {
         used.add(c.slot);
         const x = lerp(c.px, c.x, blend), y = lerp(c.py, c.y, blend), a = c.pa + wrap(c.a - c.pa) * blend;
         s.car.visible = true;
-        s.car.position.set(x, c.lv ? DECK_Y + 0.05 : 0, y);
+        s.car.position.set(x, heightAt(x, y, c.lv), y);
         s.car.rotation.y = -a;
         animateCar(s.car, c, dt, wheels && Math.abs(x - centre.x) < 40 && Math.abs(y - centre.y) < 40);
         const flashing = c.ai.drop > 0 || (!c.rail && !c.ai.taken);
@@ -96,7 +96,7 @@ export function createTrafficView(scene, game) {
         if (e) {
           const d = driverFor(s, c), cos = Math.cos(a), sin = Math.sin(a);
           d.visible = true;
-          d.position.set(x + cos * e.f - sin * e.s, c.lv ? DECK_Y : 0, y + sin * e.f + cos * e.s);
+          d.position.set(x + cos * e.f - sin * e.s, heightAt(c.x, c.y, c.lv), y + sin * e.f + cos * e.s);
           d.rotation.y = -(a + e.a);
           s.parcel.visible = !!e.parcel;
           walk(d, time * 3, e.moving ? 3 : 0);
@@ -121,7 +121,7 @@ export function createTrafficView(scene, game) {
           lights(g, car.spec);
           return g;
         })();
-        s.position.set(car.x, car.lv ? DECK_Y : 0, car.y);
+        s.position.set(car.x, heightAt(car.x, car.y, car.lv), car.y);
         s.rotation.y = -car.a;
         s.visible = left > 0 && blink && !car.driver;
         if (left - dt <= 0) { scene.remove(s); car.flash = null; flashes.delete(car); } else flashes.set(car, left - dt);

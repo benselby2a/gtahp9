@@ -9,7 +9,7 @@ import { DOWN } from './reactions.js';
 import { WEAPONS, WEAPON } from './weapons.js';
 import { weaponGeometry } from './weaponmodels.js';
 import { UNIT_LINES } from './text.js';
-import { DECK_Y } from './town.js';
+import { heightAt } from './deckheight.js';
 import { lerp, wrap } from './util.js';
 
 const SEEN = 75;
@@ -188,7 +188,7 @@ export function createTroubleView(scene, game) {
     const blink = Math.floor(time * 5) % 2;
     for (const c of game.all) {
       if (c.off || !seen(c)) continue;
-      const y = c.lv ? DECK_Y : 0, cos = Math.cos(c.a), sin = Math.sin(c.a);
+      const y = heightAt(c.x, c.y, c.lv), cos = Math.cos(c.a), sin = Math.sin(c.a);
       const at = (o, f, s, h) => { o.position.set(c.x + cos * f - sin * s, y + h, c.y + sin * f + cos * s); o.rotation.y = -c.a; return o; };
       if (sirenOn(c)) {
         const high = c.type === 'fire' || c.type === 'ambulance' ? 2.75 : 2;

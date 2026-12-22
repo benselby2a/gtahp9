@@ -1,3 +1,4 @@
+import { surveyDecks, heightAt, DECK_Y } from '../js/deckheight.js';
 import { whereNow, resume } from '../js/resume.js';
 import { marks, LOOK } from '../js/mapmarks.js';
 import { STORY_UI, MISSIONS } from '../js/storytext.js';
@@ -194,6 +195,19 @@ test('you carry on where you left off, and a mission under way starts again', ()
   assert.equal(whereNow(h).mission, 'tea');
   assert.ok(!resume(createGame(MAP), null));
   assert.ok(!resume(createGame(MAP), { x: 1e9, y: 0 }));
+});
+
+test('bridges climb from the road at each end, and the camera choice is kept', () => {
+  const g = createGame(MAP);
+  surveyDecks(g.world);
+  const e = g.world.map.edges.find(e => e.l && e.t === 'trunk'), n = e.p.length;
+  assert.ok(heightAt(e.p[0], e.p[1], 1) < 0.2 && heightAt(e.p[n - 2], e.p[n - 1], 1) < 0.2, 'the ends meet the road');
+  let top = 0;
+  for (let i = 0; i + 3 < n; i += 2) for (let t = 0; t <= 1; t += 0.05) top = Math.max(top, heightAt(e.p[i] + (e.p[i + 2] - e.p[i]) * t, e.p[i + 1] + (e.p[i + 3] - e.p[i + 1]) * t, 1));
+  assert.ok(top > DECK_Y - 0.3, `high enough for a train: ${top}`);
+  assert.equal(heightAt(e.p[0], e.p[1], 0), 0);
+  assert.equal(clean({ view: 'chase' }).view, 'chase');
+  assert.equal(clean({ view: 'x' }).view, 'above');
 });
 
 test('the maps mark who has a mission, each race and the games', () => {

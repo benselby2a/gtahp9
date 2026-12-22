@@ -256,3 +256,6 @@ body:not(.touch) #repair { bottom: 100px; }
 #mapinfo button { font-size: 13px; padding: 4px 10px; min-height: 36px; }
 #mapcops { background: #2f8f55; }
 #mapcops:disabled { opacity: 0.45; }
+
+/* above or behind */
+#camera { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: calc(clamp(104px, 24vmin, 180px) + 52px + env(safe-area-inset-top)); width: 46px; min-width: 0; min-height: 46px; height: 46px; padding: 0; display: grid; place-items: center; background: #2b2233cc; border-width: 2px; }

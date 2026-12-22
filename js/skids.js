@@ -1,6 +1,6 @@
 // Rubber left on the road, mud ploughed up on the grass, and the smoke that goes with them.
 import * as THREE from '../lib/three.module.min.js';
-import { DECK_Y } from './town.js';
+import { heightAt } from './deckheight.js';
 
 const MARKS = 1600, PUFFS = 80, SEEN = 60;
 const RUBBER = new THREE.Color(0x26222b), MUD = new THREE.Color(0x6b4a2c);
@@ -45,7 +45,7 @@ export function createSkids(scene) {
         const sliding = speed > SKID.speed && (Math.abs(c.vy * cos - c.vx * sin) > SKID.slide || (forward > SKID.speed && slowing > SKID.brake && slowing < 60));
         const grass = c.surface === 'grass', ploughing = grass && speed > 7;
         if (!sliding && !ploughing) { s.wheels = null; continue; }
-        const back = -c.spec.len * 0.32, side = c.spec.wid * 0.4, y = (c.lv ? DECK_Y : 0) + 0.07;
+        const back = -c.spec.len * 0.32, side = c.spec.wid * 0.4, y = heightAt(c.x, c.y, c.lv) + 0.07;
         const wheels = [side, -side].map(w => [c.x + cos * back - sin * w, c.y + sin * back + cos * w]);
         if (s.wheels && Math.hypot(wheels[0][0] - s.wheels[0][0], wheels[0][1] - s.wheels[0][1]) < 4) {
           wheels.forEach((w, i) => strip(...s.wheels[i], ...w, y, grass ? MUD : RUBBER));
