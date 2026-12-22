@@ -1,10 +1,10 @@
 // Houses, shops and the other buildings. Each one is worked out from its own seed, so the
 // plain version made at the start and the detail added later always agree.
 import { rng, SEED, inPoly, nearSeg } from './util.js';
+import { styleOf } from './buildingstyle.js';
 import { tri, quad, fill, disc, ribbon, box, block, shaded, shadeOf, light } from './mesh.js';
 
-const WALLS = [0xb8624a, 0xc9785a, 0xa85a48, 0xe8dcc0, 0xf1ece0, 0xd9b98a, 0xb9a18c, 0xc25f4e, 0x9d4f3f, 0xd08a62, 0xe3c9a0, 0xb0705a, 0xf4e3c4, 0xc7d3cf];
-const ROOFS = [0x8a4436, 0x6e4a42, 0x5a5862, 0x9b5540, 0x4f5663, 0x7d3f3a, 0xa8613f, 0x7a5a48, 0x626a76, 0x94483c, 0x454b58];
+const BEAM = 0x3a2a24;
 const FLAT = [0x8d8a92, 0xa7a29c, 0x77787f, 0xb5aa98];
 const DOORS = [0x2f5f8f, 0x8f2f3a, 0x2f6b4f, 0x333040, 0xe0b23c, 0xf4f1e8];
 const AWNINGS = [[0xd8483c, 0xf6f1e4], [0x2f6fb0, 0xf6f1e4], [0x2f8a63, 0xf6f1e4], [0xe0a03c, 0xf6f1e4], [0x7a4a9a, 0xefe6f4], [0x2b7f86, 0xf2e3c0]];
@@ -106,6 +106,14 @@ function door(out, w, colour, porch) {
 function windowsAndFront(out, w, b, eaves, front, style) {
   if (w.len < 2.6 || b.k === 'o' || b.k === 'g') return;
   const vinny = isVinny(b), shop = b.s || b.k === 'r' || vinny;
+  if (out.trim && eaves > 4) {
+    if (style.hung) panel(out.trim, w, 0, w.len, 2.55, eaves, 0.03, style.hung);
+    else if (style.timber) {
+      const posts = Math.max(2, Math.round(w.len / 1.3));
+      for (const y of [2.5, eaves - 0.2]) panel(out.trim, w, 0, w.len, y, y + 0.2, 0.04, BEAM);
+      for (let k = 0; k <= posts; k++) { const at = k * (w.len - 0.18) / posts; panel(out.trim, w, at, at + 0.18, 2.6, eaves, 0.04, BEAM); }
+    }
+  }
   const n = Math.min(10, Math.floor(w.len / 2.6)), floors = eaves > 4 ? Math.min(3, Math.floor(eaves / 2.4)) : 1;
   for (let k = 0; k < n; k++) {
     const c = (k + 0.5) * w.len / n;
@@ -151,10 +159,13 @@ export function building(out, world, b, index) {
   const random = rng(SEED + 7001 + index);
   const pick = list => list[Math.floor(random() * list.length)];
   const p = b.p, winding = areaOf(p) > 0 ? 1 : -1, size = Math.abs(areaOf(p)), vinny = isVinny(b);
-  const pitched = b.k !== 'r' && b.k !== 'o' && size < 420;
-  const wall = vinny ? VINNY.wall : b.k === 'c' ? 0xc8bda6 : b.k === 'o' ? 0x9a9284 : pick(WALLS);
-  const roof = vinny ? VINNY.roof : b.k === 'c' ? 0x55606e : pick(ROOFS);
+  // r, where the laser survey could tell: [0 flat, 1 gabled, 2 hipped; the ridge's direction in degrees; height of the eaves]
+  const known = b.r, pitched = known ? known[0] > 0 : b.k !== 'r' && b.k !== 'o' && size < 420;
+  const local = styleOf(p[0], p[1], size, index), plain = vinny || 'cog'.includes(b.k || '-');
+  const wall = vinny ? VINNY.wall : b.k === 'c' ? 0xc8bda6 : b.k === 'o' ? 0x9a9284 : local.wall;
+  const roof = vinny ? VINNY.roof : b.k === 'c' ? 0x55606e : local.roof;
   const style = {
+    timber: !plain && local.timber, hung: !plain && pitched && local.hung ? shaded(roof, 1.08) : null,
     frame: random() < 0.8 ? 0xf4f1e8 : 0x3a3a48, door: pick(DOORS), awning: pick(AWNINGS), bloom: pick(BLOOMS),
     porch: random() < 0.55 ? shaded(roof, 1.25) : null, boxes: random() < 0.25,
   };
@@ -164,6 +175,7 @@ export function building(out, world, b, index) {
     const len = Math.hypot(p[i] - p[j], p[i + 1] - p[j + 1]);
     if (len > longest) { longest = len; ux = (p[i] - p[j]) / len; uz = (p[i + 1] - p[j + 1]) / len; }
   }
+  if (known && known[0]) { ux = Math.cos(known[1] * Math.PI / 180); uz = Math.sin(known[1] * Math.PI / 180); }
   const across = (x, z) => x * -uz + z * ux, along = (x, z) => x * ux + z * uz;
   const range = f => {
     let lo = Infinity, hi = -Infinity;
@@ -172,14 +184,15 @@ export function building(out, world, b, index) {
   };
   const [lo, hi] = range(across), [alo, ahi] = range(along);
   const half = (hi - lo) / 2 || 1, mid = (lo + hi) / 2;
-  const eaves = pitched ? b.h * 0.78 : b.h;
-  const rise = pitched ? Math.min(half * 0.75, 3.2) : 0;
+  const eaves = !pitched ? b.h : known ? known[2] : b.h * 0.78;
+  const rise = !pitched ? 0 : known ? Math.max(0.4, b.h - eaves) : Math.min(half * 0.75, 3.2);
   // a roof is the lowest of a few slopes: two make a gable, four a hipped roof
   const slopes = [
     { d: (x, z) => across(x, z) - lo, nx: uz, nz: -ux },
     { d: (x, z) => hi - across(x, z), nx: -uz, nz: ux },
   ];
-  const hipped = pitched && random() < 0.4 && ahi - alo > (hi - lo) * 1.15;
+  const chance = random() < 0.4;
+  const hipped = pitched && (known ? known[0] === 2 : chance) && ahi - alo > (hi - lo) * 1.15;
   if (hipped) slopes.push({ d: (x, z) => along(x, z) - alo, nx: -ux, nz: -uz }, { d: (x, z) => ahi - along(x, z), nx: ux, nz: uz });
   const depth = (x, z) => Math.min(...slopes.map(s => s.d(x, z)));
   const top = (x, z) => eaves + rise * Math.max(0, Math.min(1, depth(x, z) / half));
