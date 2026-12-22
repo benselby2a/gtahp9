@@ -1,9 +1,10 @@
 // What sits on top of the game: minimap, big map, street name, buttons and frame counter.
-import { UI } from './text.js';
+import { UI, MODE_UI } from './text.js';
 import { STORY_UI } from './storytext.js';
 import { COLOURS, cleanColour } from './protocol.js';
 import { streetAt, DRIVE } from './world.js';
 import { roadPath } from './pilot.js';
+import { marks, badge, pin, LOOK, ARRIVED } from './mapmarks.js';
 import { settings } from './settings.js';
 import { atShop, atGarage, repairCost } from './shop.js';
 import { healthOf, DAMAGE } from './damage.js';
@@ -45,8 +46,13 @@ function drawMap(map) {
 /** guide() is where the first-time help wants you, or null: a route there is drawn on the maps. */
 export function createHud(game, fps, guide = () => null) {
   let route = [], routed = 0;
+  // where you tapped on the big map: { x, y, name, kind }
+  let waypoint = null;
+  function setWaypoint(to) { waypoint = to; routed = 0; }
   function plan(dt) {
-    const to = guide();
+    const me0 = game.car || game.person;
+    if (waypoint && Math.hypot(waypoint.x - me0.x, waypoint.y - me0.y) < ARRIVED) { setWaypoint(null); route = []; }
+    const to = waypoint || guide();
     if (!to) { route = []; routed = 0; return; }
     if ((routed -= dt) > 0) return;
     routed = 1;
@@ -59,7 +65,7 @@ export function createHud(game, fps, guide = () => null) {
     c.beginPath();
     route.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo']((x - picture.x0) * SCALE, (y - picture.y0) * SCALE));
     c.lineJoin = c.lineCap = 'round';
-    for (const [w, colour] of [[width * 1.7, '#2b2233'], [width, '#ffb000']]) { c.lineWidth = w; c.strokeStyle = colour; c.stroke(); }
+    for (const [w, colour] of [[width * 1.7, '#2b2233'], [width, waypoint ? '#14c8e8' : '#ffb000']]) { c.lineWidth = w; c.strokeStyle = colour; c.stroke(); }
   }
   const picture = drawMap(game.world.map);
   const mini = $('mini'), big = $('bigmap'), bigCanvas = $('bigcanvas'), street = $('street'), button = $('getin');
@@ -105,13 +111,6 @@ export function createHud(game, fps, guide = () => null) {
     c.fillStyle = '#fff'; c.fillText(text, x, y);
     c.textBaseline = 'alphabetic';
   }
-  /** Somebody with a new job for you: told apart by shape as well as colour when you ask. */
-  function fresh(c, x, y, r) {
-    if (!settings.safe) return diamond(c, x, y, r, '#c58cf0');
-    c.beginPath(); c.arc(x, y, r, 0, 7);
-    c.fillStyle = '#1d6fd8'; c.strokeStyle = '#fff'; c.lineWidth = r * 0.3; c.fill(); c.stroke();
-    letter(c, '!', x, y, r * 1.8);
-  }
   function diamond(c, x, y, r, colour = '#ffd45c') {
     c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath();
     c.fillStyle = colour; c.strokeStyle = '#2b2233'; c.lineWidth = r * 0.35; c.fill(); c.stroke();
@@ -141,6 +140,21 @@ export function createHud(game, fps, guide = () => null) {
       if (d > rim) { dx *= rim / d; dy *= rim / d; }
       dot(c, size / 2 + dx * Math.cos(turn) - dy * Math.sin(turn), size / 2 + dx * Math.sin(turn) + dy * Math.cos(turn), p.colour, size * 0.055, p.name);
     }
+    // missions, races and games: in place when near, a small one at the rim when far
+    for (const m of marks(game)) {
+      const k = size / span * SCALE;
+      let dx = (m.x - me.x) * k, dy = (m.y - me.y) * k;
+      const d = Math.hypot(dx, dy), rim = size / 2 - size * 0.08, far = d > rim;
+      if (far) { dx *= rim / d; dy *= rim / d; }
+      badge(c, size / 2 + dx * Math.cos(turn) - dy * Math.sin(turn), size / 2 + dx * Math.sin(turn) + dy * Math.cos(turn), size * (far ? 0.04 : 0.075), m.kind);
+    }
+    if (waypoint) {
+      const k = size / span * SCALE;
+      let dx = (waypoint.x - me.x) * k, dy = (waypoint.y - me.y) * k;
+      const d = Math.hypot(dx, dy), rim = size / 2 - size * 0.1;
+      if (d > rim) { dx *= rim / d; dy *= rim / d; }
+      pin(c, size / 2 + dx * Math.cos(turn) - dy * Math.sin(turn), size / 2 + dx * Math.sin(turn) + dy * Math.cos(turn), size * 0.07);
+    }
     // where the job in hand wants you
     for (const t of questOf(game).targets()) {
       const k = size / span * SCALE;
@@ -153,15 +167,57 @@ export function createHud(game, fps, guide = () => null) {
   }
 
   let pan = null, drag = null;     // how far the big map has been dragged, in screen pixels
-  bigCanvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; bigCanvas.setPointerCapture(e.pointerId); });
+  let scale = 1, placed = [];      // as last drawn: map zoom, and where each mark landed
+  const info = $('mapinfo'), infoName = $('mapname'), startCops = $('mapcops'), clear = $('mapclear');
+  startCops.textContent = MODE_UI.start;
+  clear.textContent = MODE_UI.clear;
+  for (const [kind, name] of Object.entries(MODE_UI.legend)) {
+    const li = Object.assign(document.createElement('li'), { textContent: name }), dot = document.createElement('i');
+    dot.style.background = LOOK[kind].colour;
+    dot.textContent = LOOK[kind].letter;
+    li.prepend(dot);
+    $('maplegend').append(li);
+  }
+
+  /** The bar under the map: where the waypoint is, and a way to start what can be started here. */
+  function showInfo() {
+    info.hidden = !waypoint;
+    if (!waypoint) return;
+    const cops = waypoint.kind === 'cops', company = [...(game.share?.peers.values() || [])].some(p => p.shown);
+    infoName.textContent = cops && !company ? `${waypoint.name}. ${MODE_UI.needFriend}` : waypoint.name || MODE_UI.waypoint;
+    startCops.hidden = !cops;
+    startCops.disabled = !company;
+  }
+  startCops.addEventListener('click', () => { setWaypoint(null); big.hidden = true; game.modes.cops(); });
+  clear.addEventListener('click', () => { setWaypoint(null); route = []; showInfo(); drawBig(); });
+
+  /** A tap, not a drag: on a mark, on the waypoint to take it away, or anywhere else. */
+  function tap(clientX, clientY) {
+    const ratio = bigCanvas.width / innerWidth, x = clientX * ratio, y = clientY * ratio, reach = 20 * ratio;
+    const near = (px, py) => Math.hypot(px - x, py - y) < reach;
+    const hit = placed.find(m => near(m.px, m.py));
+    const wx = (x - pan.x) / scale / SCALE + picture.x0, wy = (y - pan.y) / scale / SCALE + picture.y0;
+    const onPin = waypoint && near(((waypoint.x - picture.x0) * SCALE) * scale + pan.x, ((waypoint.y - picture.y0) * SCALE) * scale + pan.y);
+    if (hit) setWaypoint({ x: hit.x, y: hit.y, name: hit.name, kind: hit.kind });
+    else if (onPin) { setWaypoint(null); route = []; }
+    else setWaypoint({ x: wx, y: wy });
+    plan(0);
+    showInfo();
+    drawBig();
+  }
+
+  let moved = 0;
+  bigCanvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; moved = 0; bigCanvas.setPointerCapture(e.pointerId); });
   bigCanvas.addEventListener('pointermove', e => {
     if (!drag) return;
     const ratio = bigCanvas.width / innerWidth;
+    moved += Math.hypot(e.clientX - drag[0], e.clientY - drag[1]);
     pan.x += (e.clientX - drag[0]) * ratio; pan.y += (e.clientY - drag[1]) * ratio;
     drag = [e.clientX, e.clientY];
     drawBig();
   });
-  for (const type of ['pointerup', 'pointercancel']) bigCanvas.addEventListener(type, () => { drag = null; });
+  bigCanvas.addEventListener('pointerup', e => { if (drag && moved < 8) tap(e.clientX, e.clientY); drag = null; });
+  bigCanvas.addEventListener('pointercancel', () => { drag = null; });
 
   function drawBig() {
     const ratio = Math.min(devicePixelRatio || 1, 2), w = innerWidth * ratio, h = innerHeight * ratio;
@@ -205,19 +261,30 @@ export function createHud(game, fps, guide = () => null) {
       c.fillStyle = '#1d6fd8'; c.strokeStyle = '#fff'; c.lineWidth = 2 * ratio / s; c.fill(); c.stroke();
       letter(c, 'G', x, y, 11 * ratio / s);
     }
-    // purple for anybody with a new job for you, gold for where the job in hand wants you
-    for (const [who, h] of Object.entries(game.story.places.haunts)) if (game.story.waiting(who)) fresh(c, ...at(h.x, h.y), 8 * ratio / s);
+    // missions, races and games; any that would sit on another is nudged along
+    scale = s;
+    placed = [];
+    for (const m of marks(game)) {
+      const [x, y] = at(m.x, m.y);
+      let px = x * s + pan.x;
+      const py = y * s + pan.y;
+      while (placed.some(o => Math.hypot(o.px - px, o.py - py) < 17 * ratio)) px += 18 * ratio;
+      placed.push({ ...m, px, py });
+      badge(c, (px - pan.x) / s, y, 9 * ratio / s, m.kind);
+    }
+    // gold for where the job in hand wants you
     for (const t of questOf(game).targets()) diamond(c, ...at(t.x, t.y), 8 * ratio / s);
     for (const p of others()) {
       const [x, y] = at(p.person.x, p.person.y);
       dot(c, x, y, p.colour, 7 * ratio / s, p.name);
     }
+    if (waypoint) pin(c, ...at(waypoint.x, waypoint.y), 9 * ratio / s);
     arrow(c, ...at(me.x, me.y), me.a, 11 * ratio / s);
   }
 
   return {
     get mapOpen() { return !big.hidden; },
-    toggleMap(open = big.hidden) { big.hidden = !open; pan = null; if (open) drawBig(); },
+    toggleMap(open = big.hidden) { big.hidden = !open; pan = null; if (open) { showInfo(); drawBig(); } },
     resize() { pan = null; if (!big.hidden) drawBig(); },
     update(dt) {
       document.body.classList.toggle('driving', !!game.car);

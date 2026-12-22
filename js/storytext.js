@@ -23,6 +23,7 @@ export const STORY_UI = {
   failed: 'Job failed',
   paid: 'You were paid £{n}.',
   retry: 'Try again',
+  stunt: 'Stunt course', fairName: 'Charter Fair',
   log: {
     title: 'Mission log', active: 'Active now', idle: 'Not active', locked: 'Locked until the rest are done', from: 'From {name}.',
     extra: 'Side jobs done: {jobs}. Gnomes found: {gnomes} of {of}.',

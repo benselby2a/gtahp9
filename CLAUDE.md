@@ -44,6 +44,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/art.js` | signs, name tags, the ring, flying bits |
 | `js/input.js` | keyboard, touch, gamepad (mouse aim in stage 4) |
 | `js/hud.js`, `js/quality.js` | minimap, big map, buttons; automatic detail levels |
+| `js/mapmarks.js` | missions, races, games and the waypoint on the maps |
 | `js/shopsigns.js` | shop fascias in each business's colours and lettering |
 | `js/audio.js`, `js/engines.js` | generated sound effects; engines and skids |
 | `js/text.js`, `js/util.js` | words; maths and seeded random |

@@ -195,7 +195,7 @@ export function createStoryView(scene, game) {
     const places = step.points ? spots : [step.at];
     places.forEach((at, i) => {
       const mark = marks[i];
-      const prop = at.prop || step.prop;
+      const prop = at && (at.prop || step.prop);      // some steps have nowhere to go: take a car, lose the police
       if (!mark || !prop || !near(at, view)) return;
       // off to one side of where you have to be, so that you can see it
       if (prop === 'fare' || prop === 'casualty' || prop === 'owner' || prop === 'suspect') {

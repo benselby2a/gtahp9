@@ -1,3 +1,4 @@
+import { marks, LOOK } from '../js/mapmarks.js';
 import { STORY_UI, MISSIONS } from '../js/storytext.js';
 import { readFileSync, copyFileSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -179,6 +180,14 @@ test('a failed mission can be had again from the start, and the log keeps count'
   assert.ok(Math.hypot(g.person.x - at.x, g.person.y - at.y) < 5);
   assert.equal(g.trouble.wanted.stars, 0);
   assert.equal(story.state.id, 'train');
+});
+
+test('the maps mark who has a mission, each race and the games', () => {
+  const g = createGame(MAP);
+  const kinds = () => marks(g).map(m => m.kind);
+  assert.equal(kinds().filter(k => k === 'race').length, 3);
+  for (const k of ['mission', 'cops', 'stunt']) assert.ok(kinds().includes(k), k);
+  for (const m of marks(g)) assert.ok(LOOK[m.kind] && m.name && Number.isFinite(m.x + m.y), m.kind);
 });
 
 // a word taken out of the text files leaves "undefined" on screen
