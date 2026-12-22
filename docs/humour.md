@@ -31,7 +31,7 @@ The butt of the joke is pettiness and pomposity, never someone's background, bod
 - Local radio: *Three Counties and a Bit FM*
 - Achievement names
 
-**Amount:** at least 150 pedestrian lines, 40 council notices, 40 signs and 30 radio items by the end of stage 6. Don't repeat a line until its whole set has been used.
+**Amount:** at least 150 pedestrian lines, 40 council notices, 40 signs 20 dog-owner lines and 30 radio items by the end of stage 6. Don't repeat a line until its whole set has been used.
 
 ## Tone samples
 **Pedestrians**
@@ -42,7 +42,14 @@ The butt of the joke is pettiness and pomposity, never someone's background, bod
 - "You've had my wing mirror AND my faith in people."
 - "Mind the hydrangeas, I've only just forgiven them."
 
+**Dog owners**
+- "He's never done this before!"
+- "Biscuit! BISCUIT! He's friendly! He's not listening, but he's friendly!"
+- "He's a rescue. We rescued him from Gerrards Cross."
+- "She's not barking at you, she's barking at the parish boundary."
+
 **Council notices**
+- "The dog-waste bin will be moved four feet left. Objections run to nine pages."
 - "Item 1: apologies for absence. Received from nobody, and we noticed."
 - "The motion to shorten meetings was discussed for three hours and deferred."
 - "The Best Kept Verge award is suspended pending an inquiry into scissors."
