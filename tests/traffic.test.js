@@ -1,3 +1,4 @@
+import { TRAFFIC } from '../js/traffic.js';
 import { test, run, assert, DT, flatWorld, MAP } from './helpers.js';
 import { createWorld } from '../js/world.js';
 import { createCar, stepCars, speedOf, overlaps } from '../js/vehicles.js';
@@ -76,6 +77,20 @@ test('a knocked car finds its way back to its lane', () => {
   car.vx = 4; car.vy = 3;
   for (let i = 0; i < 60 * 12 && !car.rail; i++) stepGame(game, {}, DT);
   assert.ok(car.rail, 'still off its line');
+});
+
+test('out of town there are fewer cars, and hardly any on the side streets', () => {
+  const g = createGame(MAP), t = g.traffic;
+  const fill = p => {
+    t.clear();
+    const all = [...g.cars];
+    t.prefill({ id: 1, me: p, players: [p], cars: all, people: [] });
+    return t.active();
+  };
+  const town = fill(g.world.map.pois.church).length;
+  const out = fill(g.world.map.pois.holtspur);
+  assert.ok(out.length <= town * 0.6, `${out.length} of ${town}`);
+  assert.ok(out.filter(c => !c.ai.link.main && !t.inTown(c.x, c.y)).length <= TRAFFIC.quiet);
 });
 
 await run('traffic');

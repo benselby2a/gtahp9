@@ -17,10 +17,10 @@
 - A failed mission offers Try again (back beside its giver). Settings: Mission log. ! marks who has a job.
 - Player steering is eased (`HANDLING` in `js/vehicles.js`); Settings, Steering help straightens you along the road.
 - Solo games carry on where you left off (`js/resume.js`); a mission under way starts again.
-- Both maps mark missions, races and games; tap the big map to set a waypoint (blue line on the road); Cops and robbers can be started from its mark.
+- Fewer cars out of the Old and New Town, side streets especially (`TRAFFIC.outside`, `quiet`).
+- Both maps mark missions, races and games; tap the big map to set a waypoint; a blue road line leads to it, or to the mission's next place; Cops and robbers can be started from its mark.
 - Driving jobs, races and cops and robbers fail (or put you out) if your car is destroyed.
 - Shops are real businesses (`js/places.js`): Tesco Express, Waitrose and Sainsbury’s Local (food), Nuts About Bolts (tools, repair kit), Jolly Good Sport (ball, bat). A made-up stall near the start clears the wanted level.
-- Speedo and damage bar; a real car servicing business in each area repairs your car (R or the button).
 - Stages 1-5 (driving to rooms of 4). Tests: `node tests/run.js`, `node tests/e2e-rooms.mjs`.
 
 ## Waiting on the user

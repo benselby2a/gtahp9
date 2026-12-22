@@ -1,4 +1,4 @@
-// The faint blue line along the road to your waypoint.
+// The faint blue line along the road to your waypoint, or to where the job in hand wants you.
 import * as THREE from '../lib/three.module.min.js';
 import { DECK_Y } from './town.js';
 import { levelFor } from './world.js';

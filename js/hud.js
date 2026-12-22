@@ -45,20 +45,35 @@ function drawMap(map) {
 
 /** guide() is where the first-time help wants you, or null: a route there is drawn on the maps. */
 export function createHud(game, fps, guide = () => null) {
-  let route = [], routed = 0, line = null;     // line: the road part of the way to your waypoint
+  let route = [], routed = 0, line = null;     // line: the road part of the way, drawn in the world
+  let aim = '', leading = false;               // leading: to a waypoint or a job, not just the first-time help
   // where you tapped on the big map: { x, y, name, kind }
   let waypoint = null;
   function setWaypoint(to) { waypoint = to; routed = 0; }
+  /** The nearest place the mission or job in hand wants you, if it has one. */
+  function wanted(me) {
+    if (game.modes.on) return null;
+    let best = null, least = Infinity;
+    for (const t of game.story.targets()) {
+      const d = Math.hypot(t.x - me.x, t.y - me.y);
+      if (d < least) { least = d; best = t; }
+    }
+    return best;
+  }
   function plan(dt) {
     const me0 = game.car || game.person;
     if (waypoint && Math.hypot(waypoint.x - me0.x, waypoint.y - me0.y) < ARRIVED) { setWaypoint(null); route = []; }
-    const to = waypoint || guide();
-    if (!to) { route = []; routed = 0; return; }
+    const job = !waypoint && wanted(me0), to = waypoint || job || guide();
+    if (!to) { route = []; routed = 0; line = null; leading = false; return; }
+    // a new place to go is planned for at once
+    const key = `${Math.round(to.x / 20)},${Math.round(to.y / 20)}`;
+    if (key !== aim) { aim = key; routed = 0; }
     if ((routed -= dt) > 0) return;
     routed = 1;
     const me = game.car || game.person, way = Math.hypot(to.x - me.x, to.y - me.y) > 40 ? roadPath(game.world, me.x, me.y, to.x, to.y) : [];
     route = [[me.x, me.y], ...way, [to.x, to.y]];
-    line = waypoint ? way : null;
+    leading = !!(waypoint || job);
+    line = leading ? way : null;
   }
   /** In the maps' own picture pixels. */
   function drawRoute(c, width) {
@@ -66,7 +81,7 @@ export function createHud(game, fps, guide = () => null) {
     c.beginPath();
     route.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo']((x - picture.x0) * SCALE, (y - picture.y0) * SCALE));
     c.lineJoin = c.lineCap = 'round';
-    for (const [w, colour] of [[width * 1.7, '#2b2233'], [width, waypoint ? '#14c8e8' : '#ffb000']]) { c.lineWidth = w; c.strokeStyle = colour; c.stroke(); }
+    for (const [w, colour] of [[width * 1.7, '#2b2233'], [width, leading ? '#14c8e8' : '#ffb000']]) { c.lineWidth = w; c.strokeStyle = colour; c.stroke(); }
   }
   const picture = drawMap(game.world.map);
   const mini = $('mini'), big = $('bigmap'), bigCanvas = $('bigcanvas'), street = $('street'), button = $('getin');
@@ -285,7 +300,7 @@ export function createHud(game, fps, guide = () => null) {
 
   return {
     get mapOpen() { return !big.hidden; },
-    get line() { return waypoint ? line : null; },
+    get line() { return line; },
     toggleMap(open = big.hidden) { big.hidden = !open; pan = null; if (open) { showInfo(); drawBig(); } },
     resize() { pan = null; if (!big.hidden) drawBig(); },
     update(dt) {

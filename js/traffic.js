@@ -16,6 +16,9 @@ export const TRAFFIC = {
   want: 20,              // cars wanted near each player
   near: 170,             // what counts as near
   from: 90,              // no closer than this to anybody when they appear
+  old: 320, newTown: 420,  // how far the Old Town and the New Town reach
+  outside: 0.5,          // share of the cars wanted when you are out of town
+  quiet: 2,              // most of them on side streets out of town
   gone: 200,             // and removed beyond this
   unseen: 75,            // far enough away that nobody would see one vanish
   main: 13, side: 9,     // cruising speed
@@ -31,6 +34,11 @@ export function createTraffic(world, seed = SEED + 7) {
     slot, unit: slot >= SLOTS, off: true, owner: 0, epoch: 0, rail: true, ai: null,
   }));
   const starts = lanes.links.filter(l => !l.dead && l.len > 8);
+  const { church, station, waitrose } = world.map.pois;
+  const towns = [[church.x, church.y, TRAFFIC.old], [(station.x + waitrose.x) / 2, (station.y + waitrose.y) / 2, TRAFFIC.newTown]];
+  const inTown = (x, y) => towns.some(([tx, ty, r]) => Math.hypot(x - tx, y - ty) < r);
+  const wanted = ctx => (ctx.want ?? TRAFFIC.want) * (inTown(ctx.me.x, ctx.me.y) ? 1 : TRAFFIC.outside);
+  const onQuiet = c => !c.off && !c.unit && !c.ai.taken && !c.ai.link.main && !inTown(c.x, c.y);
 
   const choose = (link, ai, slot) => lanes.nextLink(link, slot * 256 + ai.serial, ai.kind === 'bus' ? o => o.main : null);
 
@@ -81,6 +89,8 @@ export function createTraffic(world, seed = SEED + 7) {
       const d = Math.hypot(pose.x - ctx.me.x, pose.y - ctx.me.y);
       if (d > TRAFFIC.near - 5 || ctx.players.some(p => Math.hypot(pose.x - p.x, pose.y - p.y) < from)) continue;
       if (ctx.cars.some(o => Math.hypot(o.x - pose.x, o.y - pose.y) < 14)) continue;
+      // out of town the side streets stay quiet
+      if (!link.main && !inTown(pose.x, pose.y) && cars.filter(c => onQuiet(c) && Math.hypot(c.x - ctx.me.x, c.y - ctx.me.y) < TRAFFIC.near).length >= TRAFFIC.quiet) continue;
       fill(car, { kind, colour: Math.floor(random() * 6), link: link.i, s, serial: Math.floor(random() * 256) });
       car.owner = ctx.id;
       car.epoch = (car.epoch + 1) & 255;
@@ -327,12 +337,12 @@ export function createTraffic(world, seed = SEED + 7) {
       if (ai.wait > 25 && car.rail && !ai.mood) turnRound(car);
     }
     const near = cars.filter(c => !c.off && !c.unit && !c.ai.taken && Math.hypot(c.x - ctx.me.x, c.y - ctx.me.y) < TRAFFIC.near).length;
-    if (near < (ctx.want ?? TRAFFIC.want) && ctx.spawning !== false) spawn(ctx);
+    if (near < wanted(ctx) && ctx.spawning !== false) spawn(ctx);
   }
 
   /** Fill the streets before anyone has looked. */
   function prefill(ctx) {
-    for (let n = 0; n < (ctx.want ?? TRAFFIC.want) * 3 && active().length < (ctx.want ?? TRAFFIC.want); n++) spawn(ctx, 25);
+    for (let n = 0; n < wanted(ctx) * 3 && active().length < wanted(ctx); n++) spawn(ctx, 25);
   }
 
   /** Its driver has had enough of it: it stays where it is, as anybody's. */
@@ -341,5 +351,5 @@ export function createTraffic(world, seed = SEED + 7) {
     Object.assign(car, { rail: false, control: null, driver: null });
   }
 
-  return { cars, lanes, active, step, prefill, spawn, fill, place, remove, abandon, clear: () => cars.forEach(remove) };
+  return { cars, lanes, inTown, active, step, prefill, spawn, fill, place, remove, abandon, clear: () => cars.forEach(remove) };
 }
