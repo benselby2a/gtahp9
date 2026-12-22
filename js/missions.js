@@ -22,6 +22,13 @@ export function along(route, d) {
 }
 
 export const HEAD_START = 2;
+export const COUNTDOWN = 3;
+/** Where a rival in a race is. n is which of them, so that they line up side by side. */
+export function rival(state, step, n, clock) {
+  const gone = Math.max(0, clock - state.t0 - COUNTDOWN) * step.rivals[n].speed, at = along(step.route, gone);
+  const side = (n - 1) * 2.4;
+  return { ...at, x: at.x - Math.sin(at.a) * side, y: at.y + Math.cos(at.a) * side, gone };
+}
 export const runner = (state, step, clock) => along(step.route, Math.max(0, clock - state.t0 - HEAD_START) * step.speed);
 
 /** The spots still to be reached, for markers and the maps. */
@@ -81,8 +88,11 @@ export function judge(state, steps, players, clock, dt) {
     step.points.forEach((at, i) => { if (able.some(p => within(p, at, step.r))) state.bits |= 1 << i; });
     if (state.bits === (1 << step.points.length) - 1) advance(state, steps, clock);
   } else if (step.kind === 'path') {
+    const racing = step.rivals && clock - state.t0 >= COUNTDOWN;
+    if (step.rivals && !racing) return;
     if (able.some(p => within(p, step.points[state.bits], step.r))) state.bits++;
     if (state.bits >= step.points.length) advance(state, steps, clock);
+    else if (racing && step.rivals.some((_, n) => rival(state, step, n, clock).done)) finish(state, 'failed', 'beaten');
   } else if (step.kind === 'take') {
     const driver = able.find(p => !p.foot && step.types.includes(p.car));
     if (!driver) return;

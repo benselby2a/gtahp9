@@ -88,6 +88,11 @@ test('clocks, scratches, bumps and a getaway all fail a run', () => {
   assert.equal(round.result, '', 'old knocks don’t count');
   judge(round, steps, [nobody(round, steps[0], { knocks: 4 })], 2, 0.1);
   assert.equal(round.why, 'spilled');
+  const race = { ...startRun('five', 1, 1, 0), step: 1 }, course = stepsOf('five');
+  judge(race, course, [nobody(race, course[1])], 250, 0.1);
+  assert.equal(race.result, '', 'still racing');
+  judge(race, course, [nobody(race, course[1])], 400, 0.1);
+  assert.equal(race.why, 'beaten');
   const orders = { ...startRun('orders', 1, 1, 0), step: 1 }, chase = stepsOf('orders');
   judge(orders, chase, [nobody(orders, chase[1])], 2000, 0.1);
   assert.equal(orders.why, 'gone');

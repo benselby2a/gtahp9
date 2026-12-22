@@ -9,7 +9,8 @@ import { carModel } from './cars.js';
 import { TYPES } from './vehicles.js';
 import { CHARACTERS } from './characters.js';
 import { CAST, FAIR_SIGN, SUSPECT } from './storytext.js';
-import { runner } from './missions.js';
+import { runner, rival } from './missions.js';
+import { RIVALS } from './missiondata.js';
 
 const SEEN = 90, NAMED = 14, TALKS = 9;
 const CROWN = CHARACTERS[0].look;
@@ -82,6 +83,12 @@ export function createStoryView(scene, game) {
   const suspectTag = nameTag(SUSPECT, 0xb8473c);
   suspectCar.visible = suspectTag.visible = false;
   scene.add(suspectCar, suspectTag);
+  const rivals = RIVALS.map(r => {
+    const m = carModel('sport', TYPES.sport, r.colour);
+    m.visible = false;
+    scene.add(m);
+    return m;
+  });
   const catMesh = mesh('cat', () => catShape(0x2a2226));
 
   const gnomes = story.places.gnomes.map(g => {
@@ -138,7 +145,16 @@ export function createStoryView(scene, game) {
       mark.arrow.position.set(at.x, 6 + Math.sin(time * 3) * 0.6, at.y);
       mark.arrow.rotation.y = time * 2;
     });
+    for (const m of rivals) m.visible = false;
     if (!step || !state) return;
+    // the others in the race, waiting on the grid and then away
+    const race = step.grid ? story.stepsFor()[state.step + 1] : step;
+    if (race.rivals) rivals.forEach((m, n) => {
+      const at = rival(step.grid ? { t0: game.clock } : state, race, n, game.clock);
+      m.visible = true;
+      m.position.set(at.x, 0, at.y);
+      m.rotation.y = -at.a;
+    });
     if (step.kind === 'chase') {
       const him = runner(state, step, game.clock);
       suspectCar.visible = suspectTag.visible = true;

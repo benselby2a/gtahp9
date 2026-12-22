@@ -20,7 +20,7 @@
 - Smooth on a real phone; two real devices; a real gamepad.
 
 ## Known oddities
-- The 5K is the whole 5 km (20 minute limit).
+- The 5K is a car race against three computer cars (the fastest takes about 5½ minutes). Rivals drive through traffic. Stage 5b's 5K race can build on it.
 - The fair is one hour in seven in rooms; solo, every new game starts on a fair day.
 - Each device moves its own computer dodgems, lead dogs, followers and spilled food.
 - Each player's device runs their own police and rescue: they vanish if that player leaves.

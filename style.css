@@ -89,7 +89,7 @@ body:not(.playing) #bubbles { visibility: hidden; }
 #health { width: 110px; height: 12px; background: #2b2233; border: 2px solid #fff; border-radius: 6px; overflow: hidden; }
 #health i { display: block; height: 100%; background: #e8403a; }
 #money { font-size: 15px; }
-#notice { position: absolute; left: 50%; top: calc(clamp(104px, 24vmin, 180px) + 34px + env(safe-area-inset-top)); transform: translateX(-50%); width: max-content; max-width: min(320px, 56vw); background: #2b2233ee; border: 2px solid #fff; border-radius: 10px; padding: 5px 12px; text-align: center; font-size: 14px; pointer-events: none !important; }
+#notice { position: absolute; left: 50%; top: calc(clamp(104px, 24vmin, 180px) + 42px + env(safe-area-inset-top)); transform: translateX(-50%); width: max-content; max-width: min(320px, 56vw); background: #2b2233ee; border: 2px solid #fff; border-radius: 10px; padding: 5px 12px; text-align: center; font-size: 14px; pointer-events: none !important; }
 #fight { position: absolute; right: calc(12px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 10px; pointer-events: none !important; }
 #fight > * { pointer-events: auto; }
 #attack { width: 92px; height: 92px; background: #b8473cdd; font-size: 20px; touch-action: none; }
@@ -111,15 +111,16 @@ body:not(.touch) #fight { bottom: 20px; }
 #caught button, #paused button { margin-top: 14px; background: #2f8f55; }
 
 /* the story */
-#goal { position: absolute; left: 50%; transform: translateX(-50%); top: calc(clamp(104px, 24vmin, 180px) + 34px + env(safe-area-inset-top)); width: max-content; max-width: min(360px, 94vw); display: flex; align-items: center; gap: 8px; background: #2b2233ee; border: 2px solid #ffd45c; border-radius: 12px; padding: 4px 6px 4px 10px; font-size: 13px; line-height: 1.2; }
-#goal p { margin: 0; }
+#goal { position: absolute; left: 50%; transform: translateX(-50%); top: calc(clamp(104px, 24vmin, 180px) + 42px + env(safe-area-inset-top)); width: max-content; max-width: min(360px, 94vw); display: flex; align-items: center; gap: 8px; background: #2b2233ee; border: 2px solid #ffd45c; border-radius: 12px; padding: 4px 6px 4px 10px; font-size: 13px; line-height: 1.2; }
+#goal p { margin: 0; flex: 1 1 auto; min-width: 0; }
+#goal > :not(p) { flex: none; }      /* only the instruction wraps: never "Give up" */
 #pointer { display: inline-block; color: #ffd45c; font-size: 18px; }
 #far { font-size: 11px; white-space: nowrap; }
 #timer { color: #ffd45c; font-variant-numeric: tabular-nums; }
 #timer:empty { display: none; }
 #quit { min-width: 0; min-height: 32px; padding: 2px 8px; font-size: 11px; border-width: 2px; white-space: nowrap; }
-body.onjob #room { top: calc(clamp(104px, 24vmin, 180px) + 96px + env(safe-area-inset-top)); }
-body.onjob #notice { top: calc(clamp(104px, 24vmin, 180px) + 96px + env(safe-area-inset-top)); }
+body.onjob #room { top: calc(clamp(104px, 24vmin, 180px) + 104px + env(safe-area-inset-top)); }
+body.onjob #notice { top: calc(clamp(104px, 24vmin, 180px) + 104px + env(safe-area-inset-top)); }
 #job { position: absolute; right: calc(14px + env(safe-area-inset-right)); bottom: calc(248px + env(safe-area-inset-bottom)); background: #8a52b8; }
 body:not(.touch) #job { bottom: 80px; right: 16px; }
 #talk { position: fixed; inset: 0; display: grid; place-items: safe center; overflow: auto; background: #2b223388; padding: 16px; z-index: 5; touch-action: pan-y; }
@@ -138,3 +139,14 @@ body:not(.touch) #job { bottom: 80px; right: 16px; }
 #loadform { display: flex; gap: 6px; }
 #loadcode { font: inherit; font-size: 16px; border-radius: 10px; border: 3px solid #fff; padding: 4px 8px; width: 190px; user-select: text; -webkit-user-select: text; }
 #savesaid:empty { display: none; }
+
+#update { position: fixed; left: 50%; transform: translateX(-50%); top: calc(8px + env(safe-area-inset-top)); z-index: 8; width: max-content; max-width: 96vw; display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px; background: #2b2233; border: 3px solid #ffd45c; border-radius: 16px; padding: 8px 12px; font-size: 14px; }
+#update button { min-height: 40px; min-width: 0; padding: 4px 14px; }
+#updatenow { background: #2f8f55; }
+#updatelater { background: #4a3d5c; }
+
+/* a new wanted level: the stars jump and its name lights up beneath them */
+#stars.up { animation: rise 0.45s ease-out 3; transform-origin: right top; }
+/* red and gold in capitals, so that it can’t be taken for an ordinary white-edged notice */
+#stars.up small { background: #d8233b; color: #ffe14a; border: 2px solid #ffd45c; border-radius: 4px; padding: 1px 8px; text-transform: uppercase; font-size: 12px; text-shadow: none; box-shadow: 0 0 14px #ff3b3bcc; }
+@keyframes rise { 50% { transform: scale(1.35); } }

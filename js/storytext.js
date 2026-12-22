@@ -27,6 +27,8 @@ export const STORY_UI = {
   fair: 'The Charter Fair is in the Old Town today.',
   adopted: '{dog} is yours now. {dog} agrees.',
   metres: '{n} m',
+  go: 'GO!',
+  place: 'Place {n} of {of}',
   keys: 'T to talk or start a job',
 };
 
@@ -72,9 +74,9 @@ export const MISSIONS = {
     notice: 'The locomotive is back at Bekonscot. Model residents report a giant, and are seeking compensation.',
   },
   five: {
-    title: 'Beaconsfield 5K', brief: 'The parish 5K. Somebody has to finish it this year, and my feet have ruled themselves out. All of the gates, in order, on foot.',
-    steps: ['Run the 5K course on foot'],
-    notice: 'Somebody finished the 5K. The committee is looking into how.',
+    title: 'Beaconsfield 5K', brief: 'The parish 5K. Nobody has run it since 1987, so we drive it now. Three of the committee are entering. Please beat them, my feet can’t bear their gloating.',
+    steps: ['Drive to the 5K start line and stop', 'Race round the 5K course'],
+    notice: 'The 5K has a new winner. The committee is looking into whether cars are allowed.',
   },
   orders: {
     title: 'Last Orders', brief: 'A man from County Hall has a form that cancels the Charter Fair. He’s by the church. He must not post it.',
@@ -96,6 +98,7 @@ export const WHY = {
   scratched: 'Scratched. It was beige, and now it is beige with a line.',
   spilled: 'You bumped it. Everything inside is now one thing.',
   gone: 'He got away, and posted it.',
+  beaten: 'Beaten to the line. They will be unbearable.',
   quit: 'You gave up. It has been minuted.',
 };
 

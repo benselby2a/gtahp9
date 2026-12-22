@@ -3,6 +3,7 @@
 import { STORY_UI, WHO, CAST, MISSIONS, WHY, ADOPT, GIVE_JOB } from './storytext.js';
 import { CHARACTERS } from './characters.js';
 import { encode, decode, store, fresh } from './save.js';
+import { rival, COUNTDOWN } from './missions.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, className = '', text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
@@ -52,6 +53,8 @@ function titleScreen(save) {
     location.reload();
   });
 }
+
+const GATE = 160;      // metres between the 5K's gates, for working out your place
 
 /** say and caught: the notices and cards of troublehud.js. */
 export function createStoryHud(game, view, { say, caught, open: cardOpen }) {
@@ -140,8 +143,14 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen }) {
         : step.hold ? ` (${Math.min(100, Math.round(state.held / step.hold * 100))}%)` : '';
       const left = step.limit ? Math.max(0, Math.ceil(step.limit - (game.clock - state.t0))) : null;
       const time = left === null ? '' : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-      const key = `${text}${count}|${time}`;
-      if (key !== shown) { shown = key; words.textContent = text + count; clock.textContent = time; }
+      let note = time;
+      if (step.rivals) {
+        const wait = COUNTDOWN - (game.clock - state.t0);
+        const ahead = step.rivals.filter((_, n) => rival(state, step, n, game.clock).gone > state.bits * GATE).length;
+        note = wait > 0 ? String(Math.ceil(wait)) : wait > -1.5 ? STORY_UI.go : STORY_UI.place.replace('{n}', ahead + 1).replace('{of}', step.rivals.length + 1);
+      }
+      const key = `${text}${count}|${note}`;
+      if (key !== shown) { shown = key; words.textContent = text + count; clock.textContent = note; }
       point();
     }
     // keep what you have, now and then

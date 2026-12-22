@@ -16,6 +16,7 @@ import { createWake } from './wake.js';
 import { DAY } from './daynight.js';
 import { createStoryHud } from './storyhud.js';
 import { load } from './save.js';
+import { createUpdateCheck, CHECK } from './update.js';
 
 const STEP = 1 / 60;
 const $ = id => document.getElementById(id);
@@ -31,6 +32,16 @@ addEventListener('unhandledrejection', e => broke(e.reason));
 for (const el of document.querySelectorAll('[data-text]')) el.textContent = el.dataset.text === 'name' ? NAME : UI[el.dataset.text];
 $('version').textContent = `v${VERSION} · ${new Date(BUILD).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
 $('loading').textContent = LOADING[Math.floor(Math.random() * LOADING.length)];
+
+// a newer build on the site? offer it (a reload fetches the whole game afresh)
+let later = false;
+const updates = createUpdateCheck(() => { if (!later) $('update').hidden = false; });
+$('updatenow').addEventListener('click', () => location.reload());
+$('updatelater').addEventListener('click', () => { later = true; $('update').hidden = true; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { later = false; updates.look(); } });
+addEventListener('online', () => updates.look());
+setInterval(() => updates.look(), CHECK.every);
+setTimeout(() => updates.look(), 8000);
 
 // let the loading line appear before the heavy work
 requestAnimationFrame(() => setTimeout(start, 30));

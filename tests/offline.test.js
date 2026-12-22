@@ -85,4 +85,20 @@ test('on a slow signal it is all old, never a mix, and the new one is there next
   assert.deepEqual(await d.start(), all('two'));
 });
 
+test('a newer build on the site is noticed, and an older or missing one is not', async () => {
+  const { createUpdateCheck, CHECK } = await import('../js/update.js');
+  const served = async (text, ok = true) => {
+    let shown = 0, asked = '';
+    const check = createUpdateCheck(() => shown++, async url => { asked = url; return { ok, text: async () => text }; }, '2026-12-22T10:00:00Z');
+    await check.look(CHECK.soonest);
+    await check.look(CHECK.soonest + 1);      // too soon to ask again
+    assert.match(asked, /js\/version\.js\?check=/);
+    return shown;
+  };
+  assert.equal(await served("export const BUILD = '2026-12-22T11:00:00Z';"), 1);
+  assert.equal(await served("export const BUILD = '2026-12-22T10:00:00Z';"), 0);
+  assert.equal(await served("export const BUILD = '2026-12-22T09:00:00Z';"), 0);
+  assert.equal(await served('<h1>not found</h1>', false), 0);
+});
+
 await run('offline');

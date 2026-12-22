@@ -11,7 +11,7 @@ export function createTroubleHud(game) {
   const stars = $('stars'), bar = $('health'), fill = bar.firstElementChild, money = $('money'),
     notice = $('notice'), card = $('caught'), weapon = $('weapon'), arms = $('arms');
   const [title, words, button] = card.firstElementChild.children;
-  let left = 0, opened = 0, shown = '';
+  let left = 0, opened = 0, shown = '', risen = 0;
   bar.setAttribute('aria-label', UI.health);
   weapon.setAttribute('title', UI.swap);
   weapon.setAttribute('aria-label', UI.swap);
@@ -73,8 +73,10 @@ export function createTroubleHud(game) {
       else if (e.type === 'report') say(NOTICES.report);
       else if (e.type === 'animal') say(NOTICES.animal);
       else if (e.type === 'stars' && card.hidden) {
-        if (!e.stars) say(pick(WANTED_GONE));
-        else if (e.stars > e.was) say(`${UI.wanted}: ${WANTED_NAMES[e.stars]}`);
+        if (!e.stars) { say(pick(WANTED_GONE)); risen = 0; }
+        // a step up is announced on the stars themselves
+        else if (e.stars > e.was) { risen = 4; stars.classList.remove('up'); void stars.offsetWidth; stars.classList.add('up'); }
+        else risen = 0;
       }
     },
     update(dt) {
@@ -82,6 +84,8 @@ export function createTroubleHud(game) {
       const held = t.weapons.state.choice;
       const key = `${n} ${Math.ceil(t.hp)} ${t.money} ${held} ${count(held)} ${n && !t.wanted.seen}`;
       if (left > 0 && (left -= dt) <= 0) notice.hidden = true;
+      if (risen > 0) risen -= dt;
+      if (risen <= 0) stars.classList.remove('up');
       if (key === shown) return;
       shown = key;
       stars.hidden = !n;

@@ -73,6 +73,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/net.js`, `js/share.js`, `js/smooth.js` | socket and reconnecting; shared-town rules; smoothing |
 | `js/lobby.js`, `js/friends.js` | title screen choices and room panel; other players on screen |
 | `sw.js`, `js/wake.js` | offline copy (list every new file in `sw.js`); screen staying awake |
+| `js/update.js` | offers a newer build when the site has one |
 | `js/version.js`, `tools/hooks/` | version and commit time, written by the hook |
 | `server/` | the rooms: one Durable Object per room |
 | `wrangler.jsonc` | the Cloudflare Worker `gtahp9`: rooms only, not the website |

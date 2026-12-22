@@ -16,6 +16,8 @@ export const PAY = { train: 100, tea: 150, range: 200, model: 300, five: 250, or
 export const VEHICLE_JOBS = { taxi: ['taxi'], delivery: ['round'], ambulance: ['ambulance'], fire: ['carfire', 'cat'] };
 export const JOB_GIVER = { pippa: 'lostdog' };
 
+/** The other runners in the 5K, who have all brought cars. Speeds in metres a second. */
+export const RIVALS = [{ speed: 12, colour: 1 }, { speed: 14, colour: 3 }, { speed: 15.5, colour: 4 }];
 const BEKON = P => P.map.pois.bekonscot;
 
 /** The steps of one run. seed picks the random spots, so every device builds the same. */
@@ -41,7 +43,13 @@ export function build(id, seed, places, map) {
         { kind: 'goto', r: 25, at: gate, prop: 'loco' },
       ];
     }
-    case 'five': return [{ kind: 'path', r: 14, foot: true, limit: 1200, prop: 'gate', points: places.fiveK }];
+    case 'five': {
+      const [x, y] = places.fiveKLine[0];
+      return [
+        { kind: 'goto', car: true, stop: true, r: 12, at: { x, y }, grid: true },
+        { kind: 'path', car: true, r: 14, prop: 'gate', points: places.fiveK, route: places.fiveKLine, rivals: RIVALS },
+      ];
+    }
     case 'orders': {
       const flight = places.flight, end = flight[flight.length - 1];
       return [

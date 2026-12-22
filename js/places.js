@@ -94,20 +94,20 @@ export function createPlaces(world, start) {
     return out;
   }
 
-  let fiveK = null, gates = null, flight = null;
+  let fiveK = null, fiveLine = null, gates = null, flight = null;
   const route = (...stops) => stops.slice(1).reduce((all, b, i) => all.concat(roadPath(world, stops[i].x, stops[i].y, b.x, b.y)), []);
 
   return {
     open, spot, road, near, scatter, haunts, gnomes, route, along,
     /** Somewhere along the streets to send a parcel or a patient. */
     homes: (seed, centre, n, min, max, apart) => scatter(seed, centre, n, min, max, apart),
+    get fiveKLine() {
+      const { lat, lon, kx, ky } = world.map;
+      return fiveLine ||= ROUTE_5K.map(([lo, la]) => [(lo - lon) * kx, (lat - la) * ky]);
+    },
     get fiveK() {
-      if (!fiveK) {
-        const { lat, lon, kx, ky } = world.map;
-        const pts = ROUTE_5K.map(([lo, la]) => [(lo - lon) * kx, (lat - la) * ky]);
-        fiveK = [...along(pts, 160), { x: pts[pts.length - 1][0], y: pts[pts.length - 1][1] }];
-      }
-      return fiveK;
+      const pts = this.fiveKLine, [x, y] = pts[pts.length - 1];
+      return fiveK ||= [...along(pts, 160), { x, y }];
     },
     /** The film studios' course: gates on the roads round the school. */
     get stunt() {
