@@ -13,6 +13,27 @@
 <link rel="stylesheet" href="style.css">
 <canvas id="game"></canvas>
 
+<!-- up from the first moment, so its few words are here and not in js/text.js -->
+<div id="loader">
+  <h1>GTA:Bucks</h1>
+  <div id="drive" aria-hidden="true"><i>🚗</i></div>
+  <div id="loadbar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+  <p id="loadline">Loading…</p>
+  <div id="loadfail" hidden><p>It’s taking a while, or something went wrong. Check your signal.</p><button id="retry">Try again</button></div>
+</div>
+<script>
+  // how far along (0 to 1), and what to show if the game never gets going
+  window.loader = {
+    at(n) { const bar = document.getElementById('loadbar'); bar.firstElementChild.style.transform = `scaleX(${n})`; bar.setAttribute('aria-valuenow', Math.round(n * 100)); },
+    stuck() { document.getElementById('loadfail').hidden = false; },
+    done() { clearTimeout(this.slow); document.getElementById('loader').hidden = true; },
+    slow: setTimeout(() => window.loader.stuck(), 25000),
+  };
+  window.loader.at(0.08);
+  addEventListener('error', e => { if (e.target.tagName === 'SCRIPT' || e.error) window.loader.stuck(); }, true);
+  document.getElementById('retry').addEventListener('click', () => location.reload());
+</script>
+
 <div id="bubbles"></div>
 
 <div id="hud">
@@ -117,7 +138,6 @@
       </form>
     </div>
     <button id="titlesettings" class="second"></button>
-    <p id="titlenotice"></p>
   </div>
 </div>
 
@@ -130,5 +150,5 @@
 </div>
 
 <div id="version"></div>
-<script src="map.js"></script>
+<script src="map.js" defer onload="loader.at(0.4)"></script>
 <script type="module" src="js/main.js"></script>

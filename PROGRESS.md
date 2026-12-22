@@ -5,16 +5,18 @@
 ## Works
 - Real business names on shopfronts, small ones included, several to a long building; home-run ones are not named (`tools/build_map.py`).
 - Sound (generated): engines, skids, crashes, horns, sirens. No radio (user: only worth it with a real station).
+- Trains keep left: westbound on the southern track, south platform.
 - Landmarks: church tower and graveyard, station canopies and footbridge, Town Hall, Bekonscot, film school, Vinny & Ted.
 - Jokes to the humour guide's amounts (radio items dropped).
 - Settings (title screen and big map): volume, wheel or buttons, left-handed, reduced motion, colour-safe markers, key bindings, and the saved game on its own page.
 - A character screen with backstories as each game starts; progress is shared between the four.
 - First-time help in mission 1, with a gold route on the maps.
 - Five missions open from the start; the sixth after those five.
+- A loading screen (in `index.html`) from the first moment, with a progress bar and Try again. No parish notices (removed at the user's ask).
 - Screen: road name under the minimap; health and money side by side top right; job bar beside the map on phones.
 - Driving jobs, races and cops and robbers fail (or put you out) if your car is destroyed.
-- The Village Stores (near the start, New Town, Holtspur): food, weapons, repair kit, removing the wanted level.
-- Speedometer and car damage bar; a made-up garage in each of the three areas repairs your car (R or the button).
+- Shops are real businesses (`js/places.js`): Tesco Express, Waitrose and Sainsbury’s Local (food), Nuts About Bolts (tools, repair kit), Jolly Good Sport (ball, bat). A made-up stall near the start clears the wanted level.
+- Speedometer and car damage bar; a real car servicing business in each area repairs your car (R or the button).
 - Stages 1-5: driving, walking, traffic, people, trouble, story, races, cops and robbers, rooms of 4.
 - Tests: `node tests/run.js` (about 2 minutes); `node tests/e2e-rooms.mjs` (local Worker).
 
@@ -27,6 +29,7 @@
 - No mission played through by hand. A first-time player has not tried mission 1.
 
 ## Known oddities
+- Performance scan (2026-12-22): drawing is light (about 100 calls, 130k triangles). Left alone: animals check every car each step; `map.js` (950 KB) and three.js load in full.
 - The arrest tests in `tests/trouble.test.js` fail now and then (officers spawn with `Math.random`).
 - Computer racers drive through traffic. Weapons are not saved. People pick paths simply.
 - Each device runs its own police, rescue, computer dodgems, followers and spilled food.

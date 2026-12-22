@@ -29,7 +29,14 @@ const STEP = 1 / 60;
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 
+let ready = false;
 function broke(e) {
+  // never got going: stay on the loading screen and offer another go
+  if (!ready) {
+    $('loadline').textContent = `${UI.broke} (${e?.message || e})`;
+    loader.stuck();
+    return;
+  }
   $('title').hidden = false;
   $('loading').textContent = `${UI.broke} (${e?.message || e})`;
 }
@@ -38,28 +45,40 @@ addEventListener('unhandledrejection', e => broke(e.reason));
 
 for (const el of document.querySelectorAll('[data-text]')) el.textContent = el.dataset.text === 'name' ? NAME : UI[el.dataset.text];
 $('version').textContent = `v${VERSION} · ${new Date(BUILD).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
-$('loading').textContent = LOADING[Math.floor(Math.random() * LOADING.length)];
+$('loadline').textContent = LOADING[Math.floor(Math.random() * LOADING.length)];
+loader.at(0.65);
 
 // a newer build on the site? offer it (a reload fetches the whole game afresh)
 let later = false;
 const updates = createUpdateCheck(() => { if (!later) $('update').hidden = false; });
-$('updatenow').addEventListener('click', () => location.reload());
+// the old page stays up while the new one is fetched, so say that something is happening
+$('updatenow').addEventListener('click', () => {
+  $('update').hidden = true;
+  $('loader').hidden = false;
+  loader.at(0.1);
+  location.reload();
+});
 $('updatelater').addEventListener('click', () => { later = true; $('update').hidden = true; });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { later = false; updates.look(); } });
 addEventListener('online', () => updates.look());
 setInterval(() => updates.look(), CHECK.every);
 setTimeout(() => updates.look(), 8000);
 
-// let the loading line appear before the heavy work
-requestAnimationFrame(() => setTimeout(start, 30));
+// move the bar on, and let it be drawn before the next heavy piece of work
+const reach = n => new Promise(done => { loader.at(n); requestAnimationFrame(() => setTimeout(done, 30)); });
+start();
 
 // keep a copy for playing with no signal (?sw tries it on a test server)
 if (location.protocol === 'https:' || params.has('sw')) navigator.serviceWorker?.register('sw.js').catch(() => {});
 
-function start() {
+async function start() {
+  await reach(0.7);
   const stayAwake = createWake();
+  if (!window.MAP) return loader.stuck();      // the map never arrived
   const game = createGame(window.MAP, load());
+  await reach(0.78);
   const view = createRenderer($('game'), game);
+  await reach(0.94);
   const input = createInput(document.body);
   const hud = createHud(game, params.has('fps') ? {} : null, () => tales.guide);
   const trouble = createTroubleHud(game);
@@ -117,7 +136,6 @@ function start() {
   play.hidden = false;
   $('friends').hidden = false;
   (lobby.offered || play).focus();
-  $('loading').textContent = '';
   play.addEventListener('click', begin);
 
   let swing = false, wailed = 0;
@@ -224,6 +242,12 @@ function start() {
     quality.frame(ms);
     requestAnimationFrame(frame);
   }
+  // the first picture is the slowest: keep the screen up until it is done
+  view.draw(0, 0);
+  loader.at(1);
+  ready = true;
+  loader.done();
+  last = performance.now();
   requestAnimationFrame(frame);
   window.bucks = { game, view };      // handy when testing
 }

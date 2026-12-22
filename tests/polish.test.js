@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { assert, test, run, MAP, DT } from './helpers.js';
 import { clean, fresh, rebind, actionFor } from '../js/settings.js';
 import { createHelp } from '../js/help.js';
+import { createTrains } from '../js/trains.js';
 import { revs } from '../js/engines.js';
 import { judge, startRun } from '../js/missions.js';
 import { STOCK, buy, refusal, repairCar, repairCost } from '../js/shop.js';
@@ -12,7 +13,7 @@ import { WEAPON } from '../js/weapons.js';
 import { createGame, stepGame, enterCar } from '../js/game.js';
 import { LINES } from '../js/folktext.js';
 import { SIGNS, ROAD_CLOSED, SHOUTS, ARGUE, JACKED, YIELD } from '../js/text.js';
-import { COUNCIL, HELP, SETTINGS_UI } from '../js/noticetext.js';
+import { HELP, SETTINGS_UI } from '../js/noticetext.js';
 
 test('settings keep only what makes sense', () => {
   assert.deepEqual(clean(null), fresh());
@@ -68,32 +69,37 @@ test('there are as many jokes as the guide asks for', () => {
   assert.ok(count(2) >= 60, 'conversations');
   assert.ok(count(5, 6, 10, 11, 12) >= 80, 'reactions');
   assert.ok(count(3) >= 20, 'dog owners');
-  assert.ok(COUNCIL.length >= 40 && SIGNS.length + ROAD_CLOSED.length >= 40);
+  assert.ok(SIGNS.length + ROAD_CLOSED.length >= 40);
   // a line's number goes to the others as one byte
   for (const k of Object.keys(LINES)) assert.ok(flat(k).length < 256);
   for (const line of Object.keys(LINES).flatMap(k => flat(k).flat())) assert.ok(line.length <= 60, line);
-  for (const list of [COUNCIL, SIGNS]) assert.equal(new Set(list).size, list.length, 'a line twice');
+  for (const list of [SIGNS]) assert.equal(new Set(list).size, list.length, 'a line twice');
   assert.ok(HELP.find.keys.includes('{key}') && SETTINGS_UI.actions.up);
 });
 
-test('the stores sell what they say, to somebody who can pay', () => {
+test('the shops sell what they say, to somebody who can pay', () => {
   const g = createGame(MAP), t = g.trouble;
-  assert.equal(g.story.places.shops.length, 3);
+  const shops = g.story.places.shops, go = kind => { const s = shops.find(o => o.kind === kind); Object.assign(g.person, { x: s.x, y: s.y }); return s; };
+  assert.equal(shops.length, 8, 'every named business is on the map');
+  for (const s of shops) assert.ok(STOCK.some(i => i.at === s.kind));
   assert.ok(!buy(g, 'roll'), 'not at the counter');
-  const at = g.story.places.shops[0];
-  Object.assign(g.person, { x: at.x, y: at.y });
+  go('food');
   assert.equal(refusal(g, STOCK.find(s => s.id === 'roll')), 'full');
   t.hp = 20;
   assert.ok(buy(g, 'pasty'));
   assert.equal(t.hp, 80);
   assert.equal(t.money, 191);
+  assert.ok(!buy(g, 'bat'), 'not sold here');
+  go('sport');
   assert.ok(buy(g, 'bat'));
   assert.ok(t.weapons.state.have[WEAPON.bat]);
   assert.ok(!buy(g, 'bat'), 'one is enough');
+  const at = go('tools');
   g.cars[0].hp = 30;
   Object.assign(g.cars[0], { x: at.x + 5, y: at.y });
   assert.ok(buy(g, 'kit'));
   assert.equal(g.cars[0].hp, 100);
+  go('quiet');
   t.wanted.atLeast(2);
   t.money = 10;
   assert.ok(!buy(g, 'word'));
@@ -145,6 +151,14 @@ test('every script parses', () => {
     execFileSync(process.execPath, ['--check', copy], { stdio: 'pipe' });
   }
   rmSync(dir, { recursive: true });
+});
+
+test('trains keep left, on their own tracks', () => {
+  const t = createTrains(MAP);
+  for (const d of [200, t.station, t.length - 200]) {
+    const east = t.onTrack(d, 1), west = t.onTrack(d, -1);
+    assert.ok(west.y - east.y > 2.8, 'the westbound is to the south');
+  }
 });
 
 test('five jobs are open from the start and the last waits for them', () => {

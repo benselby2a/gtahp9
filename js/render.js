@@ -39,6 +39,8 @@ export const LEVELS = [
   { ratio: 1, shadows: false, windows: false, trees: 0.4, detail: 0, wheels: false, traffic: 12, folk: 14 },
 ];
 
+const CAR_SEEN = 150;      // metres: well beyond the edges of the picture at any zoom
+
 export function createRenderer(canvas, game) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   const scene = new THREE.Scene();
@@ -111,9 +113,11 @@ export function createRenderer(canvas, game) {
       m.rotation.y = -(o.pa + wrap(o.a - o.pa) * blend);
     };
     game.cars.forEach((c, i) => {
+      // nothing to do for one that is nowhere near the picture
+      cars[i].visible = !c.off && Math.abs(c.x - view.x) < CAR_SEEN && Math.abs(c.y - view.y) < CAR_SEEN;
+      if (!cars[i].visible) return;
       place(cars[i], c);
       animateCar(cars[i], c, dt, LEVELS[view.level].wheels);
-      cars[i].visible = !c.off;
     });
     // whoever you have chosen to be
     const who = game.story.save.who;
@@ -190,6 +194,8 @@ export function createRenderer(canvas, game) {
     night.update(driven);
     camera.updateMatrixWorld();
     bubbles([...speakers(), ...folk.speakers(), ...trouble.speakers(), ...story.speakers()], me);
+    // hidden things need no positions working out: with all the pools, that is most of the scene
+    for (const o of scene.children) o.matrixWorldAutoUpdate = o.visible;
     renderer.render(scene, camera);
   }
 
@@ -267,6 +273,10 @@ export function createRenderer(canvas, game) {
 }
 
 // ---------------------------------------------------------------- where the writing goes
+const SIGN_ROOM = 6;      // metres clear of any building
+const buildingClose = (world, x, y, r) => !!buildingAt(world, x, y)
+  || [r / 2, r].some(d => Array.from({ length: 16 }, (_, k) => k / 16 * Math.PI * 2).some(a => buildingAt(world, x + Math.cos(a) * d, y + Math.sin(a) * d)));
+
 function makeSigns(world) {
   const map = world.map, out = [], random = rng(SEED + 5);
   map.buildings.forEach((b, i) => {
@@ -290,7 +300,8 @@ function makeSigns(world) {
     if (len < 8) continue;
     const side = random() < 0.5 ? 1 : -1, off = e.w / 2 + 3.4;
     const x = (ax + bx) / 2 - (by - ay) / len * side * off, y = (ay + by) / 2 + (bx - ax) / len * side * off;
-    if (buildingAt(world, x, y) || roadAt(world, x, y, 0, 1.5) || !inPoly(world.bound, x, y)) continue;
+    // the whole board must be in the open, with room for a wall to lean over it in the view
+    if (buildingClose(world, x, y, SIGN_ROOM) || roadAt(world, x, y, 0, 1.5) || !inPoly(world.bound, x, y)) continue;
     if (placed.some(q => Math.hypot(q.x - x, q.y - y) < 90)) continue;
     placed.push({ text: SIGNS[placed.length % SIGNS.length], x, y, h: 1.4, width: 6, style: 'road' });
   }

@@ -2,6 +2,7 @@
 import { nearSeg, wrap } from './util.js';
 
 export const TRAIN = { every: 150, speed: 28, brake: 1.4, wait: 20, carriages: 4, long: 20, gap: 1, wide: 2.8 };
+const TRACKS = { step: 20, reach: 16, ease: 3 };      // metres, metres, samples either side
 
 export function createTrains(map) {
   const p = map.track || [], at = [0];
@@ -37,6 +38,35 @@ export function createTrains(map) {
     return { x: ax + (bx - ax) * k, y: ay + (by - ay) * k, a: Math.atan2(by - ay, bx - ax) };
   }
 
+  // Trains keep left. The line above is the northern one, right for those going its way; the
+  // others run on the southernmost track beside it, which at the station is the south platform.
+  const beside = d => {
+    const q = point(d), cos = Math.cos(q.a), sin = Math.sin(q.a);
+    let far = null;
+    for (const r of map.rails || []) for (let i = 0; !r.u && i + 3 < r.p.length; i += 2) {
+      const ax = r.p[i] - q.x, ay = r.p[i + 1] - q.y, bx = r.p[i + 2] - q.x, by = r.p[i + 3] - q.y;
+      const fa = ax * cos + ay * sin, fb = bx * cos + by * sin;
+      if (fa * fb > 0 || fa === fb) continue;
+      const k = fa / (fa - fb), south = (ay + (by - ay) * k) * cos - (ax + (bx - ax) * k) * sin;
+      if (south > 1.5 && south < TRACKS.reach && south > (far || 0)) far = south;
+    }
+    return far;
+  };
+  const found = [];
+  for (let d = 0; length && d < length + TRACKS.step; d += TRACKS.step) found.push(beside(Math.min(d, length)) ?? found[found.length - 1] ?? null);
+  const first = found.find(o => o !== null) ?? 0, gaps = found.map(o => o ?? first);
+  // eased, so that a carriage slides across where the tracks spread out
+  const offsets = gaps.map((_, i) => { const near = gaps.slice(Math.max(0, i - TRACKS.ease), i + TRACKS.ease + 1); return near.reduce((a, b) => a + b, 0) / near.length; });
+
+  /** The point d along the line, on the track for trains going that way. */
+  function onTrack(d, dir) {
+    const q = point(d);
+    if (dir > 0) return q;
+    const i = Math.min(Math.floor(d / TRACKS.step), offsets.length - 2), k = d / TRACKS.step - i;
+    const south = offsets[i] + (offsets[i + 1] - offsets[i]) * k;
+    return { x: q.x - Math.sin(q.a) * south, y: q.y + Math.cos(q.a) * south, a: q.a };
+  }
+
   const ramp = TRAIN.speed / TRAIN.brake, run = TRAIN.speed * ramp / 2;
   /** How far the front has gone t seconds after setting off, stopping once at the station. */
   function travelled(t, stop) {
@@ -63,7 +93,7 @@ export function createTrains(map) {
       for (let i = 0; i < TRAIN.carriages; i++) {
         const along = d - i * step - TRAIN.long / 2;
         if (along < 0 || along > length) continue;
-        const q = point(dir > 0 ? along : length - along);
+        const q = onTrack(dir > 0 ? along : length - along, dir);
         out.push({ x: q.x, y: q.y, up: upAt(q.x, q.y), a: dir > 0 ? q.a : wrap(q.a + Math.PI), v, head: i === 0, key: n * 10 + i });
       }
     }
@@ -99,5 +129,5 @@ export function createTrains(map) {
     }
   }
 
-  return { length, station, point, carriages, hit };
+  return { length, station, point, onTrack, carriages, hit };
 }

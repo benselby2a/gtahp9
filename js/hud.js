@@ -229,7 +229,7 @@ export function createHud(game, fps, guide = () => null) {
       timer -= dt;
       plan(dt);
       drawDash();
-      if (game.car && (!slow() || (odd = !odd))) drawMini();
+      if (game.car && (odd = !odd)) drawMini();      // half the frame rate is plenty for a map
       if (timer <= 0) {
         timer = 0.1;
         if (!game.car) drawMini();

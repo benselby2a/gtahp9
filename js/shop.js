@@ -1,5 +1,5 @@
-// The Village Stores: food that puts you right, things to hit with, and two favours. What is
-// sold and what it does. Words are in noticetext.js; no drawing here.
+// Shopping: food that puts you right, things to hit with, and two favours, each at its own kind
+// of shop. What is sold and what it does; where the shops are is in places.js. No drawing here.
 import { WEAPON } from './weapons.js';
 import { healthOf } from './damage.js';
 
@@ -9,21 +9,22 @@ export const SHOP = {
   health: 100,
 };
 export const STOCK = [
-  { id: 'roll', price: 5, hp: 30 },
-  { id: 'pasty', price: 9, hp: 60 },
-  { id: 'fryup', price: 15, hp: 100 },
-  { id: 'baguette', price: 6, weapon: WEAPON.baguette },
-  { id: 'scone', price: 8, weapon: WEAPON.scone },
-  { id: 'ball', price: 12, weapon: WEAPON.ball },
-  { id: 'pan', price: 20, weapon: WEAPON.pan },
-  { id: 'hammer', price: 30, weapon: WEAPON.hammer },
-  { id: 'bat', price: 35, weapon: WEAPON.bat },
-  { id: 'kit', price: 60 },        // mends the car you left nearby
-  { id: 'word', price: 150 },      // somebody has a word, and the stars go
+  { id: 'roll', at: 'food', price: 5, hp: 30 },
+  { id: 'pasty', at: 'food', price: 9, hp: 60 },
+  { id: 'fryup', at: 'food', price: 15, hp: 100 },
+  { id: 'baguette', at: 'food', price: 6, weapon: WEAPON.baguette },
+  { id: 'scone', at: 'food', price: 8, weapon: WEAPON.scone },
+  { id: 'ball', at: 'sport', price: 12, weapon: WEAPON.ball },
+  { id: 'pan', at: 'tools', price: 20, weapon: WEAPON.pan },
+  { id: 'hammer', at: 'tools', price: 30, weapon: WEAPON.hammer },
+  { id: 'bat', at: 'sport', price: 35, weapon: WEAPON.bat },
+  { id: 'kit', at: 'tools', price: 60 },        // mends the car you left nearby
+  { id: 'word', at: 'quiet', price: 150 },      // somebody has a word, and the stars go
 ];
 
-export const atShop = game => !game.car && !game.modes.on && game.person.lv === 0
-  && game.story.places.shops.some(s => Math.hypot(s.x - game.person.x, s.y - game.person.y) < SHOP.reach);
+/** The shop you are standing at the door of, or nothing. */
+export const atShop = game => (!game.car && !game.modes.on && game.person.lv === 0
+  && game.story.places.shops.find(s => Math.hypot(s.x - game.person.x, s.y - game.person.y) < SHOP.reach)) || null;
 
 function damaged(game) {
   const p = game.person;
@@ -52,7 +53,7 @@ export function refusal(game, item) {
 
 export function buy(game, id) {
   const item = STOCK.find(s => s.id === id), t = game.trouble;
-  if (!item || !atShop(game) || refusal(game, item)) return false;
+  if (!item || atShop(game)?.kind !== item.at || refusal(game, item)) return false;
   if (item.hp) t.hp = Math.min(SHOP.health, t.hp + item.hp);
   else if (item.weapon !== undefined) t.weapons.give(item.weapon);
   else if (item.id === 'kit') Object.assign(damaged(game), { hp: 100, wreck: false, burning: 0 });

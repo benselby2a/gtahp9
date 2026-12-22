@@ -1,12 +1,33 @@
 // Where the story happens. Everything is worked out from the map and the shared seed, so every
 // player has the same spots. No drawing here.
 import { rng, SEED, nearSeg } from './util.js';
-import { roadAt, buildingAt, insideMap, MAIN } from './world.js';
+import { roadAt, buildingAt, insideMap, doorstep, MAIN } from './world.js';
 import { quietZones } from './pavements.js';
 import { onRoadNear, roadPath } from './pilot.js';
 import { ROUTE_5K } from './route5k.js';
 
 export const GNOMES = 25;
+
+// shopping is done at real businesses, found by name nearest each part of town. What each kind
+// sells is in shop.js. Nothing shady happens at any of them: that is the stall's job.
+const SHOPS = [
+  ['start', 'food', 'Tesco Express'], ['start', 'tools', 'Nuts About Bolts'], ['start', 'sport', 'Jolly Good Sport'],
+  ['waitrose', 'food', 'Waitrose'],
+  ['holtspur', 'food', 'Sainsbury’s Local'], ['holtspur', 'tools', 'Nuts About Bolts'], ['holtspur', 'sport', 'Jolly Good Sport'],
+];
+const GARAGES = [['start', 'AJ Dunlop Car Servicing'], ['waitrose', 'Broadway Autocentres'], ['holtspur', 'First 4 Service Automotive']];
+
+/** The door of the nearest building to a spot that trades under that name. */
+function business(world, name, at) {
+  const flat = s => s.replace(/’/g, '\'').toLowerCase(), want = flat(name);
+  let best = null, least = Infinity;
+  for (const b of world.map.buildings) {
+    if (!b.s || ![b.s, ...(b.m || [])].some(([n]) => n && flat(n) === want)) continue;
+    const d = Math.hypot(b.p[0] - at.x, b.p[1] - at.y), door = d < least && doorstep(world, b.p);
+    if (door) { least = d; best = door; }
+  }
+  return best;
+}
 
 export function createPlaces(world, start) {
   const quiet = quietZones(world), pois = world.map.pois;
@@ -51,11 +72,20 @@ export function createPlaces(world, start) {
     dabney: near(pois.police.door || pois.police),
   };
 
-  // the Village Stores: one near where you start, one in the New Town and one in Holtspur
-  const shops = [near(start.person, 4, -11, 4), near(pois.waitrose, 10, 14, 1.6), near(pois.holtspur, 8, 8, 1.6)];
-
-  // and a garage near each, on open ground you can drive on to
-  const garages = [near(start.car, 22, 14, 5), near(pois.waitrose, -30, 34, 5), near(pois.holtspur, -26, 20, 5)];
+  // the shops and garages, and one made-up stall near where you start
+  const towns = { start: start.person, waitrose: pois.waitrose, holtspur: pois.holtspur };
+  const found = (name, town) => business(world, name, towns[town]);
+  const shops = [{ ...near(start.person, 4, -11, 4), kind: 'quiet' }];
+  for (const [town, kind, name] of SHOPS) {
+    const door = found(name, town);
+    if (door && !shops.some(s => s.x === door.x && s.y === door.y)) shops.push({ x: door.x, y: door.y, kind, name });
+  }
+  // you have to drive there, so a garage set back from the street takes cars in by the road
+  const kerb = door => {
+    const r = onRoadNear(world, door.x, door.y), d = r && Math.hypot(door.x - r.x, door.y - r.y);
+    return d > 6 ? { x: r.x + (door.x - r.x) / d * 4, y: r.y + (door.y - r.y) / d * 4 } : { x: door.x, y: door.y };
+  };
+  const garages = GARAGES.flatMap(([town, name]) => { const door = found(name, town); return door ? [{ ...kerb(door), name }] : []; });
 
   /** n spots between min and max metres of a centre, well apart. The same for the same seed. */
   function scatter(seed, centre, n, min, max, apart = 50, onRoad = false) {

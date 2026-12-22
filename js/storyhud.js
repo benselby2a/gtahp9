@@ -7,7 +7,7 @@ import { questOf } from './modes.js';
 import { modeGoal } from './modehud.js';
 import { createHelp } from './help.js';
 import { settings, keyName } from './settings.js';
-import { HELP, COUNCIL } from './noticetext.js';
+import { HELP } from './noticetext.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, className = '', text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
@@ -18,7 +18,6 @@ const button = (text, act, className = '') => {
   return b;
 };
 
-const NOTICE_EVERY = 200;      // seconds of nothing much before the parish has something to say
 /** A line of help, for the controls in use. */
 function helpText(key) {
   const line = key === 'drive' && document.body.classList.contains('steerbuttons') && document.body.classList.contains('touch') ? HELP.arrows : HELP[key];
@@ -33,9 +32,8 @@ const GATE = 160;      // metres between the 5K's gates, for working out your pl
 /** say and caught: the notices and cards of troublehud.js. */
 export function createStoryHud(game, view, { say, caught, open: cardOpen }) {
   const story = game.story, save = story.save;
-  $('titlenotice').textContent = `${STORY_UI.notice}. ${COUNCIL[Math.floor(Math.random() * COUNCIL.length)]}`;
   const help = createHelp(game);
-  let guide = null, idle = NOTICE_EVERY / 2, next = Math.floor(Math.random() * COUNCIL.length);
+  let guide = null;
   const goal = $('goal'), arrow = $('pointer'), far = $('far'), words = $('goaltext'), clock = $('timer'), quit = $('quit'), job = $('job'), talk = $('talk');
   quit.textContent = STORY_UI.quit;
   quit.addEventListener('click', () => questOf(game) === story ? story.quit() : game.modes.stop());
@@ -115,10 +113,6 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen }) {
     goal.hidden = !step && !sport && !tip;
     document.body.classList.toggle('onjob', !goal.hidden);
     quit.hidden = !step && !sport;
-    if (!step && !sport && !tip && (idle += dt) > NOTICE_EVERY) {
-      idle = 0;
-      say(`${STORY_UI.notice}. ${COUNCIL[next++ % COUNCIL.length]}`, 9);
-    }
     if (tip && !step) {
       const text = helpText(tip.say);
       if (text !== shown) { shown = text; words.textContent = text; clock.textContent = ''; }

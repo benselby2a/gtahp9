@@ -4,21 +4,18 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 
 ## Starting a session
 0. Run `git config core.hooksPath tools/hooks` so each commit stamps `js/version.js` (the version shown bottom left).
-1. Read `PROGRESS.md`. It says which stage is next.
-2. Read that stage's brief, `docs/stage-N.md` (stage 3 is two briefs, 3a then 3b). It names any other doc sections it needs.
-3. Don't read the other stage briefs or re-plan. Decisions in `PLAN.md` are settled.
-
-"Start the next stage" means: build the stage that `PROGRESS.md` lists as next, then stop for playtesting.
+1. Read `PROGRESS.md`. All the planned stages are built: work now comes from what the user asks for.
+2. Don't read `docs/stage-*.md` or `PLAN.md` unless a request needs a decision they record.
 
 ## Rules
 - Always merge finished work to `main` and push. GitHub Pages serves the root of `main`.
 - Plain JavaScript modules, no build step, no CDN. three.js is stored in `lib/` at a fixed version.
 - One job per file. Split any file that passes about 500 lines.
 - Game rules never import three.js or touch the page, so they can be tested in Node.
-- All player-facing words live in `js/text.js` (the story's in `js/storytext.js`, pedestrians' in `js/folktext.js`, notices, settings, help and shop in `js/noticetext.js`). The game's name is set once there and once in `index.html` (also in `manifest.webmanifest` and the icon images).
+- All player-facing words live in `js/text.js` (the story's in `js/storytext.js`, pedestrians' in `js/folktext.js`, settings, help, car and shop in `js/noticetext.js`). The game's name is set once there and once in `index.html` (also in `manifest.webmanifest` and the icon images).
 - Handling and tuning numbers live in one table per system.
 - Anything random that players must agree on comes from the shared seed, never `Math.random()`.
-- Real street, landmark and business names (`docs/names.md`). No real business in a crime storyline.
+- Real street, landmark and business names (`docs/names.md`). No real business in a crime storyline (the wanted level is cleared only at a made-up stall).
 - Schools and nurseries: plain unnamed buildings, no pedestrians, no missions.
 - Cartoon violence only: people are knocked out and get up again.
 - Don't write anyone's home address or postcode into the repo.
@@ -29,7 +26,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 - Search for what you need instead of reading whole files.
 - Tests print one line when they pass and only the failure when they don't.
 - Keep tests quick: no fixed sleeps where you can wait for a condition, and no drawing that nobody looks at.
-- Take screenshots only when the look has changed, at low resolution.
+- Take screenshots only when the look has changed, at low resolution. Use `tools/shot.mjs`; don't write a new harness.
 - Don't start helper agents.
 
 ## Files
@@ -50,9 +47,9 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/shopsigns.js` | shop fascias in each business's colours and lettering |
 | `js/audio.js`, `js/engines.js` | generated sound effects; engines and skids |
 | `js/text.js`, `js/util.js` | words; maths and seeded random |
-| `js/folktext.js`, `js/noticetext.js` | what people on foot say; parish notices, settings, help, shop words |
+| `js/folktext.js`, `js/noticetext.js` | what people on foot say; settings, help, car and shop words |
 | `js/settings.js`, `js/settingsview.js`, `js/savepanel.js` | settings and key bindings; their panel; its saved game page |
-| `js/shop.js`, `js/shophud.js` | the Village Stores and the garages: what they sell and do; the shop's card |
+| `js/shop.js`, `js/shophud.js` | shops and garages: what they sell and do (the businesses are listed in `places.js`); the shop's card |
 | `js/help.js` | first-time help in mission 1 |
 | `js/landmarks.js` | church, station, Town Hall, Bekonscot, film school, Vinny & Ted |
 | `js/roads.js`, `js/traffic.js`, `js/drivers.js` | traffic lanes; driving, queuing, giving way; tempers and delivery drops |
@@ -86,13 +83,13 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `server/` | the rooms: one Durable Object per room |
 | `wrangler.jsonc` | the Cloudflare Worker `gtahp9`: rooms only, not the website |
 | `icons/`, `manifest.webmanifest` | browser and home screen icons |
-| `tools/` | map download and build (Python) |
+| `tools/` | map download and build (Python); `shot.mjs` screenshots |
 | `tests/` | `node tests/run.js` (quick); `node tests/e2e-rooms.mjs` (browsers and local Worker, after `npm install` in `server/`) |
 
 Update this table when files are added or change job.
 
-## Ending a stage
-1. Run every check in the stage's "Done when" list.
-2. Update `PROGRESS.md`: what works, known oddities, what's next. Keep it under 40 lines by replacing old detail.
+## Ending a piece of work
+1. `node tests/run.js` (and `node tests/e2e-rooms.mjs` if the page or rooms changed).
+2. Update `PROGRESS.md`. Keep it under 40 lines by replacing old detail.
 3. Merge to `main`, push, and give the user a short list of things to try.
 4. After their feedback is fixed and merged, tell them it's a good time to `/clear`.

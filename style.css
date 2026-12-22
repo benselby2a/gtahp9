@@ -171,7 +171,6 @@ body:not(.touch) #job { bottom: 80px; right: 16px; }
 .touch #settings .keylist { display: none; }
 #mapsettings { position: absolute; right: calc(12px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); }
 @media (max-width: 520px) { #mapgames { left: calc(12px + env(safe-area-inset-left)); transform: none; } }
-#titlenotice { font-size: 12px; font-weight: 400; font-style: italic; opacity: 0.9; }
 
 /* steering with two buttons instead of the wheel */
 #arrows { position: absolute; left: calc(12px + env(safe-area-inset-left)); bottom: calc(40px + env(safe-area-inset-bottom)); display: none; gap: 14px; pointer-events: none !important; }
@@ -224,3 +223,17 @@ body:not(.touch) #repair { bottom: 100px; }
   #topright #pointer { font-size: 14px; margin-right: -2px; }
   #topright #far { max-width: 36px; white-space: normal; text-align: center; line-height: 1.1; }
 }
+
+/* the loading screen: the car moves on its own, even while the town is being built */
+#loader { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; background: #2b2233; text-align: center; touch-action: none; }
+#loader[hidden], #loadfail[hidden] { display: none; }
+#loader h1 { margin: 0; font-size: 44px; color: #ffd45c; }
+#loader p { margin: 0; font-weight: 400; max-width: 320px; }
+#drive { width: min(260px, 70vw); height: 34px; overflow: hidden; border-bottom: 4px dashed #ffffff66; }
+#drive i { display: block; width: 100%; font-style: normal; font-size: 28px; animation: drive 1.8s linear infinite; }
+#drive i { text-align: left; }
+@keyframes drive { from { transform: translateX(100%); } to { transform: translateX(-32px); } }
+#loadbar { width: min(260px, 70vw); height: 14px; border: 3px solid #fff; border-radius: 9px; overflow: hidden; }
+#loadbar i { display: block; height: 100%; background: #2f8f55; transform-origin: left; transform: scaleX(0); transition: transform 0.3s; }
+#loadfail { display: grid; justify-items: center; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { #drive i { animation: none; transform: translateX(45%); } }

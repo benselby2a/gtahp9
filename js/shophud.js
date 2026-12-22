@@ -11,11 +11,12 @@ export function createShopHud(game) {
   let said = '';
 
   function draw() {
-    const card = el('div', 'card');
-    card.append(el('h2', '', T.title), el('p', '', said || T.hello));
+    const card = el('div', 'card'), shop = atShop(game);
+    if (!shop) return;
+    card.append(el('h2', '', shop.name || T.stall), el('p', '', said || (shop.name ? T.hello : T.psst)));
     card.append(el('p', 'purse', T.purse.replace('{n}', game.trouble.money).replace('{hp}', Math.round(game.trouble.hp))));
     let part = '';
-    for (const item of STOCK) {
+    for (const item of STOCK.filter(i => i.at === shop.kind)) {
       const kind = item.hp ? 'food' : item.weapon !== undefined ? 'weapons' : 'other';
       if (kind !== part) card.append(el('h3', '', T.parts[part = kind]));
       const why = refusal(game, item), weapon = item.weapon !== undefined;
