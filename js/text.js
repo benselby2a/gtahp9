@@ -2,7 +2,6 @@
 export const NAME = 'GTA:Bucks';
 
 export const UI = {
-  tagline: 'A village crime caper. Mostly parking.',
   start: 'Start',
   loading: 'Loading',
   getIn: 'Get in',
