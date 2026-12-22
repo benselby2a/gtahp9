@@ -51,6 +51,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/settings.js`, `js/settingsview.js`, `js/savepanel.js` | settings and key bindings; their panel; its saved game page |
 | `js/shop.js`, `js/shophud.js` | shops and garages: what they sell and do (the businesses are listed in `places.js`); the shop's card |
 | `js/help.js` | first-time help in mission 1 |
+| `js/scenery.js`, `js/xmas.js` | cloud shadows, chimney smoke, leaves; December's lights and trees |
 | `js/landmarks.js` | church, station, Town Hall, Bekonscot, film school, Vinny & Ted |
 | `js/roads.js`, `js/traffic.js`, `js/drivers.js` | traffic lanes; driving, queuing, giving way; tempers and delivery drops |
 | `js/trouble.js`, `js/wanted.js` | health, arrest, hospital, money, tickets; the wanted level |

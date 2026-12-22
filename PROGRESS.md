@@ -6,6 +6,8 @@
 - Real business names on shopfronts, small ones included, several to a long building; home-run ones are not named (`tools/build_map.py`).
 - Sound (generated): engines, skids, crashes, horns, sirens. No radio (user: only worth it with a real station).
 - Pedestrians are only created or removed beyond what you can see (further when driving), and keep mostly to side streets.
+- Cloud shadows, chimney smoke, leaves that fly up behind cars; Christmas lights and trees (1 Dec to 6 Jan).
+- A solo game starts at the real time of day (a game day is an hour). Settings, Sky: Clock, Day or Night.
 - Trains keep left: westbound on the southern track, south platform.
 - Landmarks: church tower and graveyard, station canopies and footbridge, Town Hall, Bekonscot, film school, Vinny & Ted.
 - Jokes to the humour guide's amounts (radio items dropped).
@@ -31,7 +33,7 @@
 
 ## Known oddities
 - Performance scan (2026-12-22): drawing is light (about 100 calls, 130k triangles). Left alone: animals check every car each step; `map.js` (950 KB) and three.js load in full.
-- The arrest tests in `tests/trouble.test.js` fail now and then (officers spawn with `Math.random`).
+- A few police tests in `tests/trouble.test.js` fail now and then (officers spawn with `Math.random`); 24 of 24 runs passed on 2026-12-22.
 - Computer racers drive through traffic. Weapons are not saved. People pick paths simply.
 - Each device runs its own police, rescue, computer dodgems, followers and spilled food.
 

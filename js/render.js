@@ -8,6 +8,8 @@ import { personModel, walk, dropPerson } from './figures.js';
 import { marker, signModel, debris } from './art.js';
 import { signSpots } from './buildings.js';
 import { shopSign } from './shopsigns.js';
+import { createScenery } from './scenery.js';
+import { createXmas, festive } from './xmas.js';
 import { speedOf } from './vehicles.js';
 import { createTrafficView } from './trafficview.js';
 import { createStreet } from './streetview.js';
@@ -59,6 +61,7 @@ export function createRenderer(canvas, game) {
   const traffic = createTrafficView(scene, game), street = createStreet(scene, town, game), drawTrains = createTrainView(scene, game);
   const folk = createFolkView(scene, game), trouble = createTroubleView(scene, game), story = createStoryView(scene, game);
   const skids = createSkids(scene), fx = createEffects(scene, game);
+  const scenery = createScenery(scene, game), xmas = festive(new Date()) ? createXmas(scene, game) : null;
   const night = createNight(scene, camera, town, game), bubbles = createBubbles(document.getElementById('bubbles'), camera);
   const view = { span: 40, x: game.person.x, y: game.person.y, shake: 0, level: 0, yaw: 0, tilt: 0 };
 
@@ -192,6 +195,8 @@ export function createRenderer(canvas, game) {
     const driven = traffic.driven();
     game.cars.forEach((c, i) => { if (c.driver && !c.off && !c.spec.toy) driven.push([cars[i], c]); });
     night.update(driven);
+    scenery.update(view, dt, LEVELS[view.level].detail, night.darkness);
+    xmas?.update(night.darkness);
     camera.updateMatrixWorld();
     bubbles([...speakers(), ...folk.speakers(), ...trouble.speakers(), ...story.speakers()], me);
     // hidden things need no positions working out: with all the pools, that is most of the scene

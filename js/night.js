@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { TILE } from './mesh.js';
 import { hourAt, darkness } from './daynight.js';
 import { rng, SEED } from './util.js';
+import { settings } from './settings.js';
 
 const DARK = new THREE.Color(0x6674b4), DUSK = new THREE.Color(0xffc9a0);
 const glow = extra => new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, ...extra });
@@ -75,7 +76,8 @@ export function createNight(scene, camera, town, game) {
     /** cars: [model, car] for everything with somebody in it. */
     update(cars) {
       const hour = hourAt(game.clock);
-      dark = darkness(hour);
+      // or as chosen in Settings, whatever the clock says
+      dark = settings.sky === 'day' ? 0 : settings.sky === 'night' ? 1 : darkness(hour);
       const on = dark > 0.02;
       wash.visible = on;
       if (on) {

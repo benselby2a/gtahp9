@@ -92,7 +92,9 @@ async function start() {
   // ?fair brings the Charter Fair to town
   if (params.has('fair')) game.fair.force = true;
   // ?hour=22 starts the clock at that time of day
-  if (params.has('hour')) game.clock = +params.get('hour') / 24 * DAY.seconds;
+  // on your own, the day starts at the time it really is; a room keeps its own clock
+  const today = new Date();
+  game.clock = +(params.get('hour') ?? today.getHours() + today.getMinutes() / 60) / 24 * DAY.seconds;
 
   let beeped = 0;
   const earshot = e => { const me = game.car || game.person; return Math.hypot(e.x - me.x, e.y - me.y); };

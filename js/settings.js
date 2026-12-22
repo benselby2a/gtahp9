@@ -18,6 +18,7 @@ export const fresh = still => ({
   sound: 0.8,
   still: !!still,         // reduced motion
   safe: false,            // colour-safe markers
+  sky: 'clock',           // how it looks: by the game's clock, or always 'day' or 'night'
   keys: { ...KEY_ACTIONS },
 });
 
@@ -26,6 +27,7 @@ export function clean(data, still) {
   if (!data || typeof data !== 'object') return out;
   for (const k of ['lefty', 'still', 'safe']) if (typeof data[k] === 'boolean') out[k] = data[k];
   if (data.steering === 'buttons') out.steering = 'buttons';
+  if (data.sky === 'day' || data.sky === 'night') out.sky = data.sky;
   if (Number.isFinite(data.sound)) out.sound = Math.max(0, Math.min(1, data.sound));
   for (const action of Object.keys(KEY_ACTIONS)) {
     const code = data.keys?.[action];

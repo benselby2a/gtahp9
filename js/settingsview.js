@@ -40,6 +40,13 @@ export function createSettingsView(game) {
     return row(label, c);
   };
 
+  // one button that goes round its choices
+  const cycle = (label, names, now, pick) => {
+    const keys = Object.keys(names), c = button(names[now], () => { pick(keys[(keys.indexOf(now) + 1) % keys.length]); keep(); draw(label); });
+    c.dataset.name = label;
+    return row(label, c);
+  };
+
   function draw(focus) {
     if (saving) {
       const page = el('div', 'card');
@@ -54,6 +61,7 @@ export function createSettingsView(game) {
       toggle(T.lefty, settings.lefty, () => { settings.lefty = !settings.lefty; }),
       toggle(T.still, settings.still, () => { settings.still = !settings.still; }),
       toggle(T.safe, settings.safe, () => { settings.safe = !settings.safe; }),
+      cycle(T.sky, T.skies, settings.sky, next => { settings.sky = next; }),
       button(STORY_UI.saved, () => { saving = true; draw(); }, 'wide'));
     const keys = el('div', 'keylist');
     keys.append(el('h3', '', T.keys), el('p', '', T.keysAbout));

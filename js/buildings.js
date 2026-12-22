@@ -218,6 +218,7 @@ export function building(out, world, b, index) {
       const a = alo + (ahi - alo) * e, x = a * ux - mid * uz, z = a * uz + mid * ux;
       if (!inPoly(p, x, z)) continue;
       const y = top(x, z);
+      if (out.walls) (b.chimneys ||= []).push([x, y + 1.6, z]);      // for the smoke
       box(out.walls, x, z, ux, uz, 1, 0.65, y - 0.4, y + 1, 0x9c4a38);
       box(out.trim, x, z, ux, uz, 1.15, 0.8, y + 1, y + 1.12, 0xc9bda8);
       for (const s of [-0.25, 0.25]) box(out.fine, x + ux * s, z + uz * s, ux, uz, 0.26, 0.26, y + 1.12, y + 1.5, 0xd9774a);
