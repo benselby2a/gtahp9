@@ -25,13 +25,14 @@ The butt of the joke is pettiness and pomposity, never someone's background, bod
 
 ## Where jokes appear
 - Pedestrian shouts, short enough to read while driving
+- Conversations in speech bubbles when you walk up to someone, up to three lines that build to a punchline
 - Parish council notices between missions
 - Loading screens, mission briefings, arrest and hospital screens
 - Shop signs, road signs, church noticeboard, lost-cat posters
 - Local radio: *Three Counties and a Bit FM*
 - Achievement names
 
-**Amount:** at least 150 pedestrian lines, 40 council notices, 40 signs 20 dog-owner lines and 30 radio items by the end of stage 6. Don't repeat a line until its whole set has been used.
+**Amount:** at least 150 pedestrian shouts, 60 three-line conversations, 40 council notices, 40 signs 20 dog-owner lines and 30 radio items by the end of stage 6. Don't repeat a line until its whole set has been used.
 
 ## Tone samples
 **Pedestrians**
@@ -41,6 +42,12 @@ The butt of the joke is pettiness and pomposity, never someone's background, bod
 - "I shall be bringing this up under Any Other Business."
 - "You've had my wing mirror AND my faith in people."
 - "Mind the hydrangeas, I've only just forgiven them."
+
+**Conversations** (one bubble at a time)
+- "Lovely weather." / "Too lovely, if anything." / "I've written to someone about it."
+- "I don't gossip." / "But if I did, number twelve." / "That's all I'm saying. It's the gazebo."
+- "Are you new?" / "I've only been here thirty-one years myself." / "They're still deciding."
+- "I'm just popping to the shop." / "I've been just popping since ten." / "Don't tell Geoffrey."
 
 **Dog owners**
 - "He's never done this before!"

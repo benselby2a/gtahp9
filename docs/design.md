@@ -59,6 +59,11 @@ All values live in one table so they can be tuned after each playtest.
 
 - **Traffic** keeps left, follows the road network, slows for bends, queues, gives way and honks. About 20 cars near each player.
 - **Pedestrians** use pavements, jump clear and complain. About 25 near each player.
+- **Speech bubbles:** walk up to a pedestrian (within about 3 m) and they stop, turn to you and speak in a bubble above their head. Stay and they say more, up to three lines, then make an excuse and leave.
+  - Lines suit the moment: greeting, weather, time of day, their dog, your driving, your wanted level, the street you're on.
+  - Shouts at passing cars, dog owners, delivery drivers, paramedics and the cast use the same bubbles.
+  - Bubbles stay upright and readable on a phone (at least 14 px, two short lines), stay on screen, and never cover the controls. At most four at once, nearest first.
+  - Everyone in a room sees the same bubble with the same words.
 - **Dogs:** some pedestrians walk one on a lead (Labradors, spaniels, cockapoos, furious terriers). They bark, chase cars and pull owners off course. Loose dogs run in woods and parks with an owner shouting behind.
 - **Delivery vans** in shop colours drive between their shop and residential streets, stop on the pavement with hazards on, and a driver carries a parcel to a door. All use the parody names, except Vinny & Ted's beer van.
 
