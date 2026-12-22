@@ -21,6 +21,7 @@ export function createRenderer(canvas, game) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(COLOURS.grass);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 5, 800);
+  camera.rotation.order = 'YXZ';      // turn first, then look straight down
   camera.rotation.x = -Math.PI / 2;
   const town = buildTown(game.world);
   scene.add(town.group);
@@ -29,7 +30,7 @@ export function createRenderer(canvas, game) {
   const person = personModel(), ring = marker(), bits = debris(scene);
   scene.add(person, ring);
   const signs = makeSigns(game.world);
-  const view = { span: 40, x: game.person.x, y: game.person.y, shake: 0, level: 0 };
+  const view = { span: 40, x: game.person.x, y: game.person.y, shake: 0, level: 0, yaw: 0 };
 
   function resize() {
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LEVELS[view.level].ratio));
@@ -55,13 +56,13 @@ export function createRenderer(canvas, game) {
         made++;
         s.mesh = signModel(s.text, s.width, s.style);
         s.mesh.position.set(s.x, s.h, s.y);
-        s.mesh.rotation.z = -s.turn;
         scene.add(s.mesh);
       } else if (s.mesh && d > SIGN_FAR) {
         scene.remove(s.mesh);
         s.mesh.material.map.dispose(); s.mesh.material.dispose(); s.mesh.geometry.dispose();
         s.mesh = null;
       }
+      if (s.mesh) s.mesh.rotation.z = view.yaw;      // always the right way up
     }
   }
 
@@ -92,9 +93,14 @@ export function createRenderer(canvas, game) {
     view.ly = lerp(view.ly || 0, car ? car.vy * lead : 0, k);
     view.shake *= Math.exp(-dt * 6);
     view.x = x + view.lx; view.y = y + view.ly;
-    // in portrait, keep the action above the thumbs
-    const below = portrait ? height * TAN * 0.22 : 0;
-    camera.position.set(view.x + (Math.random() - 0.5) * view.shake, height, view.y + below + (Math.random() - 0.5) * view.shake);
+    // in a car the town turns so that you always drive up the screen; on foot north is up
+    const heading = car ? car.pa + wrap(car.a - car.pa) * blend : -Math.PI / 2;
+    view.yaw = wrap(view.yaw + wrap(Math.atan2(-Math.cos(heading), -Math.sin(heading)) - view.yaw) * Math.min(1, dt * 7));
+    camera.rotation.y = view.yaw;
+    // sit the car low to show the road ahead, and keep the walker above the thumbs
+    const below = 2 * height * TAN * (car ? 0.12 : portrait ? 0.11 : 0);
+    camera.position.set(view.x + Math.sin(view.yaw) * below + (Math.random() - 0.5) * view.shake, height,
+      view.y + Math.cos(view.yaw) * below + (Math.random() - 0.5) * view.shake);
 
     for (const d of town.decks) {
       const under = !me.lv && underDeck(d, x, y);
@@ -123,13 +129,6 @@ export function createRenderer(canvas, game) {
 }
 
 // ---------------------------------------------------------------- where the writing goes
-function readable(angle) {        // never upside down
-  let a = wrap(angle);
-  if (a > Math.PI / 2) a -= Math.PI;
-  if (a < -Math.PI / 2) a += Math.PI;
-  return a;
-}
-
 function makeSigns(world) {
   const map = world.map, out = [], random = rng(SEED + 5);
   map.buildings.forEach((b, i) => {
@@ -145,14 +144,14 @@ function makeSigns(world) {
       let near = 40;
       for (const s of world.roads.near(x, y, 20)) near = Math.min(near, nearSeg(x, y, s.ax, s.ay, s.bx, s.by).d);
       const score = near - Math.min(len, 12) * 0.5;
-      if (!best || score < best.score) best = { score, x, y, len, turn: Math.atan2(b.p[k + 1] - b.p[j + 1], b.p[k] - b.p[j]) };
+      if (!best || score < best.score) best = { score, x, y };
     }
     if (!best) return;
     const width = clamp(text.length * 0.55, 5, 11);
-    out.push({ text, x: best.x, y: best.y, h: b.h + 2, width, turn: readable(best.turn), style: name === 'Vinny & Ted' ? 'vinny' : 'shop' });
+    out.push({ text, x: best.x, y: best.y, h: b.h + 2, width, style: name === 'Vinny & Ted' ? 'vinny' : 'shop' });
   });
   map.closures.forEach(([x, y, a], i) => {
-    out.push({ text: ROAD_CLOSED[i % ROAD_CLOSED.length], x: x - Math.cos(a) * 6, y: y - Math.sin(a) * 6, h: 2.2, width: 7, turn: 0, style: 'closed' });
+    out.push({ text: ROAD_CLOSED[i % ROAD_CLOSED.length], x: x - Math.cos(a) * 6, y: y - Math.sin(a) * 6, h: 2.2, width: 7, style: 'closed' });
   });
   // joke boards on verges: the first few near Vinny & Ted so you meet them early
   const roads = map.edges.filter(e => e.n && !e.l && (MAIN.has(e.t) || e.t === 'residential'));
@@ -168,7 +167,7 @@ function makeSigns(world) {
     const x = (ax + bx) / 2 - (by - ay) / len * side * off, y = (ay + by) / 2 + (bx - ax) / len * side * off;
     if (buildingAt(world, x, y) || roadAt(world, x, y, 0, 1.5) || !inPoly(world.bound, x, y)) continue;
     if (placed.some(q => Math.hypot(q.x - x, q.y - y) < 90)) continue;
-    placed.push({ text: SIGNS[placed.length % SIGNS.length], x, y, h: 1.4, width: 6, turn: readable(Math.atan2(by - ay, bx - ax)), style: 'road' });
+    placed.push({ text: SIGNS[placed.length % SIGNS.length], x, y, h: 1.4, width: 6, style: 'road' });
   }
   return out.concat(placed);
 }

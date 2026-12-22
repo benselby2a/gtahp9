@@ -51,8 +51,13 @@ export function createHud(game, fps) {
     const c = mini.getContext('2d'), span = 260 * SCALE, sx = (me.x - picture.x0) * SCALE - span / 2, sy = (me.y - picture.y0) * SCALE - span / 2;
     c.fillStyle = '#5c8a46';
     c.fillRect(0, 0, size, size);
-    c.drawImage(picture.canvas, sx, sy, span, span, 0, 0, size, size);
-    arrow(c, size / 2, size / 2, me.a, size * 0.09);
+    // turns with the car, like the view; drawn oversize so the corners stay filled
+    const turn = game.car ? -Math.PI / 2 - me.a : 0, over = 1.5;
+    c.save();
+    c.translate(size / 2, size / 2); c.rotate(turn);
+    c.drawImage(picture.canvas, sx - span * (over - 1) / 2, sy - span * (over - 1) / 2, span * over, span * over, -size * over / 2, -size * over / 2, size * over, size * over);
+    c.restore();
+    arrow(c, size / 2, size / 2, me.a + turn, size * 0.09);
   }
 
   let pan = null, drag = null;     // how far the big map has been dragged, in screen pixels
@@ -108,9 +113,10 @@ export function createHud(game, fps) {
       button.hidden = !can;
       if (can) button.textContent = game.car ? UI.getOut : UI.getIn;
       timer -= dt;
+      if (game.car) drawMini();
       if (timer <= 0) {
         timer = 0.1;
-        drawMini();
+        if (!game.car) drawMini();
         const me = game.car || game.person, name = streetAt(game.world, me.x, me.y, me.lv);
         if (name !== lastStreet) { lastStreet = name; street.textContent = name; street.hidden = !name; }
       }

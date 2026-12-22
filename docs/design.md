@@ -18,7 +18,7 @@ What the game is. Build order is in the stage briefs; lines of dialogue are in `
 
 | Action | Phone | Desktop | Gamepad |
 |---|---|---|---|
-| Walk / steer | Left thumb joystick | WASD or arrows | Left stick |
+| Walk / steer | Left thumb joystick; drag sideways to steer | WASD or arrows | Left stick |
 | Accelerate, brake | Right thumb pedals | W and S | Triggers |
 | Handbrake | Button | Space | A |
 | Sprint | Push joystick to the edge | Shift | A |
@@ -27,7 +27,8 @@ What the game is. Build order is in the stage briefs; lines of dialogue are in `
 | Horn | Button | H | Left stick click |
 | Map | Tap minimap | M | Back |
 
-- Joystick steering points the car where the thumb points, which is easier than left and right on a touchscreen. A "left and right buttons" option is in settings.
+- While driving, the view and minimap turn so the car always faces up the screen.
+- In a car the left thumb drags left and right to steer (chosen after playtesting stage 1). A "left and right buttons" option is in settings.
 - Buttons are at least 44 px, stay clear of the notch and home bar, and can be swapped for left-handers.
 - In portrait the view zooms out slightly and the controls sit below the action.
 

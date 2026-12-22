@@ -3,6 +3,7 @@
 **Stage 1 (driving) is built and waiting for playtesting.** Next: the user's feedback, then stage 2 (`docs/stage-2.md`).
 
 ## Works
+- Playtest change: drag left and right to steer, and the view turns so the car faces up.
 - Wider map (origin Vinny & Ted, M40 along the south), start outside the pub.
 - Walking; hatchback, 4x4, sports car, van; 90 parked cars; crashes, smashed hedges, fences and saplings.
 - Two road levels, closed roads, shop signs, joke boards, minimap and draggable full map.

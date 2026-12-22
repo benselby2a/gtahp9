@@ -7,6 +7,8 @@ export function createInput(root) {
   const pad = { buttons: [] };
   const stick = root.querySelector('#stick'), knob = root.querySelector('#knob');
   const RADIUS = 56;
+  const LOCK = 75;          // drag this far sideways for full steering
+  let wheel = false;        // in a car the left thumb is a steering wheel
 
   const use = kind => {
     used = kind;
@@ -47,6 +49,13 @@ export function createInput(root) {
     const s = touch.stick;
     if (!s || s.id !== e.pointerId) return;
     let dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (wheel) {
+      // the centre follows a thumb that overshoots, so steering back answers at once
+      if (Math.abs(dx) > LOCK) { s.x = e.clientX - Math.sign(dx) * LOCK; dx = Math.sign(dx) * LOCK; stick.style.left = s.x + 'px'; }
+      s.dx = dx / LOCK; s.dy = 0;
+      knob.style.transform = `translate(calc(-50% + ${s.dx * RADIUS}px), -50%)`;
+      return;
+    }
     const d = Math.hypot(dx, dy);
     if (d > RADIUS) { dx *= RADIUS / d; dy *= RADIUS / d; }
     s.dx = dx / RADIUS; s.dy = dy / RADIUS;
@@ -86,19 +95,25 @@ export function createInput(root) {
 
   /** driving: whether the player is in a car right now. */
   function read(driving) {
+    if (driving !== wheel) {
+      wheel = driving;
+      stick.classList.toggle('wheel', wheel);
+      // start again from wherever the thumb is now
+      if (touch.stick) { touch.stick.x += touch.stick.dx * (wheel ? RADIUS : LOCK); touch.stick.dx = touch.stick.dy = 0; knob.style.transform = 'translate(-50%, -50%)'; }
+    }
     const has = (...k) => k.some(c => keys.has(c));
     const held = new Set(touch.held.values());
     let kx = has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft');
     let ky = has('KeyS', 'ArrowDown') - has('KeyW', 'ArrowUp');
     const g = readPad();
-    const out = { mx: 0, my: 0, sprint: false, throttle: 0, steer: 0, handbrake: false, aim: null };
+    const out = { mx: 0, my: 0, sprint: false, throttle: 0, steer: 0, handbrake: false };
     if (driving) {
       out.throttle = clamp((-ky > 0 ? 1 : 0) - (ky > 0 ? 1 : 0) + (held.has('go') ? 1 : 0) - (held.has('brake') ? 1 : 0) + (g ? g.go - g.stop : 0), -1, 1);
-      out.steer = clamp(kx + (g ? g.x : 0), -1, 1);
-      out.handbrake = has('Space') || held.has('handbrake') || !!g?.a;
       const s = touch.stick;
-      // on a phone the car points where the thumb points
-      if (s && Math.hypot(s.dx, s.dy) > 0.3) out.aim = Math.atan2(s.dy, s.dx);
+      // small drags steer gently
+      const drag = s ? Math.sign(s.dx) * Math.abs(s.dx) ** 1.4 : 0;
+      out.steer = clamp(kx + (g ? g.x : 0) + drag, -1, 1);
+      out.handbrake = has('Space') || held.has('handbrake') || !!g?.a;
     } else {
       const s = touch.stick;
       out.mx = kx + (g ? g.x : 0) + (s ? s.dx : 0);
