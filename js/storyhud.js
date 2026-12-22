@@ -74,7 +74,7 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
     if (e.what === 'won' || e.what === 'failed') {
       const m = MISSIONS[e.id];
       const title = `${e.what === 'won' ? STORY_UI.done : STORY_UI.failed}: ${m.title}`;
-      const line = e.what === 'won' ? `${STORY_UI.paid.replace('{n}', e.pay)} ${STORY_UI.notice}. ${m.notice}` : WHY[e.why];
+      const line = e.what === 'won' ? `${m.done} ${STORY_UI.paid.replace('{n}', e.pay)}` : WHY[e.why];
       // an arrest card is already up: don't cover it
       if (cardOpen()) say(line, 6); else caught(title, line);
       if (e.what === 'failed') offer(STORY_UI.retry, () => story.retry(e.id));

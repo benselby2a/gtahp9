@@ -60,45 +60,45 @@ export const CAST = {
   dabney: { name: 'PC Dabney', lines: ['Is this going to need a form?', 'I’m the whole force. Until Saturday.', 'Please don’t report anything near lunch.', 'I saw nothing. It saves paper.', 'Crime I can take. Triplicate I cannot.', 'I’ve a pasty going cold.'] },
 };
 
-/** title, what the cast member says, each step's instruction, and the notice afterwards. */
+/** title, what the cast member says, each step's instruction, and how it turned out. */
 export const MISSIONS = {
   train: {
     title: 'The 7:42', brief: 'My nephew’s hamper is on the 7:42, and it will not wait. Borrow a car. Borrow it nicely. Get to the station.',
     steps: ['Get into any car', 'Reach Beaconsfield Station before the 7:42'],
-    notice: 'Item 4: the 7:42 was delayed. It leaves on a different line.',
+    done: 'You made the 7:42, and the hamper is safe. Marjorie’s nephew may now eat.',
   },
   tea: {
     title: 'Cream Tea Run', brief: 'Six cream teas for the New Town, while the scones are still soft. Softer than usual, I mean.',
     steps: ['Deliver six cream teas in the New Town'],
-    notice: 'The Cream Tea sub-committee reports six teas delivered and no survivors among the jam.',
+    done: 'Six cream teas delivered. Joan says the jam has seen better days.',
   },
   range: {
     title: 'Range Against the Machine', brief: 'Some fool’s parked a great big 4x4 across my gate. Well, somewhere. Fetch one, any one, bring it to me. Not a mark on it.',
     steps: ['Find a 4x4 and get in', 'Bring it to Walter without a scratch'],
-    notice: 'A 4x4 was returned unscratched. The owner is suspicious and has had it valeted.',
+    done: 'Walter has his 4x4, without a mark on it. He is deeply suspicious.',
   },
   model: {
     title: 'Model Citizen', brief: 'The council’s anniversary display needs a locomotive. Bekonscot has lovely ones. We’ll call it a loan. Seconded.',
     steps: ['Go to Bekonscot Model Village', 'Borrow the tiny locomotive', 'Lose the police', 'Take the locomotive home again'],
-    notice: 'The locomotive is back at Bekonscot. Model residents report a giant, and are seeking compensation.',
+    done: 'The little locomotive is home. The model villagers are still talking about the giant.',
   },
   five: {
     title: 'Beaconsfield 5K', brief: 'The parish 5K. Nobody has run it since 1987, so we drive it now. Three of the committee are entering. Please beat them, my feet can’t bear their gloating.',
     steps: ['Drive to the 5K start line and stop', 'Race round the 5K course'],
-    notice: 'The 5K has a new winner. The committee is looking into whether cars are allowed.',
+    done: 'You won the 5K. Desmond’s feet have never been happier.',
   },
   orders: {
     title: 'Last Orders', brief: 'A man from County Hall has a form that cancels the Charter Fair. He’s by the church. He must not post it.',
     steps: ['Find Mr Pemberton-Grimes by the church', 'Chase him through the Old Town and stay close', 'Pick up the form', 'Take the form to Marjorie'],
-    notice: 'The Charter Fair goes ahead. The form has been lost in committee, where it will be safe forever.',
+    done: 'The form was never posted. The Charter Fair goes ahead.',
   },
-  taxi: { title: 'Taxi fare', brief: 'A fare is waiting.', steps: ['Stop by your fare', 'Drop them off'], notice: 'Your fare tipped you a humbug.' },
-  round: { title: 'Delivery round', brief: 'Three drops.', steps: ['Make three drops without a bump'], notice: 'Three parcels delivered, none of them rattling more than before.' },
-  ambulance: { title: 'Ambulance run', brief: 'Someone has come over all peculiar.', steps: ['Stop by the patient', 'Get them to the Medical Centre'], notice: 'The patient is comfortable and has a great deal to say.' },
-  carfire: { title: 'Car fire', brief: 'A barbecue has got above itself.', steps: ['Drive to the car fire', 'Hold still and hose it'], notice: 'The fire is out. The owner maintains it was nearly done.' },
-  cat: { title: 'Cat up a tree', brief: 'Mr Tibbs is up there again.', steps: ['Drive to the tree', 'Hold still and raise the ladder'], notice: 'Mr Tibbs is down. He has already filed to go back up.' },
-  stunt: { title: 'Stunt course', brief: 'Every gate, at speed, for the cameras.', steps: ['Drive through every gate'], notice: 'The film school calls your driving “raw” and will not say more.' },
-  lostdog: { title: 'Lost dog', brief: 'Poor Biscuit’s gone walkabout and his owner is beside herself. Would you? On foot, he’s shy of engines.', steps: ['Find Biscuit', 'Walk Biscuit home'], notice: 'Biscuit is home. Biscuit has not learned anything.' },
+  taxi: { title: 'Taxi fare', brief: 'A fare is waiting.', steps: ['Stop by your fare', 'Drop them off'], done: 'Your fare tipped you a humbug.' },
+  round: { title: 'Delivery round', brief: 'Three drops.', steps: ['Make three drops without a bump'], done: 'Three parcels delivered, none of them rattling more than before.' },
+  ambulance: { title: 'Ambulance run', brief: 'Someone has come over all peculiar.', steps: ['Stop by the patient', 'Get them to the Medical Centre'], done: 'The patient is comfortable and has a great deal to say.' },
+  carfire: { title: 'Car fire', brief: 'A barbecue has got above itself.', steps: ['Drive to the car fire', 'Hold still and hose it'], done: 'The fire is out. The owner maintains it was nearly done.' },
+  cat: { title: 'Cat up a tree', brief: 'Mr Tibbs is up there again.', steps: ['Drive to the tree', 'Hold still and raise the ladder'], done: 'Mr Tibbs is down. He has already filed to go back up.' },
+  stunt: { title: 'Stunt course', brief: 'Every gate, at speed, for the cameras.', steps: ['Drive through every gate'], done: 'The film school calls your driving “raw” and will not say more.' },
+  lostdog: { title: 'Lost dog', brief: 'Poor Biscuit’s gone walkabout and his owner is beside herself. Would you? On foot, he’s shy of engines.', steps: ['Find Biscuit', 'Walk Biscuit home'], done: 'Biscuit is home. Biscuit has not learned anything.' },
 };
 
 export const WHY = {

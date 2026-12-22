@@ -1,4 +1,5 @@
-import { copyFileSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { STORY_UI, MISSIONS } from '../js/storytext.js';
+import { readFileSync, copyFileSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -178,6 +179,14 @@ test('a failed mission can be had again from the start, and the log keeps count'
   assert.ok(Math.hypot(g.person.x - at.x, g.person.y - at.y) < 5);
   assert.equal(g.trouble.wanted.stars, 0);
   assert.equal(story.state.id, 'train');
+});
+
+// a word taken out of the text files leaves "undefined" on screen
+test('every story word the page asks for is there', () => {
+  for (const f of readdirSync('js').filter(f => f.endsWith('.js'))) {
+    for (const [, key] of readFileSync(join('js', f), 'utf8').matchAll(/STORY_UI\.(\w+)/g)) assert.ok(STORY_UI[key] !== undefined, `${f}: ${key}`);
+  }
+  for (const [id, m] of Object.entries(MISSIONS)) assert.ok(m.done, id);
 });
 
 test('five jobs are open from the start and the last waits for them', () => {
