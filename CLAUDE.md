@@ -44,6 +44,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/audio.js`, `js/text.js`, `js/util.js` | sound; words; maths and seeded random |
 | `js/traffic.js`, `js/police.js`, `js/missions.js` | planned: stages 3a, 4, 5 |
 | `js/net.js`, `server/` | planned: rooms on the client; Cloudflare Worker |
+| `wrangler.jsonc`, `.assetsignore` | Cloudflare hosting of the site (separate from `server/`) |
 | `tools/` | map download and build (Python) |
 | `tests/` | automated checks: `node tests/run.js` |
 

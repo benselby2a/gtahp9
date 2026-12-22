@@ -12,4 +12,6 @@ To rebuild the map: `pip install pyarrow s3fs shapely`, then run the two scripts
 
 The site is plain static files, so GitHub Pages can serve it from the root of `main`.
 
+Cloudflare can serve it too: `wrangler.jsonc` publishes the repo root, and `.assetsignore` lists what to leave out.
+
 Map data © OpenStreetMap contributors, ODbL, via Overture Maps.
