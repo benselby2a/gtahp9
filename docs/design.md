@@ -117,7 +117,7 @@ Arcade physics, not a simulation: no realistic crumpling, no demolished building
 - **Gerald the goose** roams the Old Town and chases people on foot. Like the dogs, he can't be hurt. He can't be arrested either.
 - **Trains** run to a clock through the station and flatten anything on the line.
 - **Charter Fair:** in the game's calendar it takes over the Old Town every seventh day, with dodgems.
-- **Day and night:** 24 minutes per day, with headlights, street lights and lit windows.
+- **Day and night:** one day every real hour, with headlights, street lights and lit windows.
 
 ## Trouble
 

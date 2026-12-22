@@ -10,6 +10,7 @@ import { createShare } from './share.js';
 import { createLobby } from './lobby.js';
 import { createFriends } from './friends.js';
 import { VERSION, BUILD } from './version.js';
+import { DAY } from './daynight.js';
 
 const STEP = 1 / 60;
 const $ = id => document.getElementById(id);
@@ -38,7 +39,7 @@ function start() {
   if (params.has('fps')) $('fps').hidden = false;
   startTraffic(game);
   // ?hour=22 starts the clock at that time of day
-  if (params.has('hour')) game.clock = +params.get('hour') * 60;
+  if (params.has('hour')) game.clock = +params.get('hour') / 24 * DAY.seconds;
 
   let beeped = 0;
   const earshot = e => { const me = game.car || game.person; return Math.hypot(e.x - me.x, e.y - me.y); };

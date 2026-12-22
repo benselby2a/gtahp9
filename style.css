@@ -74,5 +74,7 @@ body.playing footer { display: none; }   /* the map credit is on the main menu *
 
 #version { position: fixed; left: calc(6px + env(safe-area-inset-left)); bottom: env(safe-area-inset-bottom); font: 11px/1.5 system-ui, sans-serif; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; z-index: 4; }
 
-.bubble { position: fixed; left: 0; top: 0; max-width: min(230px, 62vw); background: #fffdf2; color: #2b2233; border: 3px solid #2b2233; border-radius: 14px; padding: 4px 10px; font-size: 14px; line-height: 1.25; text-align: center; pointer-events: none !important; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.bubble { position: fixed; left: 0; top: 0; width: max-content; max-width: min(230px, 62vw); background: #fffdf2; color: #2b2233; border: 3px solid #2b2233; border-radius: 14px; padding: 4px 10px; font-size: 14px; line-height: 1.25; text-align: center; pointer-events: none !important; }
+.bubble span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.bubble::after { content: ''; position: absolute; top: 100%; left: var(--tail, 50%); margin-left: -8px; border: 8px solid transparent; border-top: 10px solid #2b2233; border-bottom: 0; }
 body:not(.playing) #bubbles { visibility: hidden; }

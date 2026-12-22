@@ -6,7 +6,7 @@
 - Walking and driving the wider town; drag to steer with the car facing up; crashes and smashing; two road levels; minimap and full map.
 - Traffic (about 20 near each player, 12–16 on slow phones): keeps left, queues, gives way, passes obstacles; drivers honk, shout, get out. Delivery vans stop and drop parcels, and spill when hit.
 - 90 parked cars plus taxi, float, tractor, bus and a Vinny & Ted van near the start, and 4x4s across two spaces.
-- Street furniture breaks off (for everyone); trains through the station; 24-minute day with lights. Solo starts at 10:00; rooms use the server's clock. `?hour=22` to look at night.
+- Street furniture breaks off (for everyone); trains through the station; one-hour day with lights. Solo starts at 10:00; rooms use the server's clock. `?hour=22` to look at night.
 - Rooms of 4 by code or link; names and shirt colours; friends on both maps; shared cars, bumps, shoved parked cars, broken hedges and horn.
 - Rejoins after a reload or a dropped line. Solo play needs no server.
 - Shop signs use real names (user's choice). Van slogans in `docs/design.md` were written for parody names: check them in 3a.

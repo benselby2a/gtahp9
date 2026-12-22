@@ -142,7 +142,9 @@ export function createRenderer(canvas, game) {
     for (const c of game.traffic.cars) {
       if (c.off || c.ai.mood < 2) continue;
       const lines = c.ai.mood === 3 ? ARGUE : SHOUTS, on = c.ai.mood === 3 && traffic.driverAt(c);
-      out.push({ text: lines[c.ai.line % lines.length], x: on ? on.x : c.x, y: (c.lv ? DECK_Y : 0) + 3, z: on ? on.z : c.y });
+      // over the driver once they are out, otherwise over the car
+      out.push({ text: lines[c.ai.line % lines.length], x: on ? on.x : c.x, y: (c.lv ? DECK_Y : 0) + (on ? 2.2 : 1.6), z: on ? on.z : c.y,
+        r: on ? 1 : c.spec.len / 2 });
     }
     return out;
   }
