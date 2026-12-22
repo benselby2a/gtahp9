@@ -4,15 +4,15 @@ import { levelFor, surfaceAt, buildingAt, insideMap, SAPLING } from './world.js'
 
 // The one table to tune. Speeds in metres a second, mass in tonnes.
 export const TYPES = {
-  hatch: { len: 4.0, wid: 1.8, mass: 1.1, accel: 10, top: 32, reverse: 9, brake: 22, grip: 8, slide: 1.6, turn: 2.7, offroad: 0.55 },
-  suv:   { len: 4.7, wid: 2.0, mass: 2.2, accel: 8,  top: 29, reverse: 8, brake: 19, grip: 9, slide: 2.2, turn: 2.2, offroad: 0.85 },
-  sport: { len: 4.3, wid: 1.9, mass: 1.3, accel: 15, top: 44, reverse: 9, brake: 27, grip: 6, slide: 1.2, turn: 2.9, offroad: 0.4 },
-  van:   { len: 5.2, wid: 2.1, mass: 2.6, accel: 6.5, top: 27, reverse: 7, brake: 14, grip: 8, slide: 2.0, turn: 2.0, offroad: 0.55 },
-  taxi:     { len: 4.6, wid: 1.9, mass: 1.5, accel: 9,  top: 30, reverse: 8, brake: 21, grip: 8, slide: 1.8, turn: 2.6, offroad: 0.55 },
-  delivery: { len: 5.2, wid: 2.1, mass: 2.6, accel: 6.5, top: 27, reverse: 7, brake: 14, grip: 8, slide: 2.0, turn: 2.0, offroad: 0.55 },
-  bus:      { len: 10,  wid: 2.5, mass: 9,   accel: 3.5, top: 20, reverse: 5, brake: 11, grip: 9, slide: 2.5, turn: 1.4, offroad: 0.4 },
-  float:    { len: 3.9, wid: 1.9, mass: 2.4, accel: 3,  top: 6.7, reverse: 3, brake: 12, grip: 9, slide: 3,   turn: 2.6, offroad: 0.5 },
-  tractor:  { len: 4.2, wid: 2.3, mass: 3.2, accel: 4,  top: 11,  reverse: 5, brake: 14, grip: 9, slide: 3,   turn: 2.3, offroad: 1 },
+  hatch: { len: 4.0, wid: 1.8, mass: 1.1, accel: 10, top: 32, reverse: 9, brake: 22, grip: 8, slide: 1.6, turn: 2.3, offroad: 0.55 },
+  suv:   { len: 4.7, wid: 2.0, mass: 2.2, accel: 8,  top: 29, reverse: 8, brake: 19, grip: 9, slide: 2.2, turn: 1.9, offroad: 0.85 },
+  sport: { len: 4.3, wid: 1.9, mass: 1.3, accel: 15, top: 44, reverse: 9, brake: 27, grip: 6, slide: 1.2, turn: 2.5, offroad: 0.4 },
+  van:   { len: 5.2, wid: 2.1, mass: 2.6, accel: 6.5, top: 27, reverse: 7, brake: 14, grip: 8, slide: 2.0, turn: 1.75, offroad: 0.55 },
+  taxi:     { len: 4.6, wid: 1.9, mass: 1.5, accel: 9,  top: 30, reverse: 8, brake: 21, grip: 8, slide: 1.8, turn: 2.25, offroad: 0.55 },
+  delivery: { len: 5.2, wid: 2.1, mass: 2.6, accel: 6.5, top: 27, reverse: 7, brake: 14, grip: 8, slide: 2.0, turn: 1.75, offroad: 0.55 },
+  bus:      { len: 10,  wid: 2.5, mass: 9,   accel: 3.5, top: 20, reverse: 5, brake: 11, grip: 9, slide: 2.5, turn: 1.3, offroad: 0.4 },
+  float:    { len: 3.9, wid: 1.9, mass: 2.4, accel: 3,  top: 6.7, reverse: 3, brake: 12, grip: 9, slide: 3,   turn: 2.25, offroad: 0.5 },
+  tractor:  { len: 4.2, wid: 2.3, mass: 3.2, accel: 4,  top: 11,  reverse: 5, brake: 14, grip: 9, slide: 3,   turn: 2.0, offroad: 1 },
 };
 export const CRASH = {
   wallBounce: 0.08, carBounce: 0.25, wallFriction: 0.22, carFriction: 0.3, inertia: 1.6,

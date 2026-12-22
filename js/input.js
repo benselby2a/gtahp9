@@ -7,7 +7,15 @@ export function createInput(root) {
   const pad = { buttons: [] };
   const stick = root.querySelector('#stick'), knob = root.querySelector('#knob');
   const RADIUS = 56;
-  const LOCK = 75;          // drag this far sideways for full steering
+  // how quickly the steering answers
+  const STEER = {
+    lock: 110,       // drag this far sideways for full steering
+    curve: 1.6,      // above 1, small drags and small stick movements steer gently
+    keyStart: 0.25,  // share of full lock the moment a key goes down
+    keyFull: 0.4,    // seconds of holding it to reach full lock
+  };
+  const curved = v => Math.sign(v) * Math.abs(v) ** STEER.curve;
+  let keySteer = 0, readAt = performance.now();
   let wheel = false;        // in a car the left thumb is a steering wheel
 
   const use = kind => {
@@ -51,8 +59,8 @@ export function createInput(root) {
     let dx = e.clientX - s.x, dy = e.clientY - s.y;
     if (wheel) {
       // the centre follows a thumb that overshoots, so steering back answers at once
-      if (Math.abs(dx) > LOCK) { s.x = e.clientX - Math.sign(dx) * LOCK; dx = Math.sign(dx) * LOCK; stick.style.left = s.x + 'px'; }
-      s.dx = dx / LOCK; s.dy = 0;
+      if (Math.abs(dx) > STEER.lock) { s.x = e.clientX - Math.sign(dx) * STEER.lock; dx = Math.sign(dx) * STEER.lock; stick.style.left = s.x + 'px'; }
+      s.dx = dx / STEER.lock; s.dy = 0;
       knob.style.transform = `translate(calc(-50% + ${s.dx * RADIUS}px), -50%)`;
       return;
     }
@@ -99,20 +107,24 @@ export function createInput(root) {
       wheel = driving;
       stick.classList.toggle('wheel', wheel);
       // start again from wherever the thumb is now
-      if (touch.stick) { touch.stick.x += touch.stick.dx * (wheel ? RADIUS : LOCK); touch.stick.dx = touch.stick.dy = 0; knob.style.transform = 'translate(-50%, -50%)'; }
+      if (touch.stick) { touch.stick.x += touch.stick.dx * (wheel ? RADIUS : STEER.lock); touch.stick.dx = touch.stick.dy = 0; knob.style.transform = 'translate(-50%, -50%)'; }
     }
     const has = (...k) => k.some(c => keys.has(c));
     const held = new Set(touch.held.values());
     let kx = has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft');
     let ky = has('KeyS', 'ArrowDown') - has('KeyW', 'ArrowUp');
     const g = readPad();
+    // a tap on a key nudges; holding it winds on the rest of the lock
+    const now = performance.now(), dt = Math.min(0.1, (now - readAt) / 1000);
+    readAt = now;
+    if (!kx) keySteer = 0;
+    else if (Math.sign(keySteer) !== kx) keySteer = kx * STEER.keyStart;
+    else keySteer = clamp(keySteer + kx * dt * (1 - STEER.keyStart) / STEER.keyFull, -1, 1);
     const out = { mx: 0, my: 0, sprint: false, throttle: 0, steer: 0, handbrake: false };
     if (driving) {
       out.throttle = clamp((-ky > 0 ? 1 : 0) - (ky > 0 ? 1 : 0) + (held.has('go') ? 1 : 0) - (held.has('brake') ? 1 : 0) + (g ? g.go - g.stop : 0), -1, 1);
       const s = touch.stick;
-      // small drags steer gently
-      const drag = s ? Math.sign(s.dx) * Math.abs(s.dx) ** 1.4 : 0;
-      out.steer = clamp(kx + (g ? g.x : 0) + drag, -1, 1);
+      out.steer = clamp(keySteer + (g ? curved(g.x) : 0) + (s ? curved(s.dx) : 0), -1, 1);
       out.handbrake = has('Space') || held.has('handbrake') || !!g?.a;
     } else {
       const s = touch.stick;
