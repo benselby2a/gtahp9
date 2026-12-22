@@ -1,0 +1,98 @@
+// Flat triangle lists that the fixed town is painted into, one per square tile and layer.
+// Every drawing function accepts a missing list and does nothing, so the same code can
+// build the plain town at the start and the close-up detail later.
+import * as THREE from '../lib/three.module.min.js';
+
+export const TILE = 220;
+
+export class Tiles {
+  constructor() { this.tiles = new Map(); }
+  get(x, y, layer) {
+    const k = `${Math.floor(x / TILE)},${Math.floor(y / TILE)},${layer}`;
+    let t = this.tiles.get(k);
+    if (!t) this.tiles.set(k, t = list(layer));
+    return t;
+  }
+}
+export const list = layer => ({ layer, pos: [], col: [] });
+
+const tmp = new THREE.Color();
+export const shaded = (hex, k) => tmp.setHex(hex).multiplyScalar(k).getHex();
+
+export function tri(t, a, b, c, colour, shade = 1) {
+  if (!t) return;
+  tmp.setHex(colour).multiplyScalar(shade);
+  const r = Math.min(255, tmp.r * 255 + 0.5), g = Math.min(255, tmp.g * 255 + 0.5), bl = Math.min(255, tmp.b * 255 + 0.5);
+  for (const v of [a, b, c]) { t.pos.push(v[0], v[1], v[2]); t.col.push(r, g, bl); }
+}
+// every face is double-sided, so winding never matters
+export const quad = (t, a, b, c, d, colour, shade) => { tri(t, a, b, c, colour, shade); tri(t, a, c, d, colour, shade); };
+
+export function fill(t, flat, y, colour, holes = []) {
+  if (!t || flat.length < 6) return;
+  const ring = p => { const out = []; for (let i = 0; i < p.length; i += 2) out.push(new THREE.Vector2(p[i], p[i + 1])); return out; };
+  const outer = ring(flat), inner = holes.map(ring), all = outer.concat(...inner);
+  const h = typeof y === 'function' ? y : () => y;
+  for (const f of THREE.ShapeUtils.triangulateShape(outer, inner)) {
+    const [a, b, c] = f.map(i => [all[i].x, h(all[i].x, all[i].y), all[i].y]);
+    tri(t, a, b, c, colour);
+  }
+}
+
+export function disc(t, x, z, r, y, colour, n = 8, turn = 0) {
+  if (!t) return;
+  for (let i = 0; i < n; i++) {
+    const a = turn + i / n * Math.PI * 2, b = turn + (i + 1) / n * Math.PI * 2;
+    tri(t, [x, y, z], [x + Math.cos(a) * r, y, z + Math.sin(a) * r], [x + Math.cos(b) * r, y, z + Math.sin(b) * r], colour);
+  }
+}
+
+/** A line with width: roads, pavements, rails. */
+export function ribbon(t, p, width, y, colour, offset = 0, round = true) {
+  if (!t) return;
+  const h = width / 2;
+  for (let i = 0; i + 3 < p.length; i += 2) {
+    const [ax, az, bx, bz] = [p[i], p[i + 1], p[i + 2], p[i + 3]];
+    const len = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / len, nz = (bx - ax) / len;
+    const l = offset - h, r = offset + h;
+    quad(t, [ax + nx * l, y, az + nz * l], [bx + nx * l, y, bz + nz * l], [bx + nx * r, y, bz + nz * r], [ax + nx * r, y, az + nz * r], colour);
+    if (round && !offset) disc(t, bx, bz, h, y, colour, 8);
+  }
+  if (round && !offset) disc(t, p[0], p[1], h, y, colour, 8);
+}
+
+export function dashes(t, p, width, y, colour, on, off) {
+  if (!t) return;
+  let d = 0;
+  for (let i = 0; i + 3 < p.length; i += 2) {
+    const [ax, az, bx, bz] = [p[i], p[i + 1], p[i + 2], p[i + 3]];
+    const len = Math.hypot(bx - ax, bz - az);
+    for (let s = -d; s < len; s += on + off) {
+      const a = Math.max(0, s), b = Math.min(len, s + on);
+      if (b > a) ribbon(t, [ax + (bx - ax) * a / len, az + (bz - az) * a / len, ax + (bx - ax) * b / len, az + (bz - az) * b / len], width, y, colour, 0, false);
+    }
+    d = (d + len) % (on + off);
+  }
+}
+
+export const light = [-0.55, -0.83];
+export const shadeOf = (nx, nz) => 0.82 + 0.2 * (nx * light[0] + nz * light[1]);
+
+/** A box turned to face (ux, uz): `long` runs that way, `wide` across it. */
+export function box(t, x, z, ux, uz, long, wide, y0, y1, colour, lid = 1.1) {
+  if (!t) return;
+  const at = (a, c, y) => [x + ux * a * long / 2 - uz * c * wide / 2, y, z + uz * a * long / 2 + ux * c * wide / 2];
+  quad(t, at(-1, -1, y1), at(1, -1, y1), at(1, 1, y1), at(-1, 1, y1), colour, lid);
+  for (const [a, b, nx, nz] of [[[-1, -1], [1, -1], uz, -ux], [[-1, 1], [1, 1], -uz, ux], [[-1, -1], [-1, 1], -ux, -uz], [[1, -1], [1, 1], ux, uz]]) {
+    quad(t, at(a[0], a[1], y0), at(b[0], b[1], y0), at(b[0], b[1], y1), at(a[0], a[1], y1), colour, shadeOf(nx, nz));
+  }
+}
+export const block = (t, x, y, z, w, h, d, colour) => box(t, x, z, 1, 0, w, d, y, y + h, colour);
+
+export function geometry(t) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(t.pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(t.col), 3, true));
+  g.computeBoundingSphere();
+  return g;
+}

@@ -1,7 +1,12 @@
 // The scene and the camera: looks straight down, zooms out with speed, and draws what moves.
 import * as THREE from '../lib/three.module.min.js';
-import { buildTown, setBroken, underDeck, DECK_Y, COLOURS } from './town.js';
-import { carModel, personModel, walk, marker, signModel, debris } from './art.js';
+import { buildTown, underDeck, DECK_Y } from './town.js';
+import { COLOURS } from './ground.js';
+import { setBroken } from './plants.js';
+import { carModel, animateCar } from './cars.js';
+import { personModel, walk } from './figures.js';
+import { marker, signModel, debris } from './art.js';
+import { isVinny } from './buildings.js';
 import { speedOf } from './vehicles.js';
 import { rng, SEED, lerp, wrap, clamp, inPoly, nearSeg } from './util.js';
 import { roadAt, buildingAt, MAIN } from './world.js';
@@ -10,10 +15,10 @@ import { SHOPS, MADE_UP, SIGNS, ROAD_CLOSED } from './text.js';
 const FOV = 40, TAN = Math.tan(FOV * Math.PI / 360);
 const SIGN_NEAR = 95, SIGN_FAR = 140;
 export const LEVELS = [
-  { ratio: 2, shadows: true, windows: true, trees: 1 },
-  { ratio: 1.5, shadows: true, windows: true, trees: 1 },
-  { ratio: 1.25, shadows: true, windows: true, trees: 0.6 },
-  { ratio: 1, shadows: false, windows: false, trees: 0.4 },
+  { ratio: 2, shadows: true, windows: true, trees: 1, detail: 2, wheels: true },
+  { ratio: 1.5, shadows: true, windows: true, trees: 1, detail: 2, wheels: true },
+  { ratio: 1.25, shadows: true, windows: true, trees: 0.6, detail: 1, wheels: true },
+  { ratio: 1, shadows: false, windows: false, trees: 0.4, detail: 0, wheels: false },
 ];
 
 export function createRenderer(canvas, game) {
@@ -45,6 +50,7 @@ export function createRenderer(canvas, game) {
     for (const m of town.shadows) m.visible = q.shadows;
     for (const m of town.windows) m.visible = q.windows;
     for (const m of town.trees) m.count = Math.ceil(m.instanceMatrix.count * q.trees);
+    town.detail.setLevel(q.detail);
     resize();
   }
 
@@ -72,7 +78,10 @@ export function createRenderer(canvas, game) {
       m.position.set(lerp(o.px, o.x, blend), o.lv ? DECK_Y + 0.05 : 0, lerp(o.py, o.y, blend));
       m.rotation.y = -(o.pa + wrap(o.a - o.pa) * blend);
     };
-    game.cars.forEach((c, i) => place(cars[i], c));
+    game.cars.forEach((c, i) => {
+      place(cars[i], c);
+      animateCar(cars[i], c, dt, LEVELS[view.level].wheels);
+    });
     const car = game.car, p = game.person;
     person.visible = !car;
     place(person, p);
@@ -107,6 +116,7 @@ export function createRenderer(canvas, game) {
       d.mesh.material.opacity = lerp(d.mesh.material.opacity, under ? 0.35 : 1, Math.min(1, dt * 8));
     }
     updateSigns(view.x, view.y);
+    town.detail.update(view.x, view.y);
     bits.update(dt);
     renderer.render(scene, camera);
   }
@@ -149,7 +159,7 @@ function makeSigns(world) {
     }
     if (!best) return;
     const width = clamp(text.length * 0.55, 5, 11);
-    out.push({ text, x: best.x, y: best.y, h: b.h + 2, width, style: name === 'Vinny & Ted' ? 'vinny' : 'shop' });
+    out.push({ text, x: best.x, y: best.y, h: b.h + 2, width, style: isVinny(b) ? 'vinny' : 'shop' });
   });
   map.closures.forEach(([x, y, a], i) => {
     out.push({ text: ROAD_CLOSED[i % ROAD_CLOSED.length], x: x - Math.cos(a) * 6, y: y - Math.sin(a) * 6, h: 2.2, width: 7, style: 'closed' });

@@ -1,0 +1,183 @@
+// The four kinds of car: curved bodies, windscreens, wheels that turn and steer, brake lights.
+// How a car is moving is read off the screen's own copy of it, so rooms send nothing extra.
+import * as THREE from '../lib/three.module.min.js';
+import { shapes, material } from './shapes.js';
+import { wrap, clamp, lerp } from './util.js';
+
+export const PAINT = [0xd8433b, 0x2f6fd0, 0xf2c13c, 0x39a06a, 0xf3f1ea, 0x8a52b8];
+const GLASS = 0x2d4256, SHINE = 0x7fa6c4, TYRE = 0x1d1b22, HUB = 0xb9bcc4, TRIM = 0x2a2830;
+const WHEEL = { r: 0.36, wide: 0.36 };
+
+/** Half outlines from the back to the front: [share of the length, share of the width]. */
+const BODY = {
+  hatch: [[-0.5, 0.34], [-0.47, 0.45], [-0.36, 0.49], [0.18, 0.49], [0.38, 0.46], [0.47, 0.39], [0.5, 0.25]],
+  suv:   [[-0.5, 0.42], [-0.47, 0.49], [0.34, 0.5], [0.45, 0.47], [0.5, 0.36]],
+  sport: [[-0.5, 0.4], [-0.45, 0.49], [-0.26, 0.5], [-0.02, 0.44], [0.22, 0.49], [0.36, 0.45], [0.46, 0.31], [0.5, 0.14]],
+  van:   [[-0.5, 0.47], [-0.48, 0.5], [0.34, 0.5], [0.45, 0.46], [0.5, 0.36]],
+};
+// cab: [rear, front] at the waist and at the roof, as shares of the length; h: its height
+const CAB = {
+  hatch: { low: [-0.41, 0.2], high: [-0.35, 0.02], h: 0.52, body: 0.56 },
+  suv:   { low: [-0.46, 0.18], high: [-0.43, 0.04], h: 0.66, body: 0.7 },
+  sport: { low: [-0.3, 0.14], high: [-0.17, -0.06], h: 0.36, body: 0.4 },
+};
+
+function outline(half, len, wid, inset = 1) {
+  const left = half.map(([x, z]) => [x * len * inset, z * wid * inset]);
+  return [...left, ...left.slice().reverse().map(([x, z]) => [x, -z])];
+}
+/** A six-cornered cab, pinched a little at each end. */
+function cabRing(back, front, half) {
+  const mid = (back + front) / 2;
+  return [[back, half * 0.9], [mid, half], [front, half * 0.86], [front, -half * 0.86], [mid, -half], [back, -half * 0.9]];
+}
+const wheelSpots = (len, wid) => [1, -1].flatMap(end => [1, -1].map(side => ({ x: end * len * 0.31, z: side * (wid / 2 - 0.09), front: end > 0 })));
+
+function bodyGeometry(type, spec, colour, wheels) {
+  const l = spec.len, w = spec.wid, paint = PAINT[colour % PAINT.length], s = shapes();
+  const dark = new THREE.Color(paint).multiplyScalar(0.78).getHex();
+  if (wheels) for (const q of wheelSpots(l, w)) s.wheel(q.x, WHEEL.r, q.z, WHEEL.r, WHEEL.wide, TYRE, HUB);
+  const half = BODY[type], body = type === 'van' ? 0.75 : CAB[type].body, base = 0.3, top = base + body;
+  const full = outline(half, l, w, 0.98), waist = top - 0.16;
+  s.loft(outline(half, l, w, 0.95), full, base, base + 0.18, TRIM, TRIM);       // the skirt
+  s.loft(full, full, base + 0.18, waist, paint);
+  s.loft(full, outline(half, l, w, 0.9), waist, top, paint);                    // rounded shoulders
+
+  if (type === 'van') {
+    const back = outline([[-0.49, 0.45], [-0.47, 0.48], [0.14, 0.48]], l, w);
+    s.loft(back, outline([[-0.48, 0.41], [-0.46, 0.44], [0.13, 0.44]], l, w), top, top + 1.15, paint);
+    s.loft(cabRing(l * 0.15, l * 0.36, w * 0.45), cabRing(l * 0.15, l * 0.24, w * 0.4), top, top + 0.72, GLASS, paint);
+    for (const x of [-0.36, -0.22, -0.08]) s.box(l * x, top + 1.17, 0, 0.14, 0.04, w * 0.74, 0xffffff);
+    s.box(-l * 0.482, top + 0.58, 0, 0.05, 1.05, 0.05, TRIM);                   // the back doors
+    for (const z of [w * 0.3, -w * 0.3]) s.box(l * 0.04, top + 1.19, z, 0.5, 0.06, 0.1, TRIM);
+  } else {
+    const cab = CAB[type], y = top + cab.h;
+    s.loft(cabRing(l * cab.low[0], l * cab.low[1], w * 0.45), cabRing(l * cab.high[0], l * cab.high[1], w * 0.37), top, y, GLASS);
+    s.loft(cabRing(l * cab.high[0], l * cab.high[1], w * 0.38), cabRing(l * (cab.high[0] + 0.02), l * (cab.high[1] - 0.02), w * 0.33), y, y + 0.09, paint);
+    // a streak of light across the windscreen
+    const glint = t => [lerp(l * cab.low[1], l * cab.high[1], t) + 0.02, lerp(top, y, t) + 0.015];
+    const [ax, ay] = glint(0.25), [bx, by] = glint(0.62);
+    s.loft([[ax, w * 0.3], [ax + 0.02, w * 0.02], [ax + 0.02, w * 0.02], [ax, w * 0.3]], [[bx, w * 0.3], [bx + 0.02, w * 0.14], [bx + 0.02, w * 0.14], [bx, w * 0.3]], ay, by, SHINE);
+    if (type !== 'sport') for (const z of [w * 0.25, -w * 0.25]) s.box(l * 0.33, top + 0.012, z, l * 0.2, 0.025, 0.05, dark);      // bonnet creases
+    if (type === 'sport') {
+      for (const z of [0.2, -0.2]) {
+        s.box(l * 0.3, top + 0.015, z, l * 0.34, 0.03, 0.2, 0xffffff);
+        s.box(l * (cab.high[0] + cab.high[1]) / 2, y + 0.1, z, l * (cab.high[1] - cab.high[0]) * 0.8, 0.02, 0.2, 0xffffff);
+        s.box(-l * 0.37, top + 0.015, z, l * 0.14, 0.03, 0.2, 0xffffff);
+        s.box(-l * 0.45, top + 0.12, z * 3, 0.14, 0.24, 0.08, TRIM);
+        s.box(l * 0.16, top + 0.02, z * 2.2, 0.3, 0.03, 0.12, TRIM);            // air vents
+      }
+      s.box(-l * 0.47, top + 0.27, 0, 0.36, 0.08, w, TRIM);                     // spoiler
+    }
+    if (type === 'suv') {
+      for (const z of [w * 0.29, -w * 0.29]) s.box(l * (cab.high[0] + cab.high[1]) / 2, y + 0.17, z, l * 0.44, 0.08, 0.09, TRIM);
+      for (const x of [-0.3, -0.16, -0.02]) s.box(l * x, y + 0.17, 0, 0.09, 0.06, w * 0.6, TRIM);
+      s.wheel(-l / 2 - 0.05, top - 0.15, 0, 0.3, 0.2, TYRE, HUB);
+    }
+  }
+  const nose = type === 'van' ? l * 0.33 : l * CAB[type].low[1];
+  for (const z of [1, -1]) {
+    s.box(nose - 0.05, top + 0.08, z * (w / 2 + 0.08), 0.18, 0.13, 0.22, paint);            // wing mirrors
+    const lamp = z * w * (type === 'sport' ? 0.17 : 0.26);
+    s.box(l / 2 - 0.1, top - 0.08, lamp, 0.22, 0.2, 0.36, 0xfff3b0, 0xfffbe0);
+    s.box(-l / 2 + 0.06, top - 0.1, z * w * 0.33, 0.16, 0.2, 0.36, 0xa8241c, 0xc8352b);
+  }
+  s.box(l / 2 + 0.01, base + 0.24, 0, 0.04, 0.14, 0.5, 0xf4f4f0);                // number plates
+  s.box(-l / 2 - 0.01, base + 0.24, 0, 0.04, 0.14, 0.5, 0xf2c13c);
+  return s.geometry();
+}
+
+const cache = new Map();
+const cached = (key, make) => cache.get(key) || cache.set(key, make()).get(key);
+
+const flat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide });
+function shadowOf(type, spec) {
+  const geometry = cached('shadow' + type, () => {
+    const g = new THREE.ShapeGeometry(new THREE.Shape(outline(BODY[type], spec.len + 0.2, spec.wid + 0.25).map(([x, z]) => new THREE.Vector2(x, z))));
+    g.rotateX(Math.PI / 2);
+    return g;
+  });
+  const m = new THREE.Mesh(geometry, flat);
+  m.position.set(0.35, 0.04, 0.45);
+  return m;
+}
+
+/** A car facing +x. Parked, it is one piece; on the move its wheels come to life. */
+export function carModel(type, spec, colour) {
+  const key = type + colour;
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(cached(key, () => bodyGeometry(type, spec, colour, true)), material);
+  group.add(shadowOf(type, spec), body);
+  group.userData = { type, spec, colour, body, wheels: null, lamps: null, roll: 0, steer: 0, speed: 0, braking: 0, live: false };
+  return group;
+}
+
+function tyreGeometry() {
+  const s = shapes();
+  s.wheel(0, 0, 0, WHEEL.r, WHEEL.wide, TYRE, HUB);
+  // tread bars, which are what you see going round from above
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2, x = Math.cos(a) * WHEEL.r, y = Math.sin(a) * WHEEL.r;
+    s.box(x, y, 0, 0.09, 0.09, WHEEL.wide + 0.02, 0x6a6872);
+  }
+  return s.geometry();
+}
+
+function makeWheels(group) {
+  const u = group.userData, geometry = cached('tyre', tyreGeometry);
+  u.wheels = wheelSpots(u.spec.len, u.spec.wid).map(q => {
+    const hub = new THREE.Group(), tyre = new THREE.Mesh(geometry, material);
+    hub.position.set(q.x, WHEEL.r, q.z);
+    hub.add(tyre);
+    group.add(hub);
+    return { hub, tyre, front: q.front };
+  });
+}
+
+const lit = new THREE.MeshBasicMaterial({ color: 0xff3426 });
+const glow = new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 0.35, depthWrite: false });
+function makeLamps(group) {
+  const u = group.userData, l = u.spec.len, w = u.spec.wid;
+  const top = 0.3 + (u.type === 'van' ? 0.75 : CAB[u.type].body);
+  u.lamps = new THREE.Group();
+  const lamp = cached('lamp', () => new THREE.BoxGeometry(0.24, 0.24, 0.46));
+  const pool = cached('pool', () => new THREE.CircleGeometry(0.55, 12).rotateX(-Math.PI / 2));
+  for (const z of [w * 0.33, -w * 0.33]) {
+    const bulb = new THREE.Mesh(lamp, lit), beam = new THREE.Mesh(pool, glow);
+    bulb.position.set(-l / 2 + 0.05, top - 0.08, z);
+    beam.position.set(-l / 2 - 0.45, 0.05, z);
+    u.lamps.add(bulb, beam);
+  }
+  group.add(u.lamps);
+}
+
+/** Spins and steers the wheels and lights the brake lights, from how the car is moving. */
+export function animateCar(group, car, dt, lively) {
+  const u = group.userData;
+  const speed = car.vx * Math.cos(car.a) + car.vy * Math.sin(car.a);
+  const slowing = dt > 0 ? (Math.abs(u.speed) - Math.abs(speed)) / dt : 0;
+  u.speed = speed;
+  const driven = !!car.driver;
+  // hold the lights on a moment so that they don't flicker
+  u.braking = driven && Math.abs(speed) > 0.8 && slowing > 6 ? 0.18 : u.braking - dt;
+  if (u.braking > 0 && !u.lamps) makeLamps(group);
+  if (u.lamps) u.lamps.visible = u.braking > 0;
+
+  const live = lively && (driven || Math.abs(speed) > 0.3);
+  if (live !== u.live) {
+    u.live = live;
+    if (live && !u.wheels) makeWheels(group);
+    u.body.geometry = cached(u.type + u.colour + (live ? 'bare' : ''), () => bodyGeometry(u.type, u.spec, u.colour, !live));
+    for (const w of u.wheels || []) w.hub.visible = live;
+  }
+  if (!live) return;
+  const turning = Math.abs(speed) > 1 ? wrap(car.a - car.pa) * 60 : 0;
+  const want = Math.abs(speed) > 1 ? clamp(Math.atan(turning * u.spec.len * 0.62 / speed), -0.6, 0.6) : u.steer;
+  u.steer += (want - u.steer) * Math.min(1, dt * 12);
+  // capped, or the tread would seem to stand still or run backwards
+  u.roll -= clamp(speed / WHEEL.r, -24, 24) * dt;
+  for (const w of u.wheels) {
+    if (w.front) w.hub.rotation.y = -u.steer;
+    w.tyre.rotation.z = u.roll;
+  }
+}

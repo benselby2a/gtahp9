@@ -1,6 +1,7 @@
 // The other players on screen: their walkers and the name floating over each of them.
 import * as THREE from '../lib/three.module.min.js';
-import { personModel, walk, nameTag } from './art.js';
+import { nameTag } from './art.js';
+import { personModel, dropPerson, walk, YOU } from './figures.js';
 import { COLOURS } from './protocol.js';
 import { DECK_Y } from './town.js';
 import { lerp, wrap } from './util.js';
@@ -11,6 +12,7 @@ export function createFriends(view, game) {
 
   function remove(m) {
     view.scene.remove(m.person, m.tag);
+    dropPerson(m.person);
     m.tag.material.map.dispose();
     m.tag.material.dispose();
   }
@@ -23,7 +25,7 @@ export function createFriends(view, game) {
       const label = p.name || UI.someone;
       if (m && (m.label !== label || m.colour !== p.colour)) { remove(m); m = null; }
       if (!m) {
-        m = { label, colour: p.colour, person: personModel(COLOURS[p.colour]), tag: nameTag(label, COLOURS[p.colour]) };
+        m = { label, colour: p.colour, person: personModel({ ...YOU, shirt: COLOURS[p.colour] }), tag: nameTag(label, COLOURS[p.colour]) };
         view.scene.add(m.person, m.tag);
         models.set(p.id, m);
       }

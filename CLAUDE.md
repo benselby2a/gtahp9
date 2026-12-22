@@ -22,7 +22,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 - Schools and nurseries: plain unnamed buildings, no pedestrians, no missions.
 - Cartoon violence only: people are knocked out and get up again.
 - Don't write anyone's home address or postcode into the repo.
-- Keep the OpenStreetMap credit visible.
+- Keep the OpenStreetMap credit on the main menu. It is hidden while playing.
 
 ## Saving tokens
 - **Never open or print `map.js`, `tools/osm/` or `lib/`.** Query the map with a short Node script that prints a few lines.
@@ -40,7 +40,11 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/world.js` | map loading, collision grid, road network, routes, levels |
 | `js/vehicles.js`, `js/people.js` | handling and crashes; walking (fighting later) |
 | `js/render.js` | camera, moving things, signs on screen |
-| `js/town.js`, `js/art.js` | fixed town meshes; car, person and sign models |
+| `js/town.js` | puts the town together in tiles; bridges; makes close-up detail near you |
+| `js/buildings.js`, `js/ground.js`, `js/plants.js` | houses and shops; ground, roads and markings; trees, hedges, fences |
+| `js/cars.js`, `js/figures.js` | car models, wheels and brake lights; people built from parts (`lookFor`) |
+| `js/mesh.js`, `js/shapes.js` | drawing helpers for the fixed town and for moving models |
+| `js/art.js` | signs, name tags, the ring, flying bits |
 | `js/input.js` | keyboard, touch, gamepad (mouse aim in stage 4) |
 | `js/hud.js`, `js/quality.js` | minimap, big map, buttons; automatic detail levels |
 | `js/audio.js`, `js/text.js`, `js/util.js` | sound; words; maths and seeded random |
