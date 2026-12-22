@@ -14,7 +14,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 - Plain JavaScript modules, no build step, no CDN. three.js is stored in `lib/` at a fixed version.
 - One job per file. Split any file that passes about 500 lines.
 - Game rules never import three.js or touch the page, so they can be tested in Node.
-- All player-facing words live in `js/text.js`. The game's name is set once there and once in `index.html`.
+- All player-facing words live in `js/text.js`. The game's name is set once there and once in `index.html` (also in `manifest.webmanifest` and the icon images).
 - Handling and tuning numbers live in one table per system.
 - Anything random that players must agree on comes from the shared seed, never `Math.random()`.
 - Real street and landmark names; parody business names from `docs/names.md`, except Vinny & Ted. No real business in a crime storyline.
@@ -45,6 +45,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/traffic.js`, `js/police.js`, `js/missions.js` | planned: stages 3a, 4, 5 |
 | `js/net.js`, `server/` | planned: rooms on the client; Cloudflare Worker |
 | `wrangler.jsonc`, `.assetsignore` | Cloudflare hosting of the site (separate from `server/`) |
+| `icons/`, `manifest.webmanifest` | browser and home screen icons |
 | `tools/` | map download and build (Python) |
 | `tests/` | automated checks: `node tests/run.js` |
 
