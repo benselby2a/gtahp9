@@ -13,7 +13,7 @@
 - Tests: `node tests/run.js` (~2 s); `node tests/e2e-rooms.mjs` (~25 s, local Worker, 150 ms lag and jitter).
 
 ## Waiting on the user
-- Cloudflare: the Worker `gtahp9` runs the rooms only. Waiting for its first build from `main` (repo access granted in GitHub).
+- Cloudflare: the Worker `gtahp9` runs the rooms only. Build settings: production branch `main`, deploy `npx wrangler deploy`, no other branches.
 - Stage 2b: happy with the look and frame rate on their phone.
 - Stage 2 "done" needs a drive with a second device on the live site, including switching apps on an iPhone.
 
