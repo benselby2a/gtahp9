@@ -5,7 +5,13 @@ import { createRenderer, LEVELS } from './render.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { createQuality } from './quality.js';
-import { unlock, hush, horn, thud, alarm, beep, bark, siren, whoosh, smack, boom, fanfare } from './audio.js';
+import { unlock, hush, horn, crash, splash, alarm, beep, bark, siren, whoosh, smack, boom, fanfare } from './audio.js';
+import { createEngines } from './engines.js';
+import { createSettingsView } from './settingsview.js';
+import { createShopHud } from './shophud.js';
+import { createCharScreen } from './charscreen.js';
+import { atShop, repairCar, repairCost } from './shop.js';
+import { CAR_UI } from './noticetext.js';
 import { createTroubleHud } from './troublehud.js';
 import { sirenOn } from './units.js';
 import { createShare } from './share.js';
@@ -55,12 +61,14 @@ function start() {
   const game = createGame(window.MAP, load());
   const view = createRenderer($('game'), game);
   const input = createInput(document.body);
-  const hud = createHud(game, params.has('fps') ? {} : null);
+  const hud = createHud(game, params.has('fps') ? {} : null, () => tales.guide);
   const trouble = createTroubleHud(game);
   const tales = createStoryHud(game, view, { say: trouble.say, caught: trouble.caught, open: () => trouble.open });
   const sport = createModeHud(game, { caught: trouble.caught, closeMap: () => hud.toggleMap(false) });
   const quality = createQuality(LEVELS.length, view.setQuality);
   if (params.has('fps')) $('fps').hidden = false;
+  const prefs = createSettingsView(game), shop = createShopHud(game);
+  const engines = createEngines(game);
   startTraffic(game);
   // ?fair brings the Charter Fair to town
   if (params.has('fair')) game.fair.force = true;
@@ -79,7 +87,10 @@ function start() {
   for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(type, () => playing && unlock(), true);
   addEventListener('resize', () => { view.resize(); hud.resize(); });
 
-  function begin() {
+  const whoToday = createCharScreen(game.story.save);
+  // every new game begins by asking who you are
+  const begin = () => playing || whoToday(enter);
+  function enter() {
     unlock();
     stayAwake();
     playing = true;
@@ -120,13 +131,20 @@ function start() {
 
   function act(action) {
     if (action === 'getin' && game.modes.held) return;
+    if (prefs.isOpen) return;
     if (action === 'games') sport.menu();
     else if (action === 'getin') {
       if (game.story.nearCast()) tales.meet(game.story.nearCast());
+      else if (atShop(game)) shop.open();
       else getInOrOut(game);
     } else if (action === 'job') tales.startJob();
+    else if (action === 'repair' && game.car) {
+      const price = repairCost(game.car), how = repairCar(game);
+      if (how === 'done') fanfare();
+      if (CAR_UI[how]) trouble.say(CAR_UI[how].replace('{n}', price), 4);
+    }
     else if (action === 'map') hud.toggleMap();
-    else if (action === 'closemap') { hud.toggleMap(false); tales.close(); sport.menu(false); }
+    else if (action === 'closemap') { hud.toggleMap(false); tales.close(); sport.menu(false); shop.open(false); }
     else if (action === 'attack') swing = true;
     else if (action === 'weapon') trouble.menu();
     else if (action === 'closearms') trouble.menu(false);
@@ -140,13 +158,15 @@ function start() {
     let controls = input.read(!!game.car);
     if (playing) for (const a of input.actions.splice(0)) act(a);
     else input.actions.length = 0;
+    const hushed = !playing || paused || hud.mapOpen || prefs.isOpen;
+    engines(hushed);
     if (paused) {
       input.actions.length = 0;
       view.draw(owed / STEP, 0);
       requestAnimationFrame(frame);
       return;
     }
-    if (!playing || hud.mapOpen || trouble.open || tales.open || sport.open) { controls = {}; swing = false; }
+    if (!playing || hud.mapOpen || trouble.open || tales.open || sport.open || prefs.isOpen || shop.isOpen) { controls = {}; swing = false; }
     // on the grid: no jumping the start
     if (game.modes.held) controls = {};
     const aim = controls.aimAt && view.groundAt(controls.aimAt.x, controls.aimAt.y), me = game.person;
@@ -160,11 +180,12 @@ function start() {
       if (game.car?.jolt) { game.car.jolt = 0; view.jolt(); }
       for (const e of game.events) {
         view.effect(e);
-        if (e.type === 'crash' && (e.car === game.car || e.other === game.car)) thud(e.speed);
+        if (e.type === 'crash' && (e.car === game.car || e.other === game.car)) crash(e.speed);
         if (e.type === 'alarm' && earshot(e.car) < 60) alarm();
         if (e.type === 'honk') honk(e);
         if (e.type === 'bark' && earshot(e) < 30) bark(1 - earshot(e) / 30);
         if (e.type === 'swing') whoosh();
+        if (e.type === 'splash' && earshot(e) < 20) splash();
         if (e.type === 'thwack' || e.type === 'hurt') smack();
         if (e.type === 'bang' && earshot(e) < 80) boom();
         if (e.type === 'arrested' || e.type === 'hospital') fanfare();
@@ -197,6 +218,7 @@ function start() {
     trouble.update(dt);
     tales.update(dt);
     sport.update();
+    shop.update();
     hud.update(dt);
     hud.frame(ms, view.view.level);
     quality.frame(ms);

@@ -3,6 +3,12 @@ import { UI } from './text.js';
 import { STORY_UI } from './storytext.js';
 import { COLOURS, cleanColour } from './protocol.js';
 import { streetAt, DRIVE } from './world.js';
+import { roadPath } from './pilot.js';
+import { settings } from './settings.js';
+import { atShop, atGarage, repairCost } from './shop.js';
+import { healthOf, DAMAGE } from './damage.js';
+import { speedOf } from './vehicles.js';
+import { SHOP_UI, CAR_UI } from './noticetext.js';
 import { carInReach } from './game.js';
 import { questOf } from './modes.js';
 
@@ -36,10 +42,48 @@ function drawMap(map) {
   return { canvas, x0, y0 };
 }
 
-export function createHud(game, fps) {
+/** guide() is where the first-time help wants you, or null: a route there is drawn on the maps. */
+export function createHud(game, fps, guide = () => null) {
+  let route = [], routed = 0;
+  function plan(dt) {
+    const to = guide();
+    if (!to) { route = []; routed = 0; return; }
+    if ((routed -= dt) > 0) return;
+    routed = 1;
+    const me = game.car || game.person, way = Math.hypot(to.x - me.x, to.y - me.y) > 40 ? roadPath(game.world, me.x, me.y, to.x, to.y) : [];
+    route = [[me.x, me.y], ...way, [to.x, to.y]];
+  }
+  /** In the maps' own picture pixels. */
+  function drawRoute(c, width) {
+    if (route.length < 2) return;
+    c.beginPath();
+    route.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo']((x - picture.x0) * SCALE, (y - picture.y0) * SCALE));
+    c.lineJoin = c.lineCap = 'round';
+    for (const [w, colour] of [[width * 1.7, '#2b2233'], [width, '#ffb000']]) { c.lineWidth = w; c.strokeStyle = colour; c.stroke(); }
+  }
   const picture = drawMap(game.world.map);
   const mini = $('mini'), big = $('bigmap'), bigCanvas = $('bigcanvas'), street = $('street'), button = $('getin');
-  let lastStreet = null, timer = 0;
+  const dash = $('dash'), mph = $('mph'), carState = $('carstate'), bar = $('carhp').firstElementChild, fix = $('repair');
+  let dashed = '';
+  /** Speed and damage, and the garage's offer when you have stopped there with something to mend. */
+  function drawDash() {
+    const car = game.car;
+    dash.hidden = !car;
+    const hp = car ? healthOf(car) : 100;
+    fix.hidden = !(car && hp < 100 && !car.wreck && !car.burning && atGarage(game));
+    if (!car) return;
+    const speed = Math.round(speedOf(car) * 2.237), state = car.burning || car.wreck ? CAR_UI.fire : hp <= DAMAGE.smoke ? CAR_UI.smoking : CAR_UI.car;
+    const key = `${speed}|${Math.round(hp)}|${state}`;
+    if (key === dashed) return;
+    dashed = key;
+    mph.textContent = CAR_UI.mph.replace('{n}', speed);
+    carState.textContent = `${state} ${Math.round(hp)}%`;
+    bar.style.width = `${hp}%`;
+    bar.style.background = hp > DAMAGE.dent ? '#4cc06a' : hp > DAMAGE.smoke ? '#ffb000' : '#e8403a';
+    if (!fix.hidden) fix.textContent = CAR_UI.repair.replace('{n}', repairCost(car));
+  }
+  let lastStreet = null, timer = 0, odd = false, level = 0;
+  const slow = () => level >= 2;
 
   function arrow(c, x, y, a, size) {
     c.save(); c.translate(x, y); c.rotate(a);
@@ -48,10 +92,25 @@ export function createHud(game, fps) {
     c.restore();
   }
 
-  function dot(c, x, y, colour, r) {
+  function dot(c, x, y, colour, r, name) {
     c.beginPath(); c.arc(x, y, r, 0, 7);
     c.fillStyle = '#' + COLOURS[cleanColour(colour)].toString(16).padStart(6, '0');
     c.strokeStyle = '#fff'; c.lineWidth = r * 0.35; c.fill(); c.stroke();
+    if (settings.safe && name) letter(c, name[0].toUpperCase(), x, y, r * 1.5);
+  }
+  function letter(c, text, x, y, size) {
+    c.font = `800 ${size}px 'Trebuchet MS', system-ui`;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.lineWidth = size * 0.22; c.strokeStyle = '#000'; c.strokeText(text, x, y);
+    c.fillStyle = '#fff'; c.fillText(text, x, y);
+    c.textBaseline = 'alphabetic';
+  }
+  /** Somebody with a new job for you: told apart by shape as well as colour when you ask. */
+  function fresh(c, x, y, r) {
+    if (!settings.safe) return diamond(c, x, y, r, '#c58cf0');
+    c.beginPath(); c.arc(x, y, r, 0, 7);
+    c.fillStyle = '#1d6fd8'; c.strokeStyle = '#fff'; c.lineWidth = r * 0.3; c.fill(); c.stroke();
+    letter(c, '!', x, y, r * 1.8);
   }
   function diamond(c, x, y, r, colour = '#ffd45c') {
     c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath();
@@ -66,10 +125,13 @@ export function createHud(game, fps) {
     c.fillStyle = '#5c8a46';
     c.fillRect(0, 0, size, size);
     // turns with the car, like the view; drawn oversize so the corners stay filled
-    const turn = game.car ? -Math.PI / 2 - me.a : 0, over = 1.5;
+    const turn = game.car && !settings.still ? -Math.PI / 2 - me.a : 0, over = 1.5;
     c.save();
     c.translate(size / 2, size / 2); c.rotate(turn);
     c.drawImage(picture.canvas, sx - span * (over - 1) / 2, sy - span * (over - 1) / 2, span * over, span * over, -size * over / 2, -size * over / 2, size * over, size * over);
+    c.scale(size / span, size / span);
+    c.translate(-(sx + span / 2), -(sy + span / 2));
+    drawRoute(c, 4);
     c.restore();
     // friends, held at the rim when they are a long way off
     for (const p of others()) {
@@ -77,7 +139,7 @@ export function createHud(game, fps) {
       let dx = (p.person.x - me.x) * k, dy = (p.person.y - me.y) * k;
       const d = Math.hypot(dx, dy), rim = size / 2 - size * 0.09;
       if (d > rim) { dx *= rim / d; dy *= rim / d; }
-      dot(c, size / 2 + dx * Math.cos(turn) - dy * Math.sin(turn), size / 2 + dx * Math.sin(turn) + dy * Math.cos(turn), p.colour, size * 0.055);
+      dot(c, size / 2 + dx * Math.cos(turn) - dy * Math.sin(turn), size / 2 + dx * Math.sin(turn) + dy * Math.cos(turn), p.colour, size * 0.055, p.name);
     }
     // where the job in hand wants you
     for (const t of questOf(game).targets()) {
@@ -113,6 +175,7 @@ export function createHud(game, fps) {
     pan.x = limit(pan.x, pw, w); pan.y = limit(pan.y, ph, h);
     c.setTransform(s, 0, 0, s, pan.x, pan.y);
     c.drawImage(picture.canvas, 0, 0);
+    drawRoute(c, 5 * ratio / s);
     const at = (x, y) => [(x - picture.x0) * SCALE, (y - picture.y0) * SCALE];
     c.font = `700 ${12 * ratio / s}px 'Trebuchet MS', system-ui`;
     c.textAlign = 'center';
@@ -130,12 +193,24 @@ export function createHud(game, fps) {
       }
       c.restore();
     }
+    for (const shop of game.story.places.shops) {
+      const [x, y] = at(shop.x, shop.y);
+      c.beginPath(); c.arc(x, y, 8 * ratio / s, 0, 7);
+      c.fillStyle = '#2f8f55'; c.strokeStyle = '#fff'; c.lineWidth = 2 * ratio / s; c.fill(); c.stroke();
+      letter(c, '£', x, y, 11 * ratio / s);
+    }
+    for (const g of game.story.places.garages) {
+      const [x, y] = at(g.x, g.y);
+      c.beginPath(); c.arc(x, y, 8 * ratio / s, 0, 7);
+      c.fillStyle = '#1d6fd8'; c.strokeStyle = '#fff'; c.lineWidth = 2 * ratio / s; c.fill(); c.stroke();
+      letter(c, 'G', x, y, 11 * ratio / s);
+    }
     // purple for anybody with a new job for you, gold for where the job in hand wants you
-    for (const [who, h] of Object.entries(game.story.places.haunts)) if (game.story.waiting(who)) diamond(c, ...at(h.x, h.y), 8 * ratio / s, '#c58cf0');
+    for (const [who, h] of Object.entries(game.story.places.haunts)) if (game.story.waiting(who)) fresh(c, ...at(h.x, h.y), 8 * ratio / s);
     for (const t of questOf(game).targets()) diamond(c, ...at(t.x, t.y), 8 * ratio / s);
     for (const p of others()) {
       const [x, y] = at(p.person.x, p.person.y);
-      dot(c, x, y, p.colour, 7 * ratio / s);
+      dot(c, x, y, p.colour, 7 * ratio / s, p.name);
     }
     arrow(c, ...at(me.x, me.y), me.a, 11 * ratio / s);
   }
@@ -147,11 +222,14 @@ export function createHud(game, fps) {
     update(dt) {
       document.body.classList.toggle('driving', !!game.car);
       const talk = !game.car && game.story.nearCast();
-      const can = game.car || talk || carInReach(game);
+      const shop = !talk && atShop(game);
+      const can = game.car || talk || shop || carInReach(game);
       button.hidden = !can;
-      if (can) button.textContent = game.car ? UI.getOut : talk ? STORY_UI.talk : UI.getIn;
+      if (can) button.textContent = game.car ? UI.getOut : talk ? STORY_UI.talk : shop ? SHOP_UI.button : UI.getIn;
       timer -= dt;
-      if (game.car) drawMini();
+      plan(dt);
+      drawDash();
+      if (game.car && (!slow() || (odd = !odd))) drawMini();
       if (timer <= 0) {
         timer = 0.1;
         if (!game.car) drawMini();
@@ -159,7 +237,8 @@ export function createHud(game, fps) {
         if (name !== lastStreet) { lastStreet = name; street.textContent = name; street.hidden = !name; }
       }
     },
-    frame(ms, level) {
+    frame(ms, now) {
+      level = now;
       if (!fps) return;
       fps.t = (fps.t || 0) + ms; fps.n = (fps.n || 0) + 1; fps.worst = Math.max(fps.worst || 0, ms);
       if (fps.t >= 500) {

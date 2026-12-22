@@ -126,12 +126,12 @@ test('save codes come back as they went, and nonsense does not', () => {
 const at = (g, x, y) => Object.assign(g.person, { x, y, px: x, py: y, vx: 0, vy: 0 });
 const tick = (g, seconds = DT) => { for (let n = 0; n < seconds / DT; n++) stepGame(g, {}, DT); };
 
-test('talking, winning, being paid, and the next one opening', () => {
+test('talking, winning and being paid', () => {
   const g = game(), story = g.story;
   const joan = story.places.haunts.joan;
   at(g, joan.x + 1, joan.y);
   assert.equal(story.nearCast(), 'joan');
-  assert.deepEqual(story.offers('joan'), [], 'not yet: the 7:42 comes first');
+  assert.equal(story.offers('joan')[0].id, 'tea', 'open from the start');
   const [first] = story.offers('marjorie');
   assert.equal(first.id, 'train');
   story.accept(first);

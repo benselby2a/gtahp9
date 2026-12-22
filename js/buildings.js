@@ -288,29 +288,3 @@ function flatRoof(out, p, b, wall, size, random) {
     else ribbon(out.fine, [x - 1.6, z, x + 1.6, z], 0.3, b.h + 0.06, shaded(colour, 0.82), 0, false);
   }
 }
-
-export function churchTower(t, b) {
-  let x = 0, z = 0, far = 0, fx = 0, fz = 0;
-  const n = b.p.length / 2;
-  for (let i = 0; i < b.p.length; i += 2) { x += b.p[i] / n; z += b.p[i + 1] / n; }
-  for (let i = 0; i < b.p.length; i += 2) if (x - b.p[i] > far) { far = x - b.p[i]; fx = b.p[i]; fz = b.p[i + 1]; }
-  const tx = fx + (x - fx) * 0.25, tz = fz + (z - fz) * 0.4;
-  block(t, tx, 0, tz, 6, 19, 6, 0xb9ae97);
-  for (const [dx, dz] of [[-2.7, -2.7], [2.7, -2.7], [-2.7, 2.7], [2.7, 2.7]]) block(t, tx + dx, 19, tz + dz, 0.9, 2, 0.9, 0xd4c9b2);
-  block(t, tx, 19, tz, 0.3, 4, 0.3, 0x444455);
-  block(t, tx + 0.8, 22.2, tz, 1.4, 0.8, 0.15, 0xe2b43c);
-}
-
-/** Bekonscot: a village of very small houses. */
-export function modelVillage(t, map, random) {
-  const park = map.areas.find(a => a.n === 'Bekonscot Model Village');
-  if (!park) return;
-  const xs = park.p.filter((_, i) => !(i % 2)), zs = park.p.filter((_, i) => i % 2);
-  for (let x = Math.min(...xs); x < Math.max(...xs); x += 4) {
-    for (let z = Math.min(...zs); z < Math.max(...zs); z += 4) {
-      if (random() < 0.55 || !inPoly(park.p, x, z)) continue;
-      block(t, x, 0, z, 1.5, 0.9, 1.1, WALLS[Math.floor(random() * WALLS.length)]);
-      block(t, x, 0.9, z, 1.7, 0.35, 1.3, ROOFS[Math.floor(random() * ROOFS.length)]);
-    }
-  }
-}

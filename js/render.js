@@ -24,6 +24,7 @@ import { holdWeapon } from './weaponmodels.js';
 import { WEAPON } from './weapons.js';
 import { rng, SEED, lerp, wrap, clamp, inPoly } from './util.js';
 import { roadAt, buildingAt, MAIN } from './world.js';
+import { settings } from './settings.js';
 import { BUSINESSES, MADE_UP, SIGNS, ROAD_CLOSED, SHOUTS, ARGUE, JACKED, YIELD } from './text.js';
 
 const FOV = 40, TAN = Math.tan(FOV * Math.PI / 360);
@@ -146,23 +147,25 @@ export function createRenderer(canvas, game) {
     ring.visible = !car || hidden(x, y);
 
     const speed = car ? speedOf(car) : 0, portrait = camera.aspect < 1;
-    const span = car ? CHASE.span + Math.min(speed, 40) * CHASE.widen : 22;
+    // reduced motion: north stays up, and no leaning, shaking or zooming with speed
+    const still = settings.still;
+    const span = car ? CHASE.span + (still ? 12 : Math.min(speed, 40) * CHASE.widen) : 22;
     view.span += (span * (portrait ? 1.05 : 1.12) - view.span) * Math.min(1, dt * 1.6);
     const height = view.span / (2 * TAN * Math.min(1, camera.aspect));
-    const lead = CHASE.lead, k = Math.min(1, dt * 4);
+    const lead = still ? 0 : CHASE.lead, k = Math.min(1, dt * 4);
     view.lx = lerp(view.lx || 0, car ? car.vx * lead : 0, k);
     view.ly = lerp(view.ly || 0, car ? car.vy * lead : 0, k);
-    view.shake *= Math.exp(-dt * 6);
+    view.shake = still ? 0 : view.shake * Math.exp(-dt * 6);
     view.x = x + view.lx; view.y = y + view.ly;
     // in a car the town turns so that you always drive up the screen; on foot north is up
-    const heading = car ? car.pa + wrap(car.a - car.pa) * blend : -Math.PI / 2;
+    const heading = car && !still ? car.pa + wrap(car.a - car.pa) * blend : -Math.PI / 2;
     view.yaw = wrap(view.yaw + wrap(Math.atan2(-Math.cos(heading), -Math.sin(heading)) - view.yaw) * Math.min(1, dt * 7));
     camera.rotation.y = view.yaw;
     // behind the wheel the camera leans back to look up the road; on foot it looks straight down
-    view.tilt += ((car ? CHASE.tilt : 0) - view.tilt) * Math.min(1, dt * 3);
+    view.tilt += ((car && !still ? CHASE.tilt : 0) - view.tilt) * Math.min(1, dt * 3);
     camera.rotation.x = view.tilt - Math.PI / 2;
     // aim ahead of a car so that it sits low on screen; keep the walker above the thumbs
-    const below = 2 * height * TAN * (car ? -CHASE.low : portrait ? 0.11 : 0);
+    const below = 2 * height * TAN * (car ? (still ? 0 : -CHASE.low) : portrait ? 0.11 : 0);
     const back = below + height * Math.sin(view.tilt);
     camera.position.set(view.x + Math.sin(view.yaw) * back + (Math.random() - 0.5) * view.shake, height * Math.cos(view.tilt),
       view.y + Math.cos(view.yaw) * back + (Math.random() - 0.5) * view.shake);
@@ -205,8 +208,21 @@ export function createRenderer(canvas, game) {
     return out;
   }
 
+  const groves = new Map(), GROVE = 32;
+  for (const t of game.world.trees) {
+    const k = `${Math.floor(t.x / GROVE)},${Math.floor(t.y / GROVE)}`;
+    (groves.get(k) || groves.set(k, []).get(k)).push(t);
+  }
+  function underTree(x, y) {
+    const i = Math.floor(x / GROVE), j = Math.floor(y / GROVE);
+    for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) {
+      if (groves.get(`${a},${b}`)?.some(t => Math.abs(t.x - x) < t.crown && Math.abs(t.y - y) < t.crown)) return true;
+    }
+    return false;
+  }
+
   function hidden(x, y) {
-    if (game.world.trees.some(t => Math.abs(t.x - x) < t.crown && Math.abs(t.y - y) < t.crown)) return true;
+    if (underTree(x, y)) return true;
     const slope = Math.tan(view.tilt);
     for (let d = 3; d <= 15; d += 3) {
       const b = buildingAt(game.world, x + Math.sin(view.yaw) * d, y + Math.cos(view.yaw) * d);

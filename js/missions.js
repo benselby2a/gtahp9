@@ -1,7 +1,7 @@
 // Judges a mission as it runs. The state is small and plain, so that the player in charge can
 // send it to the others and whoever takes over can carry on from it. No drawing here.
 //
-// players: [{ id, x, y, foot, car, hp, speed, stars, out, knocks, seen }]
+// players: [{ id, x, y, foot, car, hp, speed, stars, out, knocks, seen, wrecked }]
 //   car is the kind of vehicle they are in, or null; seen is the step they last caught up with.
 
 export const stamp = s => `${s.n}:${s.step}`;
@@ -63,10 +63,15 @@ function advance(state, steps, clock) {
 }
 
 /** One look at how it is going. Changes the state in place. */
+/** Jobs that can't be done without wheels: losing the car loses these. */
+export const onWheels = steps => steps.some(s => s.car || s.kind === 'take' || s.kind === 'path' || s.kind === 'chase');
+
 export function judge(state, steps, players, clock, dt) {
   if (!running(state)) return;
   const step = steps[state.step];
   if (players.length && players.every(p => p.out)) return finish(state, 'failed', 'out');
+  // somebody else in a sound car can carry on with it
+  if (onWheels(steps) && players.some(p => p.wrecked) && !players.some(p => !p.out && !p.foot && !p.wrecked)) return finish(state, 'failed', 'wrecked');
   if (step.limit && clock - state.t0 > step.limit) return finish(state, 'failed', 'time');
   for (const p of players) {
     if (p.out || p.foot) continue;

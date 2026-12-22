@@ -12,6 +12,8 @@ import { CHARACTERS } from './characters.js';
 import { CAST, FAIR_SIGN, SUSPECT } from './storytext.js';
 import { runner, rival } from './missions.js';
 import { RIVALS } from './missiondata.js';
+import { settings } from './settings.js';
+import { SHOP_UI, CAR_UI } from './noticetext.js';
 
 const SEEN = 90, NAMED = 14, TALKS = 9;
 const CROWN = CHARACTERS[0].look;
@@ -48,6 +50,24 @@ const PROPS = {
     for (const z of [2.4, -2.4]) s.box(0, 1.3, z, 0.25, 2.6, 0.25, 0xf3f1ea);
     for (let i = 0; i < 8; i++) s.box(0, 2.7, -2.1 + i * 0.6, 0.2, 0.35, 0.6, i % 2 ? 0x2b2233 : 0xffd45c);
   }),
+  // colour-safe: somebody with a job gets a blue exclamation mark, not the gold arrow
+  bang: () => solid(s => { s.post(0, 0, 0.42, 0.42, -0.1, 1.5, 0x1d6fd8, 8, 1.5); s.post(0, 0, 0.45, 0.45, -1.1, -0.5, 0x1d6fd8, 8); }),
+  stall: () => solid(s => {
+    s.box(0, 0.5, 0, 0.9, 1, 3, 0x7a5a3a, 0xd8b27a);
+    for (const z of [-1.55, 1.55]) for (const x of [-0.8, 0.6]) s.box(x, 1.4, z, 0.14, 2.8, 0.14, 0x2f5f4a);
+    for (let i = 0; i < 6; i++) s.box(-0.1, 2.85, -1.4 + i * 0.56, 2, 0.18, 0.56, i % 2 ? 0xf3f1ea : 0x39a06a);
+    for (const [z, c] of [[-1, 0xe2b43c], [-0.4, 0xc29a62], [0.2, 0xd8433b], [0.8, 0xc29a62]]) s.box(0.05, 1.12, z, 0.45, 0.22, 0.4, c);
+  }),
+  // an open workshop behind a painted bay
+  garage: () => solid(s => {
+    s.box(0, 0.02, 0, 8, 0.03, 7, 0x6a6a74);
+    for (const z of [-3.3, 3.3]) s.box(0, 0.05, z, 8, 0.03, 0.25, 0xffd45c);
+    for (const z of [-3.6, 3.6]) s.box(-4.6, 1.5, z, 1.6, 3, 0.3, 0xb8473c);
+    s.box(-5.5, 1.5, 0, 0.3, 3, 7.5, 0xb8473c);
+    s.box(-4.6, 3.1, 0, 2.2, 0.2, 7.7, 0x55606e);
+    for (const [z, c] of [[-2.6, 0x2f6fd0], [2.6, 0xd8433b]]) s.box(-4.4, 0.45, z, 0.9, 0.9, 0.7, c);
+    for (const z of [-1.2, -0.4, 0.4]) s.post(-4.8, z, 0.34, 0.34, 0, 0.5, 0x222228, 10);
+  }),
   flag: () => solid(s => { s.post(0, 0, 0.55, 0.55, 0, 1.1, 0xffd45c, 4, 0.02); s.post(0, 0, 0.02, 0.02, -1.1, 0, 0xffd45c, 4, 27); }),
   dogHead: () => solid(s => {
     s.box(0, 0, 0, 0.36, 0.32, 0.32, 0xd9a85a); s.box(0.24, -0.07, 0, 0.2, 0.15, 0.18, 0xd9a85a, 0x2a2226);
@@ -63,11 +83,11 @@ export function createStoryView(scene, game) {
   const person = look => { const m = personModel({ ...CROWN, ...look }); m.visible = false; scene.add(m); return m; };
 
   const cast = Object.entries(story.places.haunts).map(([id, at]) => {
-    const model = person(LOOKS[id]), tag = nameTag(CAST[id].name, 0x4a3d5c), flag = mesh('flag');
+    const model = person(LOOKS[id]), tag = nameTag(CAST[id].name, 0x4a3d5c), flag = mesh('flag'), gold = flag.geometry;
     model.position.set(at.x, 0, at.y);
     flag.position.set(at.x, 4, at.y);
     scene.add(tag);
-    return { id, at, model, tag, flag, line: 0, near: false, since: 0 };
+    return { id, at, model, tag, flag, gold, line: 0, near: false, since: 0 };
   });
 
   // markers on the ground where the step wants you
@@ -89,6 +109,22 @@ export function createStoryView(scene, game) {
     m.visible = false;
     scene.add(m);
     return m;
+  });
+  const stalls = story.places.shops.map(at => {
+    const stall = mesh('stall'), sign = signModel(SHOP_UI.sign, 4.6, 'closed');
+    stall.position.set(at.x - 1.4, 0, at.y);
+    sign.position.set(at.x - 1.4, 3.3, at.y);
+    sign.visible = false;
+    scene.add(sign);
+    return { at, stall, sign };
+  });
+  const garages = story.places.garages.map(at => {
+    const bay = mesh('garage'), sign = signModel(CAR_UI.sign, 6.5, 'road');
+    bay.position.set(at.x, 0, at.y);
+    sign.position.set(at.x - 4.6, 3.6, at.y);
+    sign.visible = false;
+    scene.add(sign);
+    return { at, stall: bay, sign };
   });
   const catMesh = mesh('cat', () => catShape(0x2a2226));
 
@@ -127,7 +163,7 @@ export function createStoryView(scene, game) {
     scene.add(fair);
   }
 
-  let time = 0, chat = [];
+  let time = 0, beat = 0, chat = [];      // beat stands still with reduced motion
   const near = (o, view, far = SEEN) => Math.abs(o.x - view.x) < far && Math.abs(o.y - view.y) < far;
 
   function stepProps(view) {
@@ -143,9 +179,9 @@ export function createStoryView(scene, game) {
       if (!at) return;
       const r = Math.min(step.r || 3, 14);
       mark.ring.position.set(at.x, 0.15, at.y);
-      mark.ring.scale.setScalar(r * (0.92 + Math.sin(time * 4) * 0.08));
-      mark.arrow.position.set(at.x, 6 + Math.sin(time * 3) * 0.6, at.y);
-      mark.arrow.rotation.y = time * 2;
+      mark.ring.scale.setScalar(r * (0.92 + Math.sin(beat * 4) * 0.08));
+      mark.arrow.position.set(at.x, 6 + Math.sin(beat * 3) * 0.6, at.y);
+      mark.arrow.rotation.y = beat * 2;
     });
     for (const m of rivals) m.visible = false;
     if (!step || !state) return;
@@ -224,13 +260,15 @@ export function createStoryView(scene, game) {
 
   function draw(dt, view) {
     time += dt;
+    beat = settings.still ? 0 : time;
     const me = game.car || game.person;
     chat = [];
     for (const c of cast) {
       const show = near(c.at, view), d = Math.hypot(c.at.x - me.x, c.at.y - me.y);
       c.model.visible = show;
       c.flag.visible = show && story.waiting(c.id);
-      c.flag.position.y = 4.4 + Math.sin(time * 3) * 0.4;
+      c.flag.position.y = 4.4 + Math.sin(beat * 3) * 0.4;
+      c.flag.geometry = settings.safe ? geometry('bang') : c.gold;
       c.tag.visible = show && d < NAMED;
       if (c.tag.visible) {
         const h = view.span * 0.03;
@@ -248,6 +286,10 @@ export function createStoryView(scene, game) {
       walk(c.model, 0, 0);
     }
     stepProps(view);
+    for (const s of [...stalls, ...garages]) {
+      s.stall.visible = s.sign.visible = near(s.at, view);
+      s.sign.rotation.z = view.yaw;
+    }
     gnomes.forEach((m, i) => { m.visible = !(story.save.gnomes & (1 << i)) && near(story.places.gnomes[i], view, 60); });
     drawDogs(view);
     fair.visible = game.fair.on;

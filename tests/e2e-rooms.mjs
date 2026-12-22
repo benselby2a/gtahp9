@@ -41,6 +41,8 @@ function noDrawing() {
     gl[name] = function (...args) { if (window.draw) real.apply(this, args); };
   }
 }
+/** Every new game asks who you are: say yes to the one offered. */
+const choose = page => page.click('#select .go');
 const ready = page => page.waitForSelector('#play:not([hidden])', { timeout: 60000 });
 async function shoot(page, file) {
   if (!shots) return;
@@ -63,6 +65,7 @@ async function friends(page, name, code) {
   await page.fill('#name', name);
   if (code) { await page.fill('#code', code); await page.click('#joinform button'); }
   else await page.click('#create');
+  await choose(page);
 }
 const inRoom = (page, n) => wait(page, n => window.bucks.game.share.peers.size === n - 1 && window.bucks.game.share.id > 0, n);
 
@@ -85,6 +88,7 @@ try {
   await d.click('#friends');
   await d.fill('#name', 'Dee');
   await d.click('#rejoin');
+  await choose(d);
   const all = [a, b, c, d];
   for (const p of all) await inRoom(p, 4);
   assert.equal(await c.evaluate(() => document.querySelectorAll('#players img').length), 0, 'names are only text');
@@ -129,6 +133,7 @@ try {
   await ready(again);
   assert.ok((await again.textContent('#rejoin')).includes(code));
   await again.click('#rejoin');
+    await choose(again);
   await inRoom(again, 4);
   await inRoom(a, 4);
   // and finds the moved car where it now is
@@ -160,6 +165,7 @@ try {
   await wait(a, () => document.querySelector('#roomstatus').textContent.includes('Lost'));
   const solo = await player('Solo', base);
   await solo.click('#play');
+  await choose(solo);
   await solo.keyboard.press('e');
   await wait(solo, () => !!window.bucks.game.car);
   await friends(await player('Lone', base), 'Lone');

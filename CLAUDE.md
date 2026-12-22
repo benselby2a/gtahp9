@@ -15,7 +15,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 - Plain JavaScript modules, no build step, no CDN. three.js is stored in `lib/` at a fixed version.
 - One job per file. Split any file that passes about 500 lines.
 - Game rules never import three.js or touch the page, so they can be tested in Node.
-- All player-facing words live in `js/text.js` (the story's in `js/storytext.js`). The game's name is set once there and once in `index.html` (also in `manifest.webmanifest` and the icon images).
+- All player-facing words live in `js/text.js` (the story's in `js/storytext.js`, pedestrians' in `js/folktext.js`, notices, settings, help and shop in `js/noticetext.js`). The game's name is set once there and once in `index.html` (also in `manifest.webmanifest` and the icon images).
 - Handling and tuning numbers live in one table per system.
 - Anything random that players must agree on comes from the shared seed, never `Math.random()`.
 - Real street, landmark and business names (`docs/names.md`). No real business in a crime storyline.
@@ -48,13 +48,20 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/input.js` | keyboard, touch, gamepad (mouse aim in stage 4) |
 | `js/hud.js`, `js/quality.js` | minimap, big map, buttons; automatic detail levels |
 | `js/shopsigns.js` | shop fascias in each business's colours and lettering |
-| `js/audio.js`, `js/text.js`, `js/util.js` | sound; words; maths and seeded random |
+| `js/audio.js`, `js/engines.js` | generated sound effects; engines and skids |
+| `js/text.js`, `js/util.js` | words; maths and seeded random |
+| `js/folktext.js`, `js/noticetext.js` | what people on foot say; parish notices, settings, help, shop words |
+| `js/settings.js`, `js/settingsview.js`, `js/savepanel.js` | settings and key bindings; their panel; its saved game page |
+| `js/shop.js`, `js/shophud.js` | the Village Stores and the garages: what they sell and do; the shop's card |
+| `js/help.js` | first-time help in mission 1 |
+| `js/landmarks.js` | church, station, Town Hall, Bekonscot, film school, Vinny & Ted |
 | `js/roads.js`, `js/traffic.js`, `js/drivers.js` | traffic lanes; driving, queuing, giving way; tempers and delivery drops |
 | `js/trouble.js`, `js/wanted.js` | health, arrest, hospital, money, tickets; the wanted level |
 | `js/police.js`, `js/rescue.js`, `js/units.js`, `js/pilot.js` | wardens to helicopter; ambulance and fire engine; their slots and crews; driving them |
 | `js/weapons.js`, `js/reactions.js`, `js/damage.js` | fists and weapons; how people take being hit; dents to bang |
 | `js/armoury.js`, `js/weaponmodels.js` | where weapons lie and which shops have them; what they look like |
 | `js/troubleview.js`, `js/troublehud.js` | what trouble looks like; health, stars, money, cards |
+| `js/charscreen.js` | who you are today, asked as each game starts |
 | `js/story.js` | what is on offer, the run under way, gnomes, dogs, perks, sharing it in a room |
 | `js/missions.js`, `js/missiondata.js` | judging a run; every mission and side job as a list of steps |
 | `js/places.js`, `js/route5k.js` | where the cast, gnomes and jobs are; the 5K course |

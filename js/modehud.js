@@ -80,6 +80,7 @@ export function createModeHud(game, { caught, closeMap }) {
     // nothing to say about a game this device never saw running
     if (!before.startsWith(`${g.n}:`) || !(myId() in g.scores)) return;
     if (g.why === 'stopped') return caught(T.games, T.stopped);
+    if (g.why === 'wrecked' && g.kind === 'race') return caught(T.result, T.wrecked);
     if (g.kind === 'race') {
       const lines = g.done.map(([id, t], i) => `${i + 1}. ${nameOf(id)}  ${clockface(t)}`);
       const late = [...g.ids, ...(g.order.length === 1 ? [-1, -2, -3] : [])].filter(id => !g.done.some(d => d[0] === id));

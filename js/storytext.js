@@ -2,7 +2,8 @@
 // (The rest of the game's words are in text.js.)
 
 export const STORY_UI = {
-  who: 'Who are you?',
+  who: 'Who are you today?',
+  playAs: 'Play as {name}',
   talk: 'Talk',
   notNow: 'Not now',
   take: 'Take the job',
@@ -34,10 +35,14 @@ export const STORY_UI = {
 
 /** In the order of CHARACTERS in characters.js. */
 export const WHO = [
-  { name: 'Nigel', about: 'Commuter. Runs faster.' },
-  { name: 'Barbara', about: 'Parish council. Stars fade faster.' },
-  { name: 'Tarquin', about: 'Bored heir. Better grip.' },
-  { name: 'Dot', about: 'Milk float, retired. Vehicles take less damage.' },
+  { name: 'Nigel', about: 'Commuter. Runs faster.',
+    story: 'Has caught the 7:42 to Marylebone for nineteen years, mostly at a sprint. Then came a day off. He does not know what to do with his hands.' },
+  { name: 'Barbara', about: 'Parish council. Stars fade faster.',
+    story: 'Twenty-six years a councillor. Knows where every form is filed and which ones can be lost. Nothing ever quite sticks to Barbara.' },
+  { name: 'Tarquin', about: 'Bored heir. Better grip.',
+    story: 'Will one day inherit a large house and most of a lake. Until then he drives round things. His mother thinks he is at a cheese course.' },
+  { name: 'Dot', about: 'Milk float, retired. Vehicles take less damage.',
+    story: 'Delivered milk for thirty-one years without a scratch, or one anybody could prove. Retired on Friday. Bored by Saturday.' },
 ];
 
 /** The cast, and what they say as you come near. */
@@ -94,6 +99,7 @@ export const MISSIONS = {
 
 export const WHY = {
   time: 'You ran out of time.',
+  wrecked: 'The car is no longer a car. That rather ends it.',
   out: 'Everyone is out of action.',
   scratched: 'Scratched. It was beige, and now it is beige with a line.',
   spilled: 'You bumped it. Everything inside is now one thing.',

@@ -1,0 +1,158 @@
+import { copyFileSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { assert, test, run, MAP, DT } from './helpers.js';
+import { clean, fresh, rebind, actionFor } from '../js/settings.js';
+import { createHelp } from '../js/help.js';
+import { revs } from '../js/engines.js';
+import { judge, startRun } from '../js/missions.js';
+import { STOCK, buy, refusal, repairCar, repairCost } from '../js/shop.js';
+import { WEAPON } from '../js/weapons.js';
+import { createGame, stepGame, enterCar } from '../js/game.js';
+import { LINES } from '../js/folktext.js';
+import { SIGNS, ROAD_CLOSED, SHOUTS, ARGUE, JACKED, YIELD } from '../js/text.js';
+import { COUNCIL, HELP, SETTINGS_UI } from '../js/noticetext.js';
+
+test('settings keep only what makes sense', () => {
+  assert.deepEqual(clean(null), fresh());
+  const s = clean({ sound: 7, steering: 'shouting', lefty: true, still: 'yes', keys: { up: 'Escape', down: 'KeyI' } });
+  assert.equal(s.sound, 1);
+  assert.equal(s.steering, 'wheel');
+  assert.equal(s.lefty, true);
+  assert.equal(s.still, false);
+  assert.equal(s.keys.up, 'KeyW');
+  assert.equal(s.keys.down, 'KeyI');
+  assert.equal(clean({}, true).still, true);
+});
+
+test('a key given to one job is taken from the other', () => {
+  const s = fresh();
+  assert.ok(rebind(s, 'horn', 'KeyE'));
+  assert.equal(actionFor(s, 'KeyE'), 'horn');
+  assert.equal(actionFor(s, 'KeyH'), 'getin');
+  assert.ok(!rebind(s, 'horn', 'Escape'));
+  assert.equal(actionFor(s, 'ArrowUp'), 'up');
+});
+
+test('the first job explains itself, a step at a time, and then stops', () => {
+  const g = createGame(MAP);
+  const help = createHelp(g), steps = s => { for (let i = 0; i < s / DT; i++) stepGame(g, {}, DT); };
+  assert.equal(help.next(DT, false).say, 'find');
+  const at = g.story.places.haunts.marjorie;
+  Object.assign(g.person, { x: at.x + 1, y: at.y, px: at.x + 1, py: at.y });
+  assert.equal(help.next(DT, false).say, 'talk');
+  assert.equal(help.next(DT, true).say, 'take');
+  g.story.accept(g.story.offers('marjorie')[0]);
+  steps(0.2);
+  const tip = help.next(DT, false);
+  assert.equal(tip.say, 'car');
+  assert.ok(tip.at);
+  enterCar(g, g.cars[0]);
+  steps(0.2);
+  assert.equal(help.next(DT, false).say, 'drive');
+  assert.equal(help.next(5, false).say, 'stuck');
+  g.story.save.done = 1;
+  assert.equal(help.next(DT, false), null);
+});
+
+test('the engine drops its revs at a gear change', () => {
+  assert.ok(revs(8) < revs(6.9));
+  for (let v = 0; v < 60; v += 0.5) assert.ok(revs(v) > 0 && revs(v) <= 1);
+});
+
+test('there are as many jokes as the guide asks for', () => {
+  const flat = k => LINES[k].grouped ? LINES[k].list.flat() : LINES[k].list;
+  const count = (...k) => k.reduce((n, i) => n + flat(i).length, 0);
+  assert.ok(count(1, 7, 8, 9) + SHOUTS.length + ARGUE.length + JACKED.length + YIELD.length >= 150, 'shouts');
+  assert.ok(count(2) >= 60, 'conversations');
+  assert.ok(count(5, 6, 10, 11, 12) >= 80, 'reactions');
+  assert.ok(count(3) >= 20, 'dog owners');
+  assert.ok(COUNCIL.length >= 40 && SIGNS.length + ROAD_CLOSED.length >= 40);
+  // a line's number goes to the others as one byte
+  for (const k of Object.keys(LINES)) assert.ok(flat(k).length < 256);
+  for (const line of Object.keys(LINES).flatMap(k => flat(k).flat())) assert.ok(line.length <= 60, line);
+  for (const list of [COUNCIL, SIGNS]) assert.equal(new Set(list).size, list.length, 'a line twice');
+  assert.ok(HELP.find.keys.includes('{key}') && SETTINGS_UI.actions.up);
+});
+
+test('the stores sell what they say, to somebody who can pay', () => {
+  const g = createGame(MAP), t = g.trouble;
+  assert.equal(g.story.places.shops.length, 3);
+  assert.ok(!buy(g, 'roll'), 'not at the counter');
+  const at = g.story.places.shops[0];
+  Object.assign(g.person, { x: at.x, y: at.y });
+  assert.equal(refusal(g, STOCK.find(s => s.id === 'roll')), 'full');
+  t.hp = 20;
+  assert.ok(buy(g, 'pasty'));
+  assert.equal(t.hp, 80);
+  assert.equal(t.money, 191);
+  assert.ok(buy(g, 'bat'));
+  assert.ok(t.weapons.state.have[WEAPON.bat]);
+  assert.ok(!buy(g, 'bat'), 'one is enough');
+  g.cars[0].hp = 30;
+  Object.assign(g.cars[0], { x: at.x + 5, y: at.y });
+  assert.ok(buy(g, 'kit'));
+  assert.equal(g.cars[0].hp, 100);
+  t.wanted.atLeast(2);
+  t.money = 10;
+  assert.ok(!buy(g, 'word'));
+  t.money = 200;
+  assert.ok(buy(g, 'word'));
+  assert.equal(t.wanted.stars, 0);
+});
+
+test('a garage mends the car you drive on to it, for money', () => {
+  const g = createGame(MAP), t = g.trouble, car = g.cars[0];
+  assert.equal(g.story.places.garages.length, 3);
+  enterCar(g, car);
+  car.hp = 40;
+  assert.equal(repairCar(g), 'away');
+  Object.assign(car, g.story.places.garages[0], { vx: 0, vy: 0 });
+  t.money = 5;
+  assert.equal(repairCar(g), 'poor');
+  t.money = 100;
+  assert.equal(repairCost(car), 30);
+  assert.equal(repairCar(g), 'done');
+  assert.deepEqual([car.hp, t.money], [100, 70]);
+  assert.equal(repairCar(g), 'fine');
+});
+
+test('losing the car loses a driving job, unless somebody else still has one', () => {
+  const steps = [{ kind: 'goto', car: true, r: 3, at: { x: 0, y: 0 } }], one = { id: 1, x: 50, y: 0, foot: false, speed: 0, wrecked: true };
+  const go = (list, st = steps) => { const s = startRun('train', 1, 1, 0); judge(s, st, list, 1, DT); return s.why; };
+  assert.equal(go([one]), 'wrecked');
+  assert.equal(go([one, { id: 2, x: 9, y: 0, foot: false, speed: 0 }]), '');
+  assert.equal(go([one], [{ kind: 'collect', r: 3, points: [{ x: 0, y: 0 }] }]), '', 'a job done on foot goes on');
+});
+
+test('a wrecked car ends a race', () => {
+  const g = createGame(MAP), run = s => { for (let i = 0; i < s / DT; i++) stepGame(g, {}, DT); };
+  g.modes.race('dash');
+  run(6);
+  assert.ok(g.car);
+  g.car.wreck = true;
+  run(1);
+  assert.equal(g.modes.state.why, 'wrecked');
+});
+
+// nothing else loads the page's own modules in Node, so a slip in one would only show in a browser
+test('every script parses', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bucks-'));
+  for (const f of readdirSync('js').filter(f => f.endsWith('.js'))) {
+    const copy = join(dir, f.replace(/js$/, 'mjs'));
+    copyFileSync(join('js', f), copy);
+    execFileSync(process.execPath, ['--check', copy], { stdio: 'pipe' });
+  }
+  rmSync(dir, { recursive: true });
+});
+
+test('five jobs are open from the start and the last waits for them', () => {
+  const g = createGame(MAP), open = () => ['marjorie', 'joan', 'walter', 'clive', 'desmond']
+    .flatMap(who => g.story.offers(who)).filter(o => o.kind === 'mission').map(o => o.id);
+  assert.deepEqual(open().sort(), ['five', 'model', 'range', 'tea', 'train']);
+  g.story.save.done = 31;
+  assert.ok(open().includes('orders'));
+});
+
+await run('polish');

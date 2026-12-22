@@ -1,11 +1,12 @@
 // Puts the fixed town together in square tiles, so that only what is on screen gets drawn.
 // The plain town is built once; close-up detail is made for the tiles near you as you go.
 import * as THREE from '../lib/three.module.min.js';
-import { rng, SEED, nearSeg } from './util.js';
+import { nearSeg } from './util.js';
 import { DRIVE } from './world.js';
 import { TILE, Tiles, list, quad, ribbon, dashes, block, fill, geometry } from './mesh.js';
 import { L, groundBase, groundIndex, groundDetail } from './ground.js';
-import { building, churchTower, modelVillage } from './buildings.js';
+import { building } from './buildings.js';
+import { addLandmarks } from './landmarks.js';
 import { addTrees, addBarriers } from './plants.js';
 
 export { TILE };
@@ -15,7 +16,7 @@ const DETAIL_NEAR = 110, DETAIL_FAR = 190;
 const TRIM = ['drive', 'kerb', 'paint', 'trim'], FINE = ['tuft', 'slab', 'fine'];
 
 export function buildTown(world) {
-  const map = world.map, random = rng(SEED + 2);
+  const map = world.map;
   const tiles = new Tiles(), group = new THREE.Group();
   groundBase(tiles, map);
 
@@ -32,9 +33,8 @@ export function buildTown(world) {
   map.buildings.forEach((b, i) => {
     const walls = tiles.get(b.p[0], b.p[1], L.walls), windows = tiles.get(b.p[0], b.p[1], L.windows);
     building({ walls, windows }, null, b, i);
-    if (b.k === 'c' && b.n === 'St Mary and All Saints') churchTower(walls, b);
   });
-  modelVillage(tiles.get(map.pois.bekonscot?.x || 0, map.pois.bekonscot?.y || 0, L.walls), map, random);
+  addLandmarks(tiles, world);
 
   // the edges of the world: a crash barrier by the M40, thick hedge elsewhere
   const p = map.bound;

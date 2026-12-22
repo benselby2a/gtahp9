@@ -27,7 +27,7 @@ export function build(id, seed, places, map) {
   switch (id) {
     case 'train': return [
       { kind: 'goto', car: true, r: 3000, at: at.marjorie },
-      { kind: 'goto', r: 40, at: places.road(pois.station.x, pois.station.y), limit: 150 },
+      { kind: 'goto', r: 40, at: places.road(pois.station.x, pois.station.y), limit: 240 },
     ];
     case 'tea': return [{ kind: 'collect', r: 9, limit: 300, prop: 'parcel', points: places.scatter(SEED + 41, newTown, 6, 40, 320, 110) }];
     case 'range': return [

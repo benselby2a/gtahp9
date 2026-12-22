@@ -3,7 +3,7 @@ import { createWorld, buildingAt, roadAt } from '../js/world.js';
 import { createCar } from '../js/vehicles.js';
 import { createGame, stepGame, startTraffic } from '../js/game.js';
 import { createDecks, wordsFor, SET } from '../js/chatter.js';
-import { LINES } from '../js/text.js';
+import { LINES } from '../js/folktext.js';
 import { stack, colourFor } from '../js/stack.js';
 import { quietZones } from '../js/pavements.js';
 import { danger, clearOfCars, stepGoose } from '../js/animals.js';

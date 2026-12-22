@@ -51,6 +51,12 @@ export function createPlaces(world, start) {
     dabney: near(pois.police.door || pois.police),
   };
 
+  // the Village Stores: one near where you start, one in the New Town and one in Holtspur
+  const shops = [near(start.person, 4, -11, 4), near(pois.waitrose, 10, 14, 1.6), near(pois.holtspur, 8, 8, 1.6)];
+
+  // and a garage near each, on open ground you can drive on to
+  const garages = [near(start.car, 22, 14, 5), near(pois.waitrose, -30, 34, 5), near(pois.holtspur, -26, 20, 5)];
+
   /** n spots between min and max metres of a centre, well apart. The same for the same seed. */
   function scatter(seed, centre, n, min, max, apart = 50, onRoad = false) {
     const random = rng(seed), out = [];
@@ -97,7 +103,7 @@ export function createPlaces(world, start) {
   let fiveK = null, fiveLine = null, gates = null, flight = null;
   const route = (...stops) => stops.slice(1).reduce((all, b, i) => all.concat(roadPath(world, stops[i].x, stops[i].y, b.x, b.y)), []);
 
-  return {
+  return { shops, garages, 
     open, spot, road, near, scatter, haunts, gnomes, route, along,
     /** Somewhere along the streets to send a parcel or a patient. */
     homes: (seed, centre, n, min, max, apart) => scatter(seed, centre, n, min, max, apart),

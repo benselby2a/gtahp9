@@ -1,6 +1,6 @@
 // Which line comes next. Each set is used up before any line in it comes round again,
-// counting what we hear others' villagers say. No words here: see text.js.
-import { LINES } from './text.js';
+// counting what we hear others' villagers say. No words here: see folktext.js.
+import { LINES } from './folktext.js';
 
 export const SET = { passing: 1, chat: 2, dog: 3, excuse: 4, blocked: 5, provoked: 6, goose: 7, splashed: 8, remark: 9, attacked: 10, witness: 11, helped: 12 };
 export const TRIGGERS = ['bumped', 'honked', 'followed', 'nearly'];

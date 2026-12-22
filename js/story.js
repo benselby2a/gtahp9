@@ -42,7 +42,7 @@ export function createStory(game, save) {
 
   function status() {
     const c = game.car, p = game.person;
-    return { car: c?.type || null, hp: c ? Math.round(healthOf(c)) : 100, speed: c ? Math.round(speedOf(c) * 10) / 10 : Math.round(Math.hypot(p.vx, p.vy) * 10) / 10,
+    return { car: c?.type || null, wrecked: !!c && !!(c.wreck || c.burning), hp: c ? Math.round(healthOf(c)) : 100, speed: c ? Math.round(speedOf(c) * 10) / 10 : Math.round(Math.hypot(p.vx, p.vy) * 10) / 10,
       out: !!state && outRun === state.n, knocks, seen, who: save.who, dog: save.dog };
   }
 
@@ -175,7 +175,9 @@ export function createStory(game, save) {
     save.money = game.trouble.money;
   }
 
-  const unlocked = i => i === 0 || !!(save.done & (1 << (i - 1))) || !!(save.done & (1 << i));
+  // every job but the last is open from the start; the last is the finale
+  const FINALE = STORY.length - 1, REST = (1 << FINALE) - 1;
+  const unlocked = i => i < FINALE || (save.done & REST) === REST || !!(save.done & (1 << i));
 
   /** What one of the cast has for you just now. */
   function offers(who) {

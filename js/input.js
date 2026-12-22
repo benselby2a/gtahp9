@@ -1,8 +1,9 @@
 // Touch, keyboard and mouse, and gamepad, turned into one set of controls.
 import { clamp } from './util.js';
+import { settings, actionFor, watch } from './settings.js';
 
 export function createInput(root) {
-  const keys = new Set(), actions = [], touch = { stick: null, held: new Map() };
+  const keys = new Map(), actions = [], touch = { stick: null, held: new Map() };
   let used = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
   const pad = { buttons: [] };
   const stick = root.querySelector('#stick'), knob = root.querySelector('#knob');
@@ -27,21 +28,17 @@ export function createInput(root) {
   };
   use(used);
 
+  // what each held key means, so that a rebinding never leaves one stuck down
+  const TAPS = { getin: 'getin', map: 'map', horn: 'horn', job: 'job', games: 'games', repair: 'repair', weapon: 'weapon', hit: 'attack' };
   addEventListener('keydown', e => {
     if (e.repeat || e.target.tagName === 'INPUT') return;
-    const k = e.code;
-    if (/^(Arrow|Space)/.test(k)) e.preventDefault();
-    keys.add(k);
+    const k = e.code, does = actionFor(settings, k);
+    if (does || /^(Arrow|Space)/.test(k)) e.preventDefault();
+    if (does) keys.set(k, does);
     use('keys');
-    if (k === 'KeyE' || k === 'Enter') actions.push('getin');
-    if (k === 'KeyM' || k === 'Escape') actions.push(k === 'KeyM' ? 'map' : 'closemap');
-    if (k === 'KeyH') actions.push('horn');
-    if (k === 'KeyT') actions.push('job');
-    if (k === 'KeyG') actions.push('games');
-    if (k === 'KeyQ') actions.push('weapon');
+    if (does in TAPS) actions.push(TAPS[does]);
+    if (k === 'Escape') actions.push('closemap', 'closearms');
     if (/^Digit[1-7]$/.test(k)) actions.push('pick' + k.slice(5));
-    if (k === 'Escape') actions.push('closearms');
-    if (k === 'KeyF' || k === 'KeyJ') actions.push('attack');
   });
   addEventListener('keyup', e => keys.delete(e.code));
   const letGo = () => {
@@ -54,7 +51,7 @@ export function createInput(root) {
   // left half of the screen is the joystick, wherever the thumb lands
   const zone = root.querySelector('#stickzone');
   zone.addEventListener('pointerdown', e => {
-    if (touch.stick) return;
+    if (touch.stick || (wheel && settings.steering === 'buttons')) return;
     use('touch');
     zone.setPointerCapture(e.pointerId);
     touch.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
@@ -136,36 +133,43 @@ export function createInput(root) {
       // start again from wherever the thumb is now
       if (touch.stick) { touch.stick.x += touch.stick.dx * (wheel ? RADIUS : STEER.lock); touch.stick.dx = touch.stick.dy = 0; knob.style.transform = 'translate(-50%, -50%)'; }
     }
-    const has = (...k) => k.some(c => keys.has(c));
+    const doing = new Set(keys.values()), has = a => doing.has(a);
     const held = new Set(touch.held.values());
-    let kx = has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft');
-    let ky = has('KeyS', 'ArrowDown') - has('KeyW', 'ArrowUp');
+    let kx = has('right') - has('left');
+    let ky = has('down') - has('up');
     const g = readPad();
+    const turn = clamp(kx + (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0), -1, 1);
     // a tap on a key nudges; holding it winds on the rest of the lock
     const now = performance.now(), dt = Math.min(0.1, (now - readAt) / 1000);
     readAt = now;
-    if (!kx) keySteer = 0;
-    else if (Math.sign(keySteer) !== kx) keySteer = kx * STEER.keyStart;
-    else keySteer = clamp(keySteer + kx * dt * (1 - STEER.keyStart) / STEER.keyFull, -1, 1);
+    if (!turn) keySteer = 0;
+    else if (Math.sign(keySteer) !== turn) keySteer = turn * STEER.keyStart;
+    else keySteer = clamp(keySteer + turn * dt * (1 - STEER.keyStart) / STEER.keyFull, -1, 1);
     const out = { mx: 0, my: 0, sprint: false, throttle: 0, steer: 0, handbrake: false };
     if (driving) {
       out.throttle = clamp((-ky > 0 ? 1 : 0) - (ky > 0 ? 1 : 0) + (held.has('go') ? 1 : 0) - (held.has('brake') ? 1 : 0) + (g ? g.go - g.stop : 0), -1, 1);
       const s = touch.stick;
       out.steer = clamp(keySteer + (g ? curved(g.x) : 0) + (s ? curved(s.dx) : 0), -1, 1);
-      out.handbrake = has('Space') || !!g?.a;
+      out.handbrake = has('handbrake') || held.has('handbrake') || !!g?.a;
       // the wheel shows where the thumb has it, not the gentler curve underneath
       rim.style.transform = `rotate(${clamp(keySteer + (g ? g.x : 0) + (s ? s.dx : 0), -1, 1) * TURN}deg)`;
     } else {
       const s = touch.stick;
       out.mx = kx + (g ? g.x : 0) + (s ? s.dx : 0);
       out.my = ky + (g ? g.y : 0) + (s ? s.dy : 0);
-      out.sprint = has('ShiftLeft', 'ShiftRight') || !!g?.a || (!!s && Math.hypot(s.dx, s.dy) > 0.95);
+      out.sprint = has('sprint') || !!g?.a || (!!s && Math.hypot(s.dx, s.dy) > 0.95);
       // held down, it keeps swinging
-      out.attack = has('KeyF', 'KeyJ') || held.has('attack') || !!g?.hit || !!click;
+      out.attack = has('hit') || held.has('attack') || !!g?.hit || !!click;
       out.aimAt = click;
     }
     return out;
   }
+
+  watch(s => {
+    document.body.classList.toggle('lefty', s.lefty);
+    document.body.classList.toggle('steerbuttons', s.steering === 'buttons');
+    document.body.classList.toggle('still', s.still);
+  });
 
   return { read, actions, get kind() { return used; } };
 }

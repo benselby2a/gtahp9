@@ -1,33 +1,34 @@
 # Progress
 
-**Stage 5 (story and modes) is built and waiting for a playtest.** Next: the user's feedback, then stage 6.
+**Stage 6 (polish) is built, with a shop and more, and waiting for a playtest.** Next: the user's feedback. No stage 7.
 
 ## Works
-- Races (5K, Old Town loop, Holtspur dash; against three computer cars when alone) and cops and robbers (2 to 4 in a room, rotating roles). Opened from the big map, the room panel or G. No law or tickets while one is on.
-- Story: choose Nigel, Barbara, Tarquin or Dot (one perk each); seven cast at haunts; six missions in order, given by talking; side jobs (taxi, delivery round, ambulance, car fire, cat up a tree, stunt gates at the film school, lost dog), 25 gnomes, one adoptable dog; Charter Fair with dodgems on game day 1, 8, 15… (`?fair` forces it); saved on the device with a save code.
-- In rooms one run is shared; the longest-present player who isn't hidden judges it. Hiding the game pauses solo play only.
-- Phones: steering wheel (drag left and right anywhere on the left half); no accidental zoom.
-- Weapons, fighting, five wanted levels, emergency services, arrest, hospital, money, tickets (stage 4).
-- Driving, walking, traffic, pedestrians, animals, breakable street things, trains, day and night, rooms of 4 (stages 1–3).
-- About 49,000 trees, including verge trees along streets. Shop fascias always face their street.
-- Tests: `node tests/run.js` (about 1½ minutes); `node tests/e2e-rooms.mjs` (local Worker).
+- Real business names on shopfronts, small ones included, several to a long building; home-run ones are not named (`tools/build_map.py`).
+- Sound (generated): engines, skids, crashes, horns, sirens. No radio (user: only worth it with a real station).
+- Landmarks: church tower and graveyard, station canopies and footbridge, Town Hall, Bekonscot, film school, Vinny & Ted.
+- Jokes to the humour guide's amounts (radio items dropped).
+- Settings (title screen and big map): volume, wheel or buttons, left-handed, reduced motion, colour-safe markers, key bindings, and the saved game on its own page.
+- A character screen with backstories as each game starts; progress is shared between the four.
+- First-time help in mission 1, with a gold route on the maps.
+- Five missions open from the start; the sixth after those five.
+- Screen: road name under the minimap; health and money side by side top right; job bar beside the map on phones.
+- Driving jobs, races and cops and robbers fail (or put you out) if your car is destroyed.
+- The Village Stores (near the start, New Town, Holtspur): food, weapons, repair kit, removing the wanted level.
+- Speedometer and car damage bar; a made-up garage in each of the three areas repairs your car (R or the button).
+- Stages 1-5: driving, walking, traffic, people, trouble, story, races, cops and robbers, rooms of 4.
+- Tests: `node tests/run.js` (about 2 minutes); `node tests/e2e-rooms.mjs` (local Worker).
 
 ## Waiting on the user
-- Playtest of 5a and 5b, including frame rate on a real iPhone with the extra trees.
-- A real game of cops and robbers: loot spots, arrest reach and timings are guesses.
-- Stage 2 "done" still needs a drive with a second device on the live site.
+- Playtest on a real iPhone: frame rate, sound, the new controls. No performance work has been measured on a phone.
+- Whether to add: rewards per mission, saved weapons, a real radio station.
+- Stage 5 playtest; a real game of cops and robbers; stage 2's second-device drive on the live site.
 
 ## Not yet confirmed
-- No mission has been played through by hand: they are tested by moving players to each spot. Time limits are guesses.
-- Smooth on a real phone; two real devices; a real gamepad.
+- No mission played through by hand. A first-time player has not tried mission 1.
 
 ## Known oddities
-- Computer racers drive through traffic (the fastest does the 5K in about 5½ minutes).
-- In a race you keep the car you are in, whatever it is.
-- The fair is one hour in seven in rooms; solo, every new game starts on a fair day.
-- Each device moves its own computer dodgems, lead dogs, followers and spilled food.
-- Each player's device runs their own police and rescue: they vanish if that player leaves.
-- People pick paths simply; officers may climb a fence when stuck.
-- Only two road bridges are true decks. Sound is simple beeps until stage 6.
+- The arrest tests in `tests/trouble.test.js` fail now and then (officers spawn with `Math.random`).
+- Computer racers drive through traffic. Weapons are not saved. People pick paths simply.
+- Each device runs its own police, rescue, computer dodgems, followers and spilled food.
 
 Also: Cloudflare builds `gtahp9` (rooms only) from `main`; `js/route5k.js` comes from `tools/route-5k.json`.

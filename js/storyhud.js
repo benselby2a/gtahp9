@@ -1,11 +1,13 @@
-// What the story puts on the screen: who you are and your save code on the title screen, the job
+// What the story puts on the screen: the job
 // in hand, the card when somebody has something for you, and how each job ends.
-import { STORY_UI, WHO, CAST, MISSIONS, WHY, ADOPT, GIVE_JOB } from './storytext.js';
-import { CHARACTERS } from './characters.js';
-import { encode, decode, store, fresh } from './save.js';
+import { STORY_UI, CAST, MISSIONS, WHY, ADOPT, GIVE_JOB } from './storytext.js';
+import { store } from './save.js';
 import { rival, COUNTDOWN } from './missions.js';
 import { questOf } from './modes.js';
 import { modeGoal } from './modehud.js';
+import { createHelp } from './help.js';
+import { settings, keyName } from './settings.js';
+import { HELP, COUNCIL } from './noticetext.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, className = '', text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
@@ -16,44 +18,14 @@ const button = (text, act, className = '') => {
   return b;
 };
 
-/** Before the game: who to be, and the save code. */
-function titleScreen(save) {
-  const who = $('who');
-  const choose = () => [...who.children].forEach((b, i) => b.setAttribute('aria-pressed', i === save.who));
-  who.replaceChildren(...CHARACTERS.map((c, i) => {
-    const b = button('', () => { save.who = i; save.picked = 1; store(save); choose(); });
-    b.append(el('b', '', WHO[i].name), el('small', '', WHO[i].about));
-    return b;
-  }));
-  who.setAttribute('aria-label', STORY_UI.who);
-  choose();
-
-  const panel = $('savepanel'), code = $('savecode'), box = $('loadcode'), said = $('savesaid');
-  $('saved').textContent = STORY_UI.saved;
-  $('saved').addEventListener('click', () => { panel.hidden = !panel.hidden; code.textContent = encode(save); });
-  $('copycode').textContent = STORY_UI.copy;
-  $('copycode').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(encode(save)); $('copycode').textContent = STORY_UI.copied; } catch { /* select it by hand */ }
-  });
-  box.placeholder = STORY_UI.paste;
-  $('loadgo').textContent = STORY_UI.load;
-  $('loadform').addEventListener('submit', e => {
-    e.preventDefault();
-    const found = decode(box.value);
-    if (!found) { said.textContent = STORY_UI.badCode; return; }
-    store(found);
-    Object.assign(save, found);
-    location.reload();
-  });
-  const wipe = $('wipe');
-  wipe.textContent = STORY_UI.wipe;
-  let sure = false;
-  wipe.addEventListener('click', () => {
-    if (!sure) { sure = true; wipe.textContent = STORY_UI.wipeSure; return; }
-    Object.assign(save, fresh());
-    store(save);
-    location.reload();
-  });
+const NOTICE_EVERY = 200;      // seconds of nothing much before the parish has something to say
+/** A line of help, for the controls in use. */
+function helpText(key) {
+  const line = key === 'drive' && document.body.classList.contains('steerbuttons') && document.body.classList.contains('touch') ? HELP.arrows : HELP[key];
+  if (typeof line === 'string') return line;
+  if (document.body.classList.contains('touch')) return line.touch;
+  const k = settings.keys, bound = { find: `${keyName(k.up)} ${keyName(k.left)} ${keyName(k.down)} ${keyName(k.right)}`, talk: keyName(k.getin), car: keyName(k.getin), drive: keyName(k.up) };
+  return line.keys.replace('{key}', bound[key]);
 }
 
 const GATE = 160;      // metres between the 5K's gates, for working out your place
@@ -61,7 +33,9 @@ const GATE = 160;      // metres between the 5K's gates, for working out your pl
 /** say and caught: the notices and cards of troublehud.js. */
 export function createStoryHud(game, view, { say, caught, open: cardOpen }) {
   const story = game.story, save = story.save;
-  titleScreen(save);
+  $('titlenotice').textContent = `${STORY_UI.notice}. ${COUNCIL[Math.floor(Math.random() * COUNCIL.length)]}`;
+  const help = createHelp(game);
+  let guide = null, idle = NOTICE_EVERY / 2, next = Math.floor(Math.random() * COUNCIL.length);
   const goal = $('goal'), arrow = $('pointer'), far = $('far'), words = $('goaltext'), clock = $('timer'), quit = $('quit'), job = $('job'), talk = $('talk');
   quit.textContent = STORY_UI.quit;
   quit.addEventListener('click', () => questOf(game) === story ? story.quit() : game.modes.stop());
@@ -113,8 +87,8 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen }) {
   }
 
   /** Which way, and how far, as seen on the screen. */
-  function point() {
-    const me = game.car || game.person, spots = questOf(game).targets();
+  function point(to) {
+    const me = game.car || game.person, spots = to ? [to] : questOf(game).targets();
     let best = null, d = Infinity;
     for (const t of spots) {
       const n = Math.hypot(t.x - me.x, t.y - me.y);
@@ -136,8 +110,20 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen }) {
     job.hidden = !label;
     if (label && job.textContent !== label) job.textContent = label;
     if (!talk.hidden && !near) close();
-    goal.hidden = !step && !sport;
-    document.body.classList.toggle('onjob', !!step || !!sport);
+    const tip = help.next(dt, !talk.hidden);
+    guide = tip?.at || null;
+    goal.hidden = !step && !sport && !tip;
+    document.body.classList.toggle('onjob', !goal.hidden);
+    quit.hidden = !step && !sport;
+    if (!step && !sport && !tip && (idle += dt) > NOTICE_EVERY) {
+      idle = 0;
+      say(`${STORY_UI.notice}. ${COUNCIL[next++ % COUNCIL.length]}`, 9);
+    }
+    if (tip && !step) {
+      const text = helpText(tip.say);
+      if (text !== shown) { shown = text; words.textContent = text; clock.textContent = ''; }
+      point(guide);
+    }
     if (sport) {
       const key = `${sport.text}|${sport.note}`;
       if (key !== shown) { shown = key; words.textContent = sport.text; clock.textContent = sport.note; }
@@ -157,8 +143,9 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen }) {
         const ahead = step.rivals.filter((_, n) => rival(state, step, n, game.clock).gone > state.bits * GATE).length;
         note = wait > 0 ? String(Math.ceil(wait)) : wait > -1.5 ? STORY_UI.go : STORY_UI.place.replace('{n}', ahead + 1).replace('{of}', step.rivals.length + 1);
       }
-      const key = `${text}${count}|${note}`;
-      if (key !== shown) { shown = key; words.textContent = text + count; clock.textContent = note; }
+      const full = tip ? helpText(tip.say) : text + count;
+      const key = `${full}|${note}`;
+      if (key !== shown) { shown = key; words.textContent = full; clock.textContent = note; }
       point();
     }
     // keep what you have, now and then
@@ -170,5 +157,7 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen }) {
   }
   addEventListener('pagehide', () => store(save));
 
-  return { update, event, meet, startJob, close, get open() { return !talk.hidden; } };
+  return { update, event, meet, startJob, close, get open() { return !talk.hidden; },
+    /** Where the first-time help is pointing, for the maps to draw a route to. */
+    get guide() { return guide; } };
 }

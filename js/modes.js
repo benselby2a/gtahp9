@@ -11,7 +11,7 @@ export const questOf = game => game.modes.on ? game.modes : game.story;
 export function createModes(game) {
   const story = game.story, places = story.places, pois = game.world.map.pois;
   let g = null, ask = null, asked = 0, me = 1, hosting = true;
-  let lined = '', tried = 0, mine = { cp: 0, t: 0 };
+  let lined = '', tried = 0, mine = { cp: 0, t: 0, out: false };
   const handled = new Map(), patches = new Map();
 
   const myId = () => game.share?.id || 1;
@@ -30,7 +30,7 @@ export function createModes(game) {
 
   function round(n) {
     const size = g.each;
-    Object.assign(g, { round: n, ph: 'go', t0: game.clock, bits: 0, held: {}, caught: [], done: [], ping: -99, win: '', why: '',
+    Object.assign(g, { round: n, ph: 'go', t0: game.clock, bits: 0, held: {}, caught: [], wrecked: [], done: [], ping: -99, win: '', why: '',
       robbers: g.order.slice(n * size, n * size + size).filter(present) });
     change();
   }
@@ -60,7 +60,9 @@ export function createModes(game) {
     for (const id of g.ids) {
       const m = noted(id);
       if (m && m.n === g.n && m.t && !g.done.some(d => d[0] === id)) { g.done.push([id, m.t]); change(); }
+      if (m && m.n === g.n && m.out && !g.wrecked.includes(id)) { g.wrecked.push(id); change(); }
     }
+    if (solo && g.wrecked.length) return halt('wrecked');
     if (solo) {
       const { route, rivals } = course(g.route, places, pois);
       let length = 0;
@@ -70,7 +72,7 @@ export function createModes(game) {
       });
     }
     const first = Math.min(...g.done.map(d => d[1]));
-    if (g.ids.every(id => g.done.some(d => d[0] === id)) || clock > first + RACE.patience || clock > RACE.longest) {
+    if (g.ids.every(id => g.wrecked.includes(id) || g.done.some(d => d[0] === id)) || clock > first + RACE.patience || clock > RACE.longest) {
       g.done.sort((a, b) => a[1] - b[1]);
       halt('finished');
     }
@@ -87,7 +89,14 @@ export function createModes(game) {
     if (!robbers.length) return score('police', 'left');
     if (!police.length) return score('robbers', 'left');
     const at = id => players.find(p => p.id === id), spots = patchOf(g.seed);
-    const cops = police.map(at).filter(Boolean), moving = since() > COPS.count;
+    // a destroyed car: a robber is as good as caught, an officer is off the chase
+    for (const id of g.ids) if (at(id)?.wrecked && !g.wrecked.includes(id)) {
+      g.wrecked.push(id);
+      if (robbers.includes(id) && !g.caught.includes(id)) g.caught.push(id);
+      change();
+    }
+    if (police.every(id => g.wrecked.includes(id))) return score('robbers', 'wrecked');
+    const cops = police.filter(id => !g.wrecked.includes(id)).map(at).filter(Boolean), moving = since() > COPS.count;
     if (!moving) return;
     for (const id of robbers) {
       const p = at(id);
@@ -118,7 +127,7 @@ export function createModes(game) {
 
   // ---- this device ----------------------------------------------------------------------
 
-  const report = () => playing() && g.kind === 'race' ? { n: g.n, cp: mine.cp, ...(mine.t && { t: mine.t }) } : null;
+  const report = () => playing() && g.kind === 'race' ? { n: g.n, cp: mine.cp, ...(mine.t && { t: mine.t }), ...(mine.out && { out: 1 }) } : null;
 
   /** Where I line up this round. */
   function mySpot() {
@@ -147,7 +156,7 @@ export function createModes(game) {
   function lineUp() {
     if (lined !== key()) {
       lined = key();
-      mine = { cp: 0, t: 0 };
+      mine = { cp: 0, t: 0, out: false };
       tried = -99;
       game.trouble.wanted.clear();
       game.trouble.police.reset();
@@ -176,7 +185,8 @@ export function createModes(game) {
   }
 
   function checkpoints() {
-    if (g.kind !== 'race' || mine.t || since() < RACE.count || !game.car) return;
+    if (g.kind !== 'race' || mine.t || mine.out || since() < RACE.count || !game.car) return;
+    if (game.car.wreck || game.car.burning) { mine.out = true; return; }
     const { points } = course(g.route, places, pois), at = points[mine.cp], c = game.car;
     if (Math.hypot(c.x - at.x, c.y - at.y) < RACE.r && ++mine.cp >= points.length) mine.t = Math.round((since() - RACE.count) * 10) / 10;
   }
