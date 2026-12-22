@@ -4,7 +4,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 
 ## Starting a session
 1. Read `PROGRESS.md`. It says which stage is next.
-2. Read that stage's brief, `docs/stage-N.md`. It names any other doc sections it needs.
+2. Read that stage's brief, `docs/stage-N.md` (stage 3 is two briefs, 3a then 3b). It names any other doc sections it needs.
 3. Don't read the other stage briefs or re-plan. Decisions in `PLAN.md` are settled.
 
 "Start the next stage" means: build the stage that `PROGRESS.md` lists as next, then stop for playtesting.

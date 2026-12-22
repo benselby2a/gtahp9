@@ -55,6 +55,28 @@ What the game is. Build order is in the stage briefs; lines of dialogue are in `
 
 All values live in one table so they can be tuned after each playtest.
 
+## Collisions
+
+Arcade physics, not a simulation: no realistic crumpling, no demolished buildings.
+
+| You hit | What happens |
+|---|---|
+| Building or wall | Never moves. Head-on stops you dead; a shallow angle scrapes along |
+| Moving car | Both are shoved and spun, by weight, speed and where the hit lands |
+| Parked car | Slides and spins; alarm goes off |
+| Bin, bollard, sign, post box, bench | Breaks off and tumbles, slowing you a little |
+| Hedge or fence | You smash through, lose speed and leave a gap |
+| Tree | Saplings snap, big trees stop you |
+| Loose loads (barrels, gnomes) | Roll, bounce and knock into other things |
+| People | Dive clear. From stage 4 they can be sent flying, then get up |
+| Dogs, cats, Gerald | Always leap clear |
+
+- **Force matters:** a nudge does nothing, a knock dents, a big crash smokes and eventually ends in a cartoon bang.
+- **Weights:** dodgem, hatchback, sports car, 4x4, milk float, van, tractor, ambulance, fire engine, bus, lightest first.
+- **Online:** cars, people and what is broken stay in step for everyone. Rolling debris is worked out separately on each device and may differ slightly.
+- **Repairs:** broken things come back once no player is nearby.
+- **Limits:** about 40 loose pieces at a time, oldest removed first.
+
 ## Town life
 
 - **Traffic** keeps left, follows the road network, slows for bends, queues, gives way and honks. About 20 cars near each player.

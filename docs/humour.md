@@ -32,7 +32,7 @@ The butt of the joke is pettiness and pomposity, never someone's background, bod
 - Local radio: *Three Counties and a Bit FM*
 - Achievement names
 
-**Amount:** at least 150 pedestrian shouts, 60 three-line conversations, 80 reactions, 40 council notices, 40 signs 20 dog-owner lines and 30 radio items by the end of stage 6. Don't repeat a line until its whole set has been used.
+**Amount:** at least 150 pedestrian shouts, 60 three-line conversations, 80 reactions, 40 council notices, 40 signs, 20 dog-owner lines and 30 radio items by the end of stage 6. Don't repeat a line until its whole set has been used.
 
 ## Tone samples
 **Pedestrians**
