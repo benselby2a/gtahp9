@@ -6,9 +6,12 @@ import { createCar, overlaps, speedOf, TYPES } from './vehicles.js';
 import { buildingAt } from './world.js';
 import { createLanes } from './roads.js';
 import { temper, delivery } from './drivers.js';
+import { sirenOn } from './units.js';
 
 export const PER_PLAYER = 24, SLOTS = PER_PLAYER * 4;
-export const KINDS = ['hatch', 'suv', 'sport', 'van', 'taxi', 'delivery', 'bus', 'float', 'tractor'];
+export const KINDS = ['hatch', 'suv', 'sport', 'van', 'taxi', 'delivery', 'bus', 'float', 'tractor', 'police', 'watch', 'ambulance', 'fire'];
+// slots after the traffic's own, for police and rescue: seven for each player (see units.js)
+export const UNIT_SLOTS = 28;
 export const TRAFFIC = {
   want: 20,              // cars wanted near each player
   near: 170,             // what counts as near
@@ -24,8 +27,8 @@ export const SHOPS = [['waitrose', 1], ['sainsburys', 1], ['dobbies', 1], ['greg
 
 export function createTraffic(world, seed = SEED + 7) {
   const lanes = createLanes(world), random = rng(seed);
-  const cars = Array.from({ length: SLOTS }, (_, slot) => Object.assign(createCar('hatch', 0, 0, 0), {
-    slot, off: true, owner: 0, epoch: 0, rail: true, ai: null,
+  const cars = Array.from({ length: SLOTS + UNIT_SLOTS }, (_, slot) => Object.assign(createCar('hatch', 0, 0, 0), {
+    slot, unit: slot >= SLOTS, off: true, owner: 0, epoch: 0, rail: true, ai: null,
   }));
   const starts = lanes.links.filter(l => !l.dead && l.len > 8);
 
@@ -36,6 +39,7 @@ export function createTraffic(world, seed = SEED + 7) {
     const { kind, colour, link, s, serial = 0 } = state;
     car.type = kind; car.spec = TYPES[kind]; car.colour = colour; car.off = false; car.driver = 'ai';
     car.rail = true; car.remote = false; car.bumped = false; car.control = null;
+    car.hp = 100; car.burning = 0; car.wreck = false; car.pilot = null;
     car.ai = { kind, link: lanes.links[link], s, serial, v: 0, lat: 0, latWant: 0, odo: 0, passed: 0, wait: 0, knocked: 0, back: 0,
       mood: 0, moodTime: 0, line: 0, calm: 0, blocker: null, squeeze: 0, stuck: 0, from: 0, drop: 0, nextDrop: 8 + random() * 30, spilled: false };
     car.ai.next = choose(car.ai.link, car.ai, car.slot);
@@ -189,7 +193,7 @@ export function createTraffic(world, seed = SEED + 7) {
   }
 
   /** On its line: kinematic, so it never snags on a wall. */
-  function cruise(car, ctx, dt, events) {
+  function cruise(car, ctx, dt, events, sirens) {
     const ai = car.ai, link = ai.link;
     let limit = TRAFFIC.slow[ai.kind] || (link.main ? TRAFFIC.main : TRAFFIC.side);
     const here = lanes.pose(link, ai.next, ai.prev, ai.s), soon = lanes.pose(link, ai.next, ai.prev, ai.s + 5 + ai.v);
@@ -224,6 +228,10 @@ export function createTraffic(world, seed = SEED + 7) {
     const errand = ai.kind === 'delivery' ? delivery(car, dt, random, ctx.cars) : null;
     if (errand) { ai.latWant = errand.lat; limit = Math.min(limit, errand.limit); }
     if (temper(car, ctx, dt, events)) limit = 0;
+    // a siren coming: pull in, slowly and with much waving
+    const siren = !ai.drop && sirens.some(o => o.lv === car.lv && Math.abs(o.x - car.x) < 30 && Math.abs(o.y - car.y) < 30);
+    if (siren) { ai.latWant = -Math.max(0, link.half - link.off - 0.2); limit = Math.min(limit, 1.6); ai.yielding = 1.5; }
+    else if (ai.yielding > 0 && (ai.yielding -= dt) <= 0) ai.latWant = 0;
 
     ai.v = limit > ai.v ? Math.min(limit, ai.v + TRAFFIC.accel * dt) : Math.max(limit, ai.v - TRAFFIC.brake * 2 * dt);
     // nose to nose with somebody: back up and let them sort themselves out
@@ -300,22 +308,25 @@ export function createTraffic(world, seed = SEED + 7) {
    * ctx: { id, me: {x,y}, players: [{x,y}], cars: everything solid, people: [{x,y,lv}], want }
    */
   function step(ctx, dt, events = []) {
+    const sirens = ctx.cars.filter(sirenOn);
     for (const car of cars) {
       if (car.off || car.remote) continue;
       const ai = car.ai;
+      // police and rescue are driven elsewhere
+      if (car.unit && !ai.taken) continue;
       // taken by a player: nothing to think about, and it goes once left far behind
       if (ai.taken) {
         if (!car.driver && nearestPlayer(car, ctx.players) > TRAFFIC.gone) { car.gone = true; remove(car); }
         continue;
       }
       if (car.bumped && car.rail === false && !ai.knocked) ai.knocked = 0.01;
-      if (car.rail) cruise(car, ctx, dt, events);
+      if (car.rail) cruise(car, ctx, dt, events, sirens);
       else recover(car, ctx, dt, events);
       const d = nearestPlayer(car, ctx.players);
       if (d > TRAFFIC.gone || (ai.wait > 18 && d > TRAFFIC.unseen)) { car.gone = true; remove(car); continue; }
       if (ai.wait > 25 && car.rail && !ai.mood) turnRound(car);
     }
-    const near = cars.filter(c => !c.off && !c.ai.taken && Math.hypot(c.x - ctx.me.x, c.y - ctx.me.y) < TRAFFIC.near).length;
+    const near = cars.filter(c => !c.off && !c.unit && !c.ai.taken && Math.hypot(c.x - ctx.me.x, c.y - ctx.me.y) < TRAFFIC.near).length;
     if (near < (ctx.want ?? TRAFFIC.want) && ctx.spawning !== false) spawn(ctx);
   }
 
@@ -324,5 +335,11 @@ export function createTraffic(world, seed = SEED + 7) {
     for (let n = 0; n < (ctx.want ?? TRAFFIC.want) * 3 && active().length < (ctx.want ?? TRAFFIC.want); n++) spawn(ctx, 25);
   }
 
-  return { cars, lanes, active, step, prefill, spawn, fill, place, remove, clear: () => cars.forEach(remove) };
+  /** Its driver has had enough of it: it stays where it is, as anybody's. */
+  function abandon(car) {
+    Object.assign(car.ai, { taken: true, mood: 0, drop: 0 });
+    Object.assign(car, { rail: false, control: null, driver: null });
+  }
+
+  return { cars, lanes, active, step, prefill, spawn, fill, place, remove, abandon, clear: () => cars.forEach(remove) };
 }

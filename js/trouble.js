@@ -1,0 +1,283 @@
+// Everything that goes wrong for you: fighting, health, the wanted level, arrests, hospital,
+// money and parking tickets. Ties together the police, the rescue services and the damage.
+import { createWanted, inSight } from './wanted.js';
+import { createUnits, FOOT_KINDS } from './units.js';
+import { createPolice } from './police.js';
+import { createRescue } from './rescue.js';
+import { createWeapons, WEAPONS } from './weapons.js';
+import { crashes, stepDamage } from './damage.js';
+import { witness, ATTACKED, DOWN, FIGHT } from './reactions.js';
+import { temperOf, GOOSE } from './townsfolk.js';
+import { onRoadNear } from './pilot.js';
+import { roadAt, buildingAt } from './world.js';
+import { pushOut } from './people.js';
+import { speedOf } from './vehicles.js';
+
+export const TROUBLE = {
+  health: 100, heal: 4, healAfter: 6,
+  crowd: 15,                 // most damage a second that villagers can do between them
+  punch: 9, goose: 6, bang: 30,
+  money: 200, fine: 40, minFine: 80, bill: 60, ticket: 30,
+  parked: 30,                // seconds left on the road before the warden's sticker
+  safe: 6,                   // seconds of peace after a restart
+  slowed: 0.3,               // how much of your pace is left with a police dog on your ankle
+};
+const RESTART = { arrest: 'townhall', hospital: 'medical' };
+
+export function createTrouble(game) {
+  const wanted = createWanted(game.world), units = createUnits(game), police = createPolice(game, units),
+    rescue = createRescue(game, units), weapons = createWeapons(game);
+  const t = { wanted, units, police, rescue, weapons, hp: TROUBLE.health, money: TROUBLE.money, safe: 0, hurtAt: -99,
+    crowd: TROUBLE.crowd, attack: false, aimAt: null, outbox: [], shots: [], reports: [], ram: 0, park: null, was: null, stars: 0 };
+
+  const note = (type, more) => game.events.push({ type, ...more });
+  const me = () => game.car || game.person;
+  const myId = () => game.share?.id || 1;
+  const peers = () => [...(game.share?.peers.values() || [])].filter(p => p.shown);
+
+  /** Everything a bat or a ball could connect with. */
+  function targets() {
+    const out = [];
+    for (const w of game.folk.list) {
+      if (w.off) continue;
+      if (w.slot === GOOSE) out.push({ x: w.x, y: w.y, animal: w });
+      else if (w.state !== DOWN) out.push({ x: w.x, y: w.y, folk: w });
+      if (w.pet) out.push({ x: w.pet.x, y: w.pet.y, animal: w.pet });
+    }
+    for (const c of game.cats.cats) out.push({ x: c.x + c.ox, y: c.y + c.oy, animal: c });
+    for (const f of units.feet) if (!(f.down > 0)) out.push({ x: f.x, y: f.y, ...(f.kind === 'dog' ? { animal: f } : { foot: f }) });
+    for (const p of peers()) {
+      if (p.foot && !p.down) out.push({ x: p.person.x, y: p.person.y, lv: p.person.lv, player: p });
+      for (const f of p.feet || []) if (!(f.down > 0)) out.push({ x: f.x, y: f.y, ...(f.kind === 'dog' ? { animal: f } : { foot: f, theirs: p }) });
+    }
+    return out;
+  }
+
+  const speaker = (w, set, group) => Object.assign(w, { set, line: game.folk.decks.draw(set, group), part: 0, sayT: 3 });
+
+  /** Those who saw it happen, and may ring somebody about it. */
+  function witnesses(at, victim) {
+    let fighters = game.folk.list.filter(w => !w.off && w.state === FIGHT).length, spoke = 0;
+    const by = { id: myId(), x: me().x, y: me().y };
+    for (const w of game.folk.list) {
+      if (w.off || w === victim || w.slot === GOOSE || w.state === DOWN || !inSight(game.world, w.x, w.y, at.x, at.y, ATTACKED.witness)) continue;
+      const temper = temperOf(w.seed);
+      if (!w.remote) {
+        witness(w, by, temper, fighters, speaker, spoke < 2);
+        if (w.state === FIGHT) fighters++;
+        spoke++;
+      }
+      // the indignant and the nosy get on the phone
+      if ((temper === 1 || temper === 2) && t.reports.length < 3 && !t.reports.some(r => r.w === w)) t.reports.push({ w, t: ATTACKED.phone });
+    }
+  }
+
+  /** You hit something. */
+  function hit(target, weapon, a) {
+    const w = WEAPONS[weapon];
+    if (target.animal) {
+      // it is somewhere else by the time you get there, and everybody saw you try
+      const o = target.animal;
+      o.leap = { x: -Math.sin(a) * 8, y: Math.cos(a) * 8, t: 0.3 };
+      wanted.atLeast();
+      note('animal', { x: target.x, y: target.y });
+      return;
+    }
+    note('thwack', { x: target.x, y: target.y });
+    if (target.player) {
+      t.outbox.push({ to: target.player.id, what: 0, target: 0, weapon, a });
+    } else if (target.foot) {
+      wanted.add('officer');
+      if (target.theirs) t.outbox.push({ to: target.theirs.id, what: 2, target: target.foot.id, weapon, a });
+      else strikeFoot(target.foot, w.power);
+    } else if (target.folk && w.power) {
+      const p = target.folk, by = { id: myId(), x: me().x, y: me().y };
+      wanted.add('hit');
+      if (p.remote) t.outbox.push({ to: p.owner, what: 1, target: p.slot, weapon, a });
+      else if (game.folk.strike(p, w.power, by)) wanted.add('knockout');
+      witnesses(target, p);
+    } else if (target.folk) note('scone', { x: target.x, y: target.y });
+  }
+
+  const strikeFoot = (f, power) => { f.hurt += power; if (f.hurt >= 2) { f.hurt = 0; f.down = 10; } };
+
+  /** Somebody else's device says their blow landed on something of ours. */
+  function landed(h, from) {
+    const w = WEAPONS[h.weapon];
+    if (!w || h.to !== myId()) return;
+    if (h.what === 0) hurt(w.damage, { a: h.a, push: 7 });
+    else if (h.what === 1) {
+      const p = game.folk.list[h.target], by = peers().find(q => q.id === from);
+      if (p && !p.off && !p.remote && by) game.folk.strike(p, w.power, { id: from, x: by.person.x, y: by.person.y });
+    } else {
+      const f = units.feet.find(o => o.id === h.target);
+      if (f) strikeFoot(f, w.power);
+    }
+  }
+
+  function hurt(amount, { a = null, push = 0 } = {}) {
+    if (t.safe > 0) return;
+    t.hp = Math.max(0, t.hp - amount);
+    t.hurtAt = game.time;
+    if (a !== null && !game.car) { game.person.vx += Math.cos(a) * push; game.person.vy += Math.sin(a) * push; }
+    note('hurt', { amount });
+  }
+
+  /** Villagers laying into you, through the 'shove' events they send. */
+  function shoves() {
+    for (const e of game.events) {
+      if (e.type !== 'shove' || game.car) continue;
+      const amount = Math.min(e.goose ? TROUBLE.goose : TROUBLE.punch, t.crowd);
+      t.crowd -= amount;
+      if (amount > 0) hurt(amount);
+    }
+  }
+
+  /** A car has gone up with a bang. */
+  function bang(car) {
+    note('bang', { x: car.x, y: car.y, car });
+    if (car.driver === 'ai') { game.traffic.abandon(car); return; }
+    if (game.car !== car) return;
+    const p = game.person, side = car.spec.wid / 2 + 1.2;
+    let x = car.x - Math.sin(car.a) * side, y = car.y + Math.cos(car.a) * side;
+    if (buildingAt(game.world, x, y)) { x = car.x + Math.sin(car.a) * side; y = car.y - Math.cos(car.a) * side; }
+    Object.assign(p, { x, y, px: x, py: y, lv: car.lv, vx: (x - car.x) * 7, vy: (y - car.y) * 7 });
+    pushOut(game.world, p, game.all);
+    car.driver = null;
+    game.car = null;
+    hurt(TROUBLE.bang);
+  }
+
+  /** Put back on your feet somewhere sensible, with a clean slate. */
+  function restart(why) {
+    const poi = game.world.map.pois[RESTART[why]];
+    const road = onRoadNear(game.world, poi.x, poi.y);
+    const p = game.person;
+    if (game.car) {
+      const c = game.car;
+      c.driver = null;
+      game.car = null;
+      if (game.share?.id && !c.ai) game.share.getOut(c);
+    }
+    // on the pavement, towards the building, and not inside it or a car
+    let spot = { x: road.x, y: road.y };
+    const to = Math.atan2(poi.y - road.y, poi.x - road.x);
+    search: for (const off of [5, 4.2, 6, 3.4, 8]) {
+      for (const turn of [0, 0.7, -0.7, 1.6, -1.6, Math.PI]) {
+        const x = road.x + Math.cos(to + turn) * off, y = road.y + Math.sin(to + turn) * off;
+        if (buildingAt(game.world, x, y) || game.all.some(c => !c.off && Math.hypot(c.x - x, c.y - y) < 3.5)) continue;
+        spot = { x, y };
+        break search;
+      }
+    }
+    Object.assign(p, { x: spot.x, y: spot.y, px: spot.x, py: spot.y, vx: 0, vy: 0, lv: 0 });
+    pushOut(game.world, p, game.all);
+    t.hp = TROUBLE.health;
+    t.safe = TROUBLE.safe;
+    wanted.clear();
+    police.reset();
+    units.clear();
+    rescue.reset();
+    t.reports.length = 0;
+    for (const w of game.folk.list) if (!w.off && !w.remote && w.target === myId() && w.state > DOWN) w.state = 0;
+  }
+
+  function arrest() {
+    const fine = Math.max(TROUBLE.minFine, TROUBLE.fine * wanted.stars);
+    t.money = Math.max(0, t.money - fine);
+    note('arrested', { amount: fine });
+    restart('arrest');
+  }
+  function hospital() {
+    t.money = Math.max(0, t.money - TROUBLE.bill);
+    note('hospital', { amount: TROUBLE.bill });
+    restart('hospital');
+  }
+
+  /** A car you left on the road gets a sticker after half a minute. */
+  function parking(dt) {
+    if (game.car) { t.park = null; return; }
+    const c = t.was;
+    if (c && !c.off && !c.driver && !t.park && !c.ai && roadAt(game.world, c.x, c.y)) t.park = { car: c, t: 0, done: false };
+    const p = t.park;
+    if (!p || p.done) return;
+    if (p.car.driver || p.car.off || speedOf(p.car) > 1) { t.park = null; return; }
+    if ((p.t += dt) >= TROUBLE.parked) {
+      p.done = true;
+      t.money = Math.max(0, t.money - TROUBLE.ticket);
+      note('ticket', { amount: TROUBLE.ticket, car: p.car });
+    }
+  }
+
+  function context(players) {
+    const who = me();
+    const speed = Math.hypot(who.vx, who.vy);
+    return { me: who, foot: !game.car, speed, heading: speed > 1 ? Math.atan2(who.vy, who.vx) : who.a, wid: game.car?.spec.wid || 0,
+      stars: wanted.stars, players, safe: t.safe > 0, scones: weapons.crumbs, eat: weapons.eat };
+  }
+
+  function step(players, dt) {
+    t.safe -= dt;
+    t.ram -= dt;
+    t.crowd = Math.min(TROUBLE.crowd, t.crowd + TROUBLE.crowd * dt);
+    if (t.hp < TROUBLE.health && game.time - t.hurtAt > TROUBLE.healAfter) t.hp = Math.min(TROUBLE.health, t.hp + TROUBLE.heal * dt);
+
+    // taking things that aren't yours
+    const car = game.car;
+    if (car && car !== t.was) {
+      if (t.was) wanted.changedCar();
+      if (['police', 'ambulance', 'fire', 'watch'].includes(car.type)) wanted.atLeast(3);
+      else if (game.events.some(e => e.type === 'jacked' && e.car === car)) wanted.add('jack');
+    }
+    if (car) t.was = car;
+
+    for (const e of game.events) {
+      if (e.type === 'smash' && e.car === car && car) wanted.add('smash');
+      // ramming the law
+      if (e.type === 'crash' && e.speed > 6 && car && t.ram <= 0) {
+        const other = e.car === car ? e.other : e.other === car ? e.car : null;
+        if (other && (other.type === 'police' || other.type === 'watch') && wanted.stars && speedOf(car) > 5) { wanted.add('ram'); t.ram = 3; }
+      }
+    }
+    for (let i = t.reports.length - 1; i >= 0; i--) {
+      const r = t.reports[i];
+      if (r.w.off || r.w.state === DOWN) t.reports.splice(i, 1);
+      else if ((r.t -= dt) <= 0) { t.reports.splice(i, 1); wanted.add('report'); note('report', { x: r.w.x, y: r.w.y }); }
+    }
+
+    const list = targets();
+    if (t.attack && !car && t.hp > 0) {
+      const shot = weapons.attack(game.person, t.aimAt, list, hit);
+      if (shot) { t.shots.push(shot); note('swing', shot); }
+    }
+    t.attack = false;
+    weapons.step(dt, list, hit);
+    shoves();
+
+    crashes(game.events);
+    stepDamage(game.all, players, dt, bang);
+
+    const ctx = context(players);
+    const caught = police.step(ctx, dt);
+    rescue.step(ctx, dt);
+    for (const f of units.feet) if (f.down > 0 && (f.kind === 'medic' || f.kind === 'fireman')) f.down -= dt;
+
+    // a dog on your ankle
+    if (police.state.holding > 0 && !car) { game.person.vx *= TROUBLE.slowed ** (dt * 10); game.person.vy *= TROUBLE.slowed ** (dt * 10); }
+
+    parking(dt);
+
+    const who = me();
+    wanted.step(dt, police.seeing(ctx), who.x, who.y);
+    if (wanted.stars !== t.stars) {
+      note('stars', { stars: wanted.stars, was: t.stars });
+      t.stars = wanted.stars;
+    }
+
+    if (t.hp <= 0) hospital();
+    else if (caught) arrest();
+  }
+
+  Object.assign(t, { step, targets, hit, hurt, landed, restart, kinds: FOOT_KINDS });
+  return t;
+}

@@ -36,8 +36,15 @@ export const UI = {
     replaced: 'You joined this room from somewhere else.',
   },
   mapTitle: 'Beaconsfield',
-  keys: 'WASD or arrows to move · E get in or out · Space handbrake · Shift run · H horn · M map',
-  touch: 'Left thumb to walk, or drag left and right to steer · pedals on the right · tap the little map for the big one',
+  hit: 'HIT',
+  swap: 'Swap weapon',
+  health: 'Health',
+  wanted: 'Wanted',
+  carryOn: 'Carry on',
+  arrestedTitle: 'Arrested',
+  hospitalTitle: 'Knocked out',
+  keys: 'WASD or arrows to move · E get in or out · Space handbrake · Shift run · F or click to hit · Q swap weapon · H horn · M map',
+  touch: 'Left thumb to walk, or drag left and right to steer · pedals and HIT on the right · tap the little map for the big one',
   broke: 'Something has gone wrong. The parish council has been informed.',
 };
 
@@ -238,15 +245,62 @@ const REMARKS = [
   'Oh! Hello. Goodbye.', 'Watch the puddles.', 'I’m only out for stamps.', 'Keeping busy?',
 ];
 
+// somebody has gone for them: polite, indignant, nosy, feisty
+const ATTACKED = [
+  ['I’m sure you didn’t mean that!', 'Sorry! Sorry! I’m leaving!', 'Not the cardigan! I’m off!'],
+  ['I’m ringing someone. Right now.', 'That’s it. I’m reporting you.', 'Hello, police? It’s a BAT.'],
+  ['Ooh! Somebody fetch somebody!', 'Did everyone see that? HELP!', 'Help! And bring a camera!'],
+  ['Right. RIGHT. Hold my quiche.', 'You’ve picked the wrong pensioner!', 'I did judo. In 1974. Come here.'],
+];
+const WITNESS = [
+  ['Somebody do something! Not me!', 'I didn’t see anything! I did.', 'Oh dear. Oh dear oh dear.'],
+  ['I saw that! I’m a witness!', 'Nine nine nine? It’s happening.', 'I’ve got your description!'],
+  ['Desmond! Come and look!', 'Help! Also, what did they do?', 'I’m getting all of this.'],
+  ['Oi! Leave Brenda alone!', 'Two can play at that!', 'Right. Sleeves up.'],
+];
+const HELPED = ['Ten out of ten fuss. Thank you.', 'Where am I? Is it bin day?', 'I’m fine. Don’t tell my sister.', 'Was that the goose?'];
+
+/** Said by wardens, officers, crews and the dog, over their heads. */
+export const UNIT_LINES = {
+  warden: ['Excuse me! EXCUSE me!', 'I have a clipboard!', 'Stop, in the name of the parish!', 'You can’t leave that there.'],
+  officer: ['Stop there. I’ve got paperwork.', 'Don’t make me run. I’ve had a pasty.', 'PC Dabney says stop!', 'Come along. My tea’s going cold.'],
+  medic: ['On a scale of one to ten, how much fuss?', 'Don’t move. You’ll spoil my notes.', 'Have you had a sit down?'],
+  fireman: ['It’s the same car. It’s always the same car.', 'Stand back. Further. Bit more.', 'Who had the barbecue?'],
+  dog: ['WOOF!', 'Woof. Woof woof.'],
+};
+/** From drivers pulling over for a siren. */
+export const YIELD = ['After you! No, after you!', 'I’m pulling over! I’m pulling over!', 'Ooh, a siren. How exciting.', 'Off you pop! Mind how you go!'];
+
+export const WANTED_NAMES = ['', 'Tutting', 'Strongly Worded Letter', 'Neighbourhood Watch', 'Actual Police', 'Front Page of the Local Paper'];
+export const WANTED_GONE = ['They’ve stopped for a cup of tea.', 'Everyone has lost interest. It’s lunch.', 'The committee has moved on to bins.'];
+export const ARRESTED = [
+  'You have been fined £{n} and made treasurer.', 'PC Dabney has filled in a form. It cost you £{n}.',
+  'Fined £{n}. The Town Hall thanks you for your custom.', 'You are bound over to judge the marrows. Also £{n}.',
+];
+export const HOSPITAL = [
+  'The nurse says you’ll be fine. Joan has sent a cake. The nurse says to reconsider. Bill: £{n}.',
+  'Diagnosis: a bit much. Prescription: a sit down. Bill: £{n}.',
+  'You’ve been stitched up, medically. Parking was extra. Bill: £{n}.',
+];
+export const NOTICES = {
+  ticket: 'Parking ticket: £{n}. You left it on the road.',
+  report: 'Somebody has made a phone call.',
+  animal: 'You swung at an animal. Everyone saw.',
+};
+export const WEAPON_NAMES = ['Bat', 'Ball', 'Scone'];
+
 /** What pops out of a crash, a smash or a puddle. */
 export const BANGS = {
   crash: ['BONK!', 'CRUNCH!', 'KERPOW!', 'THWACK!', 'DOINK!'],
   smash: ['CRACK!', 'CLONK!', 'TWANG!'],
   splash: ['SPLOSH!', 'SPLASH!'],
+  thwack: ['THWOCK!', 'BOFF!', 'HOWZAT!', 'PFFT!'],
+  bang: ['KABLOOEY!', 'FWOOMPH!'],
 };
 
 /** Indexed by the set numbers in chatter.js. */
 export const LINES = {
   1: { list: PASSING }, 2: { list: CHATS }, 3: { list: DOGGY }, 4: { list: EXCUSES },
   5: { list: BLOCKED, grouped: true }, 6: { list: PROVOKED, grouped: true }, 7: { list: GOOSE }, 8: { list: SPLASHED }, 9: { list: REMARKS },
+  10: { list: ATTACKED, grouped: true }, 11: { list: WITNESS, grouped: true }, 12: { list: HELPED },
 };

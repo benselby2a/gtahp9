@@ -16,9 +16,10 @@ import { createBubbles } from './bubbles.js';
 import { createSkids } from './skids.js';
 import { createEffects } from './fxview.js';
 import { createFolkView } from './folkview.js';
+import { createTroubleView } from './troubleview.js';
 import { rng, SEED, lerp, wrap, clamp, inPoly, nearSeg } from './util.js';
 import { roadAt, buildingAt, MAIN } from './world.js';
-import { BUSINESSES, MADE_UP, SIGNS, ROAD_CLOSED, SHOUTS, ARGUE, JACKED } from './text.js';
+import { BUSINESSES, MADE_UP, SIGNS, ROAD_CLOSED, SHOUTS, ARGUE, JACKED, YIELD } from './text.js';
 
 const FOV = 40, TAN = Math.tan(FOV * Math.PI / 360);
 // how the camera rides behind a car: leant back from straight down, with the car low on screen
@@ -47,7 +48,7 @@ export function createRenderer(canvas, game) {
   scene.add(person, ring);
   const signs = makeSigns(game.world);
   const traffic = createTrafficView(scene, game), street = createStreet(scene, town, game), drawTrains = createTrainView(scene, game);
-  const folk = createFolkView(scene, game);
+  const folk = createFolkView(scene, game), trouble = createTroubleView(scene, game);
   const skids = createSkids(scene), fx = createEffects(scene, game);
   const night = createNight(scene, camera, town, game), bubbles = createBubbles(document.getElementById('bubbles'), camera);
   const view = { span: 40, x: game.person.x, y: game.person.y, shake: 0, level: 0, yaw: 0, tilt: 0 };
@@ -102,7 +103,10 @@ export function createRenderer(canvas, game) {
     const car = game.car, p = game.person;
     person.visible = !car;
     place(person, p);
+    // the swing of the bat
+    const swing = game.trouble.weapons.state.swing;
     if (!car) walk(person, p.stride, Math.hypot(p.vx, p.vy));
+    if (!car && swing > 0) person.userData.arms[1].rotation.z = 0.4 + swing * 9;
     const me = car || p;
     const x = lerp(me.px, me.x, blend), y = lerp(me.py, me.y, blend);
     ring.position.set(x, (me.lv ? DECK_Y : 0) + 0.1, y);
@@ -143,20 +147,23 @@ export function createRenderer(canvas, game) {
     street.update(dt);
     drawTrains();
     folk.draw(blend, dt, view);
+    trouble.draw(blend, dt, view);
     skids.update(game.all, view, dt, LEVELS[view.level].wheels);
     fx.draw(dt, view);
     const driven = traffic.driven();
     game.cars.forEach((c, i) => { if (c.driver) driven.push([cars[i], c]); });
     night.update(driven);
     camera.updateMatrixWorld();
-    bubbles([...speakers(), ...folk.speakers()], me);
+    bubbles([...speakers(), ...folk.speakers(), ...trouble.speakers()], me);
     renderer.render(scene, camera);
   }
 
   function speakers() {
     const out = [];
     for (const c of game.traffic.cars) {
-      if (c.off || c.ai.mood < 2) continue;
+      if (c.off) continue;
+      if (c.ai.yielding > 0 && c.slot % 3 === 0) out.push({ id: 'y' + c.slot, text: YIELD[c.slot % YIELD.length], x: c.x, y: (c.lv ? DECK_Y : 0) + 1.6, z: c.y, r: c.spec.len / 2 });
+      if (c.ai.mood < 2) continue;
       const lines = c.ai.mood === 3 ? ARGUE : SHOUTS, on = c.ai.mood === 3 && traffic.driverAt(c);
       // over the driver once they are out, otherwise over the car
       out.push({ id: 'c' + c.slot, text: lines[c.ai.line % lines.length], x: on ? on.x : c.x, y: (c.lv ? DECK_Y : 0) + (on ? 2.2 : 1.6), z: on ? on.z : c.y,
@@ -182,6 +189,9 @@ export function createRenderer(canvas, game) {
     if (e.type === 'splash' && onView(e)) { fx.splash(e); if (mine) fx.shout('splash', e.x, e.y); }
     else if (e.type === 'crash' && e.speed > 6 && onView(e)) fx.shout('crash', e.x, e.y);
     else if (e.type === 'smash' && onView(e)) fx.shout('smash', e.x, e.y);
+    else if (e.type === 'thwack' && onView(e)) fx.shout('thwack', e.x, e.y);
+    else if (e.type === 'bang' && onView(e)) { fx.shout('bang', e.x, e.y); bits.burst(e.x, e.y, 0xff8a2a, 22, 0.5); bits.burst(e.x, e.y, 0x555058, 14, 0.6); view.shake = Math.max(view.shake, 1.8); }
+    else if (e.type === 'hurt') view.shake = Math.max(view.shake, 0.4);
     if (e.type === 'smash') {
       setBroken(town, e.solid.id, true);
       if (e.solid.kind === 'prop') { street.knock(e.solid, e.vx, e.vy); bits.burst(e.x, e.y, 0xd8dbe0, 6, 0.2); }
@@ -197,8 +207,15 @@ export function createRenderer(canvas, game) {
     }
   }
 
+  const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), point = new THREE.Vector3();
+  /** The spot on the ground under a point on the screen, or null. */
+  function groundAt(sx, sy) {
+    ray.setFromCamera(new THREE.Vector2(sx / innerWidth * 2 - 1, 1 - sy / innerHeight * 2), camera);
+    return ray.ray.intersectPlane(ground, point) ? { x: point.x, y: point.z } : null;
+  }
+
   setQuality(0);
-  return { renderer, scene, draw, resize, setQuality, effect, view, jolt: () => { view.shake = Math.max(view.shake, 0.35); } };
+  return { renderer, scene, draw, resize, setQuality, effect, view, groundAt, jolt: () => { view.shake = Math.max(view.shake, 0.35); } };
 }
 
 // ---------------------------------------------------------------- where the writing goes

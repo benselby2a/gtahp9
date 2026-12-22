@@ -6,9 +6,9 @@ const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'map.js',
   'lib/three.module.min.js', 'lib/three.core.min.js',
   'icons/favicon-32.png', 'icons/favicon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png',
-  ...('animals art audio bigcars bubbles buildings cars chatter daynight drivers figures folkview friends furniture fxview game ground hud '
-    + 'input lobby loose main mesh net night pavements people pigeons plants protocol puddles quality render roads shapes share sharefolk '
-    + 'sharetraffic skids smooth stack streetview text town townsfolk traffic trafficview trains trainview util vehicles version wake world')
+  ...('animals art audio bigcars bubbles buildings cars chatter damage daynight drivers figures folkview friends furniture fxview game ground hud '
+    + 'input lobby loose main mesh net night pavements people pigeons pilot plants police protocol puddles quality reactions render rescue roads shapes share sharefolk '
+    + 'sharetraffic skids smooth stack streetview text town townsfolk traffic trafficview trains trainview trouble troublehud troubleview units util vehicles version wake wanted weapons world')
     .split(' ').map(name => `js/${name}.js`),
 ];
 const PATIENCE = 4000;          // on a poor signal, use the saved copy rather than wait

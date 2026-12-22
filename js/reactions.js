@@ -1,0 +1,72 @@
+// What a townsperson does when somebody goes for them, or for a neighbour: run, report it,
+// fetch help or have a go back, according to temperament. No drawing and no words here.
+import { wrap } from './util.js';
+import { SET } from './chatter.js';
+
+export const DOWN = 2, FLEE = 3, FIGHT = 4, PHONE = 5;     // 0 is idle, 1 chatting
+export const ATTACKED = {
+  down: 40,            // longest anybody lies there before getting up by themselves
+  flee: 9, fight: 14, phone: 3.5,
+  witness: 16,         // metres within which others take notice
+  mob: 3,              // most who will set about one person
+  run: 4.2, punch: 1.4,
+};
+const BY_TEMPER = [FLEE, PHONE, PHONE, FIGHT];   // polite, indignant, nosy, feisty
+
+export function getUp(w, helped = false) {
+  w.state = 0; w.hurt = 0; w.downT = 0;
+  w.cool = 20; w.cross = 2; w.crossT = 60;
+  if (helped) { w.set = SET.helped; w.line = w.seed % 4; w.part = 0; w.sayT = 3; }
+}
+
+/** Start reacting. by: { id, x, y }. */
+export function react(w, how, by) {
+  if (w.state === DOWN) return;
+  w.state = how; w.target = by.id; w.fromX = by.x; w.fromY = by.y;
+  w.timer = how === FLEE ? ATTACKED.flee : how === FIGHT ? ATTACKED.fight : ATTACKED.phone;
+}
+
+/** Hit. say(w, set, group) speaks; temper is 0 to 3. Returns true if that knocked them out. */
+export function struck(w, power, by, temper, say) {
+  if (w.state === DOWN) return false;
+  w.hurt = (w.hurt || 0) + power;
+  if (w.hurt >= 2) {
+    w.state = DOWN; w.downT = ATTACKED.down; w.sayT = 0; w.leap = null;
+    return true;
+  }
+  react(w, BY_TEMPER[temper], by);
+  say(w, SET.attacked, temper);
+  return false;
+}
+
+/** Somebody nearby saw it. fighters is how many are already at it. */
+export function witness(w, by, temper, fighters, say, speak) {
+  if (w.state !== 0 && w.state !== 1) return;
+  const how = temper === 3 && fighters >= ATTACKED.mob ? PHONE : BY_TEMPER[temper];
+  react(w, how, by);
+  if (speak) say(w, SET.witness, temper);
+}
+
+/** One step for somebody reacting. Returns { x, y, speed } to head for. */
+export function behave(w, players, dt) {
+  if (w.state === DOWN) {
+    w.downT -= dt;
+    if (w.downT <= 0) getUp(w);
+    return null;
+  }
+  const p = players.find(o => o.id === w.target);
+  w.timer -= dt;
+  if (!p || w.timer <= 0) { w.state = 0; w.cool = 15; return null; }
+  const dx = p.x - w.x, dy = p.y - w.y, d = Math.hypot(dx, dy) || 1;
+  if (w.state === FLEE) return { x: w.x - dx / d * 8, y: w.y - dy / d * 8, speed: ATTACKED.run };
+  if (w.state === PHONE) { w.a = wrap(Math.atan2(dy, dx)); return null; }
+  // fighting: go for them on foot, and give up on anybody who drives off
+  if (!p.foot || d > 25) { w.state = 0; w.cool = 15; return null; }
+  w.a = wrap(Math.atan2(dy, dx));
+  if (d < 1.2) {
+    w.punch = (w.punch || 0) - dt;
+    if (w.punch <= 0) { w.punch = ATTACKED.punch; w.shove = 0.4; }
+    return null;
+  }
+  return { x: p.x, y: p.y, speed: ATTACKED.run };
+}

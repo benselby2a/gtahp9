@@ -5,6 +5,7 @@ import { personModel, lookFor, dropPerson } from './figures.js';
 import { shapes, material } from './shapes.js';
 import { wordsFor, SET } from './chatter.js';
 import { temperOf, GOOSE, TALK } from './townsfolk.js';
+import { DOWN, FIGHT, FLEE, PHONE } from './reactions.js';
 import { lerp, wrap } from './util.js';
 
 const SEEN = 70, LOOKS = 36, SCALE = 1.25;
@@ -107,7 +108,15 @@ export function createFolkView(scene, game) {
         continue;
       }
       let pose = step === 0 ? 'left' : step === 2 ? 'right' : 'stand';
-      if (pose === 'stand' && w.sayT > 0) {
+      if (w.state === PHONE) pose = 'filming';
+      else if (w.state === FIGHT && w.speed < 0.3) pose = w.shove > 0 ? 'waving' : 'folded';
+      else if (w.state === FLEE && w.speed < 0.3) pose = 'waving';
+      // out cold, flat on their back
+      const down = w.state === DOWN;
+      if (down) pose = 'stand';
+      m.rotation.z = down ? Math.PI / 2 : 0;
+      m.position.y = down ? 0.35 : 0;
+      if (pose === 'stand' && w.sayT > 0 && !down) {
         const t = temperOf(w.seed);
         if (w.set === SET.provoked || w.set === SET.blocked) pose = t === 1 ? 'folded' : t === 2 ? 'filming' : t === 3 ? 'waving' : 'stand';
         else if (w.set === SET.passing || w.set === SET.splashed || (w.loose && w.set === SET.dog)) pose = 'waving';

@@ -7,8 +7,11 @@ import { nearSeg } from './util.js';
 import { shareTraffic, HANDOVER } from './sharetraffic.js';
 import { corners } from './vehicles.js';
 import { shareFolk } from './sharefolk.js';
+import { damageByte, applyByte } from './damage.js';
+import { FOOT_KINDS } from './units.js';
 
 const SEND = 100, IDLE = 1000, GONE_QUIET = 5000, CLAIM_WAIT = 2000;
+const hurtState = f => (f.down > 0 ? 2 : f.speed > 0.3 ? 1 : 0);
 const rolling = c => Math.abs(c.vx) > 0.01 || Math.abs(c.vy) > 0.01 || Math.abs(c.w) > 0.01;
 const still = c => ({ x: c.x, y: c.y, a: c.a, lv: c.lv });
 
@@ -26,7 +29,7 @@ export function createShare(game, send) {
 
   function newPeer(p) {
     const person = { x: 0, y: 0, a: 0, px: 0, py: 0, pa: 0, lv: 0, vx: 0, vy: 0, stride: 0 };
-    peers.set(p.id, { ...p, person, clock: clock(), walk: track(), foot: true, seen: 0, shown: false });
+    peers.set(p.id, { ...p, person, clock: clock(), walk: track(), foot: true, seen: 0, shown: false, stars: 0, down: false, feet: [] });
     if (p.car !== null && p.car !== undefined) owned(p.car, p.id);
   }
 
@@ -59,6 +62,7 @@ export function createShare(game, send) {
   function reset() {
     game.cars.forEach((c, i) => {
       if (c === game.car) return;
+      Object.assign(c, { hp: 100, burning: 0, wreck: false });
       Object.assign(c, home[i], { px: home[i].x, py: home[i].y, pa: home[i].a, vx: 0, vy: 0, w: 0, driver: null, owner: null, remote: false });
       c.safe = { x: c.x, y: c.y, a: c.a };
     });
@@ -128,6 +132,7 @@ export function createShare(game, send) {
         const c = game.cars[s.i];
         if (!c || c === game.car) continue;
         Object.assign(c, { x: s.x, y: s.y, a: s.a, px: s.x, py: s.y, pa: s.a, lv: s.lv, safe: { x: s.x, y: s.y, a: s.a } });
+        applyByte(c, s.hp);
       }
       return;
     }
@@ -136,6 +141,15 @@ export function createShare(game, send) {
     p.foot = m.foot;
     p.walk.add({ time: m.time, x: m.x, y: m.y, a: m.a, lv: m.lv });
     if (m.horn) events.push({ type: 'horn', x: m.x, y: m.y, from: m.from });
+    p.stars = m.stars;
+    p.down = m.down;
+    p.feet = m.feet.map(f => {
+      const was = p.feet.find(o => o.id === f.id);
+      return { id: f.id, kind: FOOT_KINDS[f.kind], x: f.x, y: f.y, px: was?.x ?? f.x, py: was?.y ?? f.y, a: f.a, pa: was?.a ?? f.a,
+        lv: 0, down: f.state === 2 ? 1 : 0, speed: f.state === 1 ? 4 : 0 };
+    });
+    for (const h of m.hits) if (h.to === me) events.push({ type: 'struck', hit: h, from: m.from });
+    for (const shot of m.shots) events.push({ type: 'shot', shot });
     for (const s of m.cars) {
       const c = game.cars[s.i];
       if (!c || c === game.car) continue;
@@ -149,12 +163,13 @@ export function createShare(game, send) {
       let t = tracks.get(s.i);
       if (!t || t.from !== m.from) tracks.set(s.i, t = { from: m.from, track: track() });
       t.track.add({ ...s, time: m.time });
+      applyByte(c, s.hp);
     }
   }
 
   const describe = i => {
     const c = game.cars[i];
-    return { i, x: c.x, y: c.y, a: c.a, vx: c.vx, vy: c.vy, w: c.w, lv: c.lv };
+    return { i, x: c.x, y: c.y, a: c.a, vx: c.vx, vy: c.vy, w: c.w, lv: c.lv, hp: damageByte(c) };
   };
   const self = now => {
     const p = game.car || game.person;
@@ -164,7 +179,7 @@ export function createShare(game, send) {
   function snapshot(to, now) {
     const cars = [];
     game.cars.forEach((c, i) => {
-      if (Math.hypot(c.x - home[i].x, c.y - home[i].y) > 0.2 || Math.abs(c.a - home[i].a) > 0.05) cars.push(describe(i));
+      if (Math.hypot(c.x - home[i].x, c.y - home[i].y) > 0.2 || Math.abs(c.a - home[i].a) > 0.05 || damageByte(c) !== 100) cars.push(describe(i));
     });
     send(pack({ ...self(now), kind: SNAPSHOT, to, cars, smashed: [...game.world.broken] }));
   }
@@ -177,12 +192,18 @@ export function createShare(game, send) {
     game.cars.forEach((c, i) => { if (!c.driver && !c.remote && rolling(c)) rollers.add(i); });
     // one last message for anything that has just stopped
     for (const i of new Set([...rollers, ...loose])) if (!game.cars[i].driver && !game.cars[i].remote) moving.push(i);
+    // and any of ours that are damaged
+    game.cars.forEach((c, i) => { if (!c.remote && !c.driver && c.burning && !moving.includes(i)) moving.push(i); });
     const s = self(now), list = moving.slice(0, 30).map(describe), theirs = traffic?.records(me) || [], people = folk?.records(me) || [];
-    const key = JSON.stringify([s.foot, s.x.toFixed(1), s.y.toFixed(1), s.a.toFixed(2), list.map(c => [c.i, c.x.toFixed(1), c.y.toFixed(1), c.a.toFixed(2)]),
+    const t = game.trouble;
+    const feet = (t?.units.feet || []).map(f => ({ id: f.id, kind: FOOT_KINDS.indexOf(f.kind), x: f.x, y: f.y, a: f.a, state: hurtState(f) }));
+    const hits = t?.outbox.splice(0) || [], shots = t?.shots.splice(0) || [];
+    const status = { stars: t?.wanted.stars || 0, down: false };
+    const key = JSON.stringify([status.stars, feet.map(f => [f.id, f.x.toFixed(1), f.y.toFixed(1), f.state]), list.map(c => c.hp), s.foot, s.x.toFixed(1), s.y.toFixed(1), s.a.toFixed(2), list.map(c => [c.i, c.x.toFixed(1), c.y.toFixed(1), c.a.toFixed(2)]),
       theirs.map(t => [t.slot, t.owner, t.gone, t.driven, t.mood, t.x.toFixed(1), t.y.toFixed(1)]),
       people.map(w => [w.slot, w.owner, w.gone, w.set, w.line, w.part, w.x.toFixed(1), w.y.toFixed(1)])]);
-    if (key === lastKey && !horn && !smashed.length && now - sent < IDLE) return;
-    send(pack({ ...s, kind: STATE, horn, cars: list, smashed, traffic: theirs, folk: people }));
+    if (key === lastKey && !horn && !smashed.length && !hits.length && !shots.length && now - sent < IDLE) return;
+    send(pack({ ...s, ...status, kind: STATE, horn, cars: list, smashed, traffic: theirs, folk: people, feet, hits, shots }));
     loose = rollers;
     lastKey = key;
     sent = now;

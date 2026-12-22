@@ -49,7 +49,11 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/hud.js`, `js/quality.js` | minimap, big map, buttons; automatic detail levels |
 | `js/audio.js`, `js/text.js`, `js/util.js` | sound; words; maths and seeded random |
 | `js/roads.js`, `js/traffic.js`, `js/drivers.js` | traffic lanes; driving, queuing, giving way; tempers and delivery drops |
-| `js/police.js`, `js/missions.js` | planned: stages 4, 5 |
+| `js/trouble.js`, `js/wanted.js` | health, arrest, hospital, money, tickets; the wanted level |
+| `js/police.js`, `js/rescue.js`, `js/units.js`, `js/pilot.js` | wardens to helicopter; ambulance and fire engine; their slots and crews; driving them |
+| `js/weapons.js`, `js/reactions.js`, `js/damage.js` | bat, balls, scones; how people take being hit; dents to bang |
+| `js/troubleview.js`, `js/troublehud.js` | what trouble looks like; health, stars, money, cards |
+| `js/missions.js` | planned: stage 5 |
 | `js/pavements.js`, `js/townsfolk.js` | where people walk; pedestrians, chats and reactions |
 | `js/animals.js`, `js/sharefolk.js` | dogs, cats, Gerald; who looks after which person |
 | `js/chatter.js`, `js/stack.js` | which line comes next (words in `text.js`); fitting bubbles together |

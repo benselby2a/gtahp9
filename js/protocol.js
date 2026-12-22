@@ -14,7 +14,8 @@ export const cleanName = text => [...String(text || '').replace(/[\p{C}\p{Zl}\p{
 export const cleanColour = n => Number.isInteger(+n) && +n >= 0 && +n < COLOURS.length ? +n : 0;
 
 export const STATE = 0, SNAPSHOT = 1;
-const HEAD = 19, CAR = 19, TRAFFIC = 29, FOLK = 23, MAX_SMASH = 300;
+const HEAD = 19, CAR = 20, TRAFFIC = 30, FOLK = 23, MAX_SMASH = 300;
+const FOOT = 9, HIT = 5, SHOT = 7;
 const metres = v => i16(v * 8), near = v => Math.max(-127, Math.min(127, Math.round(v * 4)));
 
 const angle = a => Math.round(Math.atan2(Math.sin(a), Math.cos(a)) * 10000);
@@ -27,11 +28,14 @@ const unpackId = n => n >= 0x80000000 ? 't' + (n - 0x80000000) : n >= 0x40000000
  * { kind, to, time, foot, horn, x, y, a, lv, cars: [{ i, x, y, a, vx, vy, w, lv }], smashed: [id],
  *   traffic: [{ slot, owner, epoch, gone, rail, drop, spilled, taken, driven, type, colour, x, y, a, vx, vy, link, s, lat, serial, mood, line }],
  *   folk: [{ slot, owner, epoch, gone, loose, shove, dir, seed, dog, x, y, a, state, path, s, set, line, part, target, dx, dy }] }
+ *   stars, down, feet: [{ id, kind, x, y, a, state }], hits: [{ to, what, target, weapon, a }], shots: [{ weapon, x, y, a }]
  * Byte 0 is left for the server to write the sender's number into.
  */
 export function pack(m) {
-  const smashed = (m.smashed || []).slice(-MAX_SMASH), cars = m.cars || [], traffic = (m.traffic || []).slice(0, 96), folk = (m.folk || []).slice(0, 130);
-  const view = new DataView(new ArrayBuffer(HEAD + 1 + cars.length * CAR + 2 + smashed.length * 4 + 1 + traffic.length * TRAFFIC + 1 + folk.length * FOLK));
+  const smashed = (m.smashed || []).slice(-MAX_SMASH), cars = m.cars || [], traffic = (m.traffic || []).slice(0, 124), folk = (m.folk || []).slice(0, 130);
+  const feet = (m.feet || []).slice(0, 8), hits = (m.hits || []).slice(0, 12), shots = (m.shots || []).slice(0, 8);
+  const view = new DataView(new ArrayBuffer(HEAD + 1 + cars.length * CAR + 2 + smashed.length * 4 + 1 + traffic.length * TRAFFIC + 1 + folk.length * FOLK
+    + 2 + 1 + feet.length * FOOT + 1 + hits.length * HIT + 1 + shots.length * SHOT));
   view.setUint8(1, m.kind || STATE);
   view.setUint8(2, m.to || 0);
   view.setUint8(3, (m.foot ? 1 : 0) | (m.horn ? 2 : 0));
@@ -48,6 +52,7 @@ export function pack(m) {
     view.setInt16(at + 12, i16(c.vx * 100)); view.setInt16(at + 14, i16(c.vy * 100));
     view.setInt16(at + 16, i16(c.w * 1000));
     view.setUint8(at + 18, c.lv);
+    view.setUint8(at + 19, c.hp ?? 100);
     at += CAR;
   }
   view.setUint8(at++, Math.min(255, smashed.length >> 8));
@@ -65,6 +70,7 @@ export function pack(m) {
     view.setInt8(at + 24, Math.max(-127, Math.min(127, Math.round(t.lat * 10))));
     view.setUint8(at + 25, t.serial); view.setUint8(at + 26, t.mood); view.setUint8(at + 27, t.line);
     view.setUint8(at + 28, Math.min(255, Math.round(t.drop * 10)));
+    view.setUint8(at + 29, t.hp ?? 100);
     at += TRAFFIC;
   }
   view.setUint8(at++, folk.length);
@@ -80,6 +86,27 @@ export function pack(m) {
     view.setInt8(at + 21, near(w.dx)); view.setInt8(at + 22, near(w.dy));
     at += FOLK;
   }
+  view.setUint8(at++, m.stars || 0);
+  view.setUint8(at++, m.down ? 1 : 0);
+  view.setUint8(at++, feet.length);
+  for (const f of feet) {
+    view.setUint8(at, f.id); view.setUint8(at + 1, f.kind);
+    view.setInt16(at + 2, metres(f.x)); view.setInt16(at + 4, metres(f.y));
+    view.setInt16(at + 6, angle(f.a)); view.setUint8(at + 8, f.state);
+    at += FOOT;
+  }
+  view.setUint8(at++, hits.length);
+  for (const h of hits) {
+    view.setUint8(at, h.to); view.setUint8(at + 1, h.what); view.setUint8(at + 2, h.target); view.setUint8(at + 3, h.weapon);
+    view.setInt8(at + 4, Math.round(Math.atan2(Math.sin(h.a), Math.cos(h.a)) * 40));
+    at += HIT;
+  }
+  view.setUint8(at++, shots.length);
+  for (const s of shots) {
+    view.setUint8(at, s.weapon);
+    view.setInt16(at + 1, metres(s.x)); view.setInt16(at + 3, metres(s.y)); view.setInt16(at + 5, angle(s.a));
+    at += SHOT;
+  }
   return view.buffer.slice(0, at);
 }
 
@@ -89,12 +116,12 @@ export function unpack(buffer) {
     const view = new DataView(buffer);
     const flags = view.getUint8(3);
     const m = { from: view.getUint8(0), kind: view.getUint8(1), to: view.getUint8(2), foot: !!(flags & 1), horn: !!(flags & 2),
-      time: view.getUint32(4), x: view.getFloat32(8), y: view.getFloat32(12), a: view.getInt16(16) / 10000, lv: view.getUint8(18), cars: [], smashed: [], traffic: [], folk: [] };
+      time: view.getUint32(4), x: view.getFloat32(8), y: view.getFloat32(12), a: view.getInt16(16) / 10000, lv: view.getUint8(18), cars: [], smashed: [], traffic: [], folk: [], stars: 0, down: false, feet: [], hits: [], shots: [] };
     if (!Number.isFinite(m.x + m.y)) return null;
     let at = HEAD;
     for (let n = view.getUint8(at++); n > 0; n--, at += CAR) {
       const c = { i: view.getUint16(at), x: view.getFloat32(at + 2), y: view.getFloat32(at + 6), a: view.getInt16(at + 10) / 10000,
-        vx: view.getInt16(at + 12) / 100, vy: view.getInt16(at + 14) / 100, w: view.getInt16(at + 16) / 1000, lv: view.getUint8(at + 18) };
+        vx: view.getInt16(at + 12) / 100, vy: view.getInt16(at + 14) / 100, w: view.getInt16(at + 16) / 1000, lv: view.getUint8(at + 18), hp: view.getUint8(at + 19) };
       if (Number.isFinite(c.x + c.y)) m.cars.push(c);
     }
     let count = view.getUint16(at);
@@ -104,7 +131,7 @@ export function unpack(buffer) {
       const t = { slot: view.getUint8(at), owner: view.getUint8(at + 1), epoch: view.getUint8(at + 2), gone: !!(f & 1), rail: !!(f & 2), spilled: !!(f & 4), taken: !!(f & 8), driven: !!(f & 16),
         type: view.getUint8(at + 4), colour: view.getUint8(at + 5), x: view.getFloat32(at + 6), y: view.getFloat32(at + 10), a: view.getInt16(at + 14) / 10000,
         vx: view.getInt16(at + 16) / 100, vy: view.getInt16(at + 18) / 100, link: view.getUint16(at + 20), s: view.getUint16(at + 22) / 16,
-        lat: view.getInt8(at + 24) / 10, serial: view.getUint8(at + 25), mood: view.getUint8(at + 26), line: view.getUint8(at + 27), drop: view.getUint8(at + 28) / 10 };
+        lat: view.getInt8(at + 24) / 10, serial: view.getUint8(at + 25), mood: view.getUint8(at + 26), line: view.getUint8(at + 27), drop: view.getUint8(at + 28) / 10, hp: view.getUint8(at + 29) };
       if (Number.isFinite(t.x + t.y)) m.traffic.push(t);
     }
     for (let n = view.getUint8(at++); n > 0; n--, at += FOLK) {
@@ -114,6 +141,17 @@ export function unpack(buffer) {
         state: view.getUint8(at + 12), path: view.getUint16(at + 13), s: view.getUint16(at + 15) / 8,
         set: view.getUint8(at + 17), line: view.getUint8(at + 18), part: view.getUint8(at + 19), target: view.getUint8(at + 20),
         dx: view.getInt8(at + 21) / 4, dy: view.getInt8(at + 22) / 4 });
+    }
+    m.stars = view.getUint8(at++);
+    m.down = !!view.getUint8(at++);
+    for (let n = view.getUint8(at++); n > 0; n--, at += FOOT) {
+      m.feet.push({ id: view.getUint8(at), kind: view.getUint8(at + 1), x: view.getInt16(at + 2) / 8, y: view.getInt16(at + 4) / 8, a: view.getInt16(at + 6) / 10000, state: view.getUint8(at + 8) });
+    }
+    for (let n = view.getUint8(at++); n > 0; n--, at += HIT) {
+      m.hits.push({ to: view.getUint8(at), what: view.getUint8(at + 1), target: view.getUint8(at + 2), weapon: view.getUint8(at + 3), a: view.getInt8(at + 4) / 40 });
+    }
+    for (let n = view.getUint8(at++); n > 0; n--, at += SHOT) {
+      m.shots.push({ weapon: view.getUint8(at), x: view.getInt16(at + 1) / 8, y: view.getInt16(at + 3) / 8, a: view.getInt16(at + 5) / 10000 });
     }
     return m;
   } catch { return null; }

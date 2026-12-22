@@ -3,6 +3,7 @@
 // goes quiet or leaves, the nearest player adopts its cars. A counter settles any argument.
 import { KINDS, TRAFFIC } from './traffic.js';
 import { track } from './smooth.js';
+import { damageByte, applyByte } from './damage.js';
 
 export const HANDOVER = { margin: 25, every: 500, quiet: 3000, lost: 7000, pile: 7, settle: 1500 };
 const newer = (a, b) => ((a - b) & 255) > 0 && ((a - b) & 255) < 128;
@@ -14,12 +15,14 @@ export function shareTraffic(game) {
   const record = c => ({
     slot: c.slot, owner: c.owner, epoch: c.epoch, gone: c.off, rail: c.rail, spilled: !!c.ai?.spilled, taken: !!c.ai?.taken, driven: c.driver === 'player',
     type: KINDS.indexOf(c.type), colour: c.colour, x: c.x, y: c.y, a: c.a, vx: c.vx, vy: c.vy,
-    link: c.ai?.link.i || 0, s: c.ai?.s || 0, lat: c.ai?.lat || 0, serial: c.ai?.serial || 0, mood: c.ai?.mood || 0, line: c.ai?.line || 0, drop: c.ai?.drop || 0,
+    link: c.ai?.link.i || 0, s: c.ai?.s || 0, lat: c.ai?.lat || 0, serial: c.ai?.serial || 0, mood: c.ai?.mood || 0, line: c.ai?.line || 0, drop: c.ai?.drop || 0, hp: damageByte(c),
   });
 
   // take a car over, carrying on from how it was last described
   function mine(c, me) {
     c.owner = me; c.remote = false; c.tracked = null;
+    // other people's police go when they do
+    if (c.unit && !c.ai.taken) return traffic.remove(c);
     if (!c.rail) c.ai.knocked = 0.1;
     else c.ai.v = Math.hypot(c.vx, c.vy);
     c.ai.wait = 0;
@@ -60,7 +63,7 @@ export function shareTraffic(game) {
       ai.taken = r.taken;
       c.driver = !r.taken ? 'ai' : r.driven && r.owner !== me ? 'peer' : game.car === c ? 'player' : null;
       if (r.spilled && !ai.spilled && !fresh) events.push({ type: 'spill', car: c });
-      if (r.mood && r.mood !== ai.mood && r.mood < 3) events.push({ type: 'honk', x: r.x, y: r.y });
+      if (!c.unit && r.mood && r.mood !== ai.mood && r.mood < 3) events.push({ type: 'honk', x: r.x, y: r.y });
       if (ai.link.i !== r.link || ai.serial !== r.serial) {
         ai.prev = ai.link;
         ai.link = traffic.lanes.links[r.link];
@@ -69,6 +72,7 @@ export function shareTraffic(game) {
       }
       Object.assign(ai, { s: r.s, lat: r.lat, latWant: r.lat, mood: r.mood, line: r.line, drop: r.drop, spilled: r.spilled });
       c.rail = r.rail; c.epoch = r.epoch; c.control = null; c.owner = r.owner;
+      applyByte(c, r.hp);
       c.heard = now;
       if (r.owner === me) {
         Object.assign(c, { x: r.x, y: r.y, a: r.a, vx: r.vx, vy: r.vy });
@@ -102,10 +106,10 @@ export function shareTraffic(game) {
     const others = [...peers.values()].filter(p => p.shown);
     const self = game.car || game.person;
     for (const c of traffic.cars) {
-      if (c.off || c.remote || c === game.car) continue;
+      if (c.off || c.remote || c === game.car || (c.unit && !c.ai.taken)) continue;
       // one device looks after a whole pile-up: the lower number
       if (!c.rail) {
-        const other = traffic.cars.find(o => !o.off && o.remote && !o.rail && o.owner < me && peers.has(o.owner) && Math.hypot(o.x - c.x, o.y - c.y) < HANDOVER.pile);
+        const other = traffic.cars.find(o => !o.off && o.remote && !o.rail && !o.unit && o.owner < me && peers.has(o.owner) && Math.hypot(o.x - c.x, o.y - c.y) < HANDOVER.pile);
         if (other) give(c, other.owner);
         continue;
       }
@@ -132,7 +136,8 @@ export function shareTraffic(game) {
       const d = distance(c, self);
       const nearest = [...peers.values()].every(q => !q.shown || q.id === c.owner || distance(c, spot(q)) > d || (distance(c, spot(q)) === d && q.id > me));
       const unwanted = gone && d > TRAFFIC.gone && [...peers.values()].every(q => !q.shown || distance(c, spot(q)) > TRAFFIC.gone);
-      if (nearest && d < TRAFFIC.gone) adopt(c, me);
+      if (c.unit && !c.ai.taken) { if (gone || quiet > HANDOVER.lost) traffic.remove(c); }
+      else if (nearest && d < TRAFFIC.gone) adopt(c, me);
       else if (quiet > HANDOVER.lost || unwanted) traffic.remove(c);
     }
     if (peers.size && now - checked > HANDOVER.every) { checked = now; hand(me, peers, now); }

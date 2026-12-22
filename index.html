@@ -33,10 +33,28 @@
     <button id="brake" data-hold="brake" data-text="brake"></button>
     <button id="go" data-hold="go" data-text="go"></button>
   </div>
+  <div id="status">
+    <div id="stars" hidden></div>
+    <div id="health" role="meter" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+    <div id="money"></div>
+  </div>
+  <div id="notice" hidden></div>
+  <div id="fight">
+    <button id="weapon" data-tap="weapon"></button>
+    <button id="attack" data-hold="attack" data-text="hit"></button>
+  </div>
   <div id="bigmap" hidden>
     <canvas id="bigcanvas"></canvas>
     <h2 data-text="mapTitle"></h2>
     <button id="closemap" data-tap="closemap" data-text="close"></button>
+  </div>
+</div>
+
+<div id="caught" hidden>
+  <div class="card">
+    <h2></h2>
+    <p></p>
+    <button data-text="carryOn"></button>
   </div>
 </div>
 

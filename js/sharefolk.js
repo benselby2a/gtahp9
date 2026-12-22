@@ -20,6 +20,7 @@ export function shareFolk(game) {
 
   function mine(w, me) {
     w.owner = me; w.remote = false; w.stuck = 0;
+    w.timer = w.downT = 6;
     if (w.sayT > 0) w.sayT = FOLK.say;
     if (!w.loose && folk.ground.paths[w.path]) w.s = folk.ground.nearest(w.path, w.x, w.y);
   }
@@ -34,7 +35,7 @@ export function shareFolk(game) {
       if (w.off || w.seed !== r.seed || w.dog !== r.dog) folk.fill(w, { ...r });
       if (r.set && (w.set !== r.set || w.line !== r.line || !(w.sayT > 0))) folk.decks.mark(r.set, r.line);
       Object.assign(w, { epoch: r.epoch, owner: r.owner, loose: r.loose, dir: r.dir, state: r.state, path: r.path, s: r.s,
-        set: r.set, line: r.line, part: r.part, sayT: r.set ? 1 : 0, target: r.target, shove: r.shove ? 0.3 : 0, remote: true, heard: now,
+        set: r.set, line: r.line, part: r.part, sayT: r.set ? 1 : 0, hurt: 0, target: r.target, shove: r.shove ? 0.3 : 0, remote: true, heard: now,
         to: { x: r.x, y: r.y, a: r.a, dx: r.dx, dy: r.dy } });
       if (r.owner === me) mine(w, me);
     }

@@ -7,6 +7,7 @@ import { levelFor } from './world.js';
 import { createPavements } from './pavements.js';
 import { stepDog, stepGoose, tether, danger, clearOfCars, ANIMALS } from './animals.js';
 import { createDecks, SET, TRIGGERS } from './chatter.js';
+import { struck, behave, DOWN } from './reactions.js';
 
 export const PER_PLAYER = 32, SLOTS = PER_PLAYER * 4 + 1, GOOSE = SLOTS - 1;
 export const FOLK = {
@@ -34,7 +35,7 @@ export function createFolk(world, seed = SEED + 13) {
   function fill(w, { seed, dog = 0, loose = false, path = 0, s = 0, dir = 1, x, y }) {
     Object.assign(w, { off: false, gone: false, remote: false, seed, dog, loose, path, s, dir, x, y, px: x, py: y, a: 0, pa: 0, lv: 0, lat: 0, latT: 0,
       state: IDLE, set: 0, line: 0, part: 0, sayT: 0, target: 0, cool: 0, shoutCool: 0, cross: 0, crossT: 0, blocked: 0, ghost: 0, followed: 0, held: 0, met: false,
-      stuck: 0, speed: 0, leap: null, shove: 0, rest: 0, hiss: 0, chased: 0, wander: 0, tx: x, ty: y, odd: (seed % 17) / 17,
+      stuck: 0, speed: 0, leap: null, shove: 0, hurt: 0, downT: 0, timer: 0, punch: 0, rest: 0, hiss: 0, chased: 0, wander: 0, tx: x, ty: y, odd: (seed % 17) / 17,
       pet: dog ? { x, y, px: x, py: y, a: 0, leap: null, bark: 0, wander: 0, tx: x, ty: y, speed: 0 } : null });
   }
   const remove = w => { w.off = true; w.remote = false; w.pet = null; };
@@ -94,7 +95,7 @@ export function createFolk(world, seed = SEED + 13) {
 
   /** Somebody has given them cause. */
   function provoke(w, trigger, player) {
-    if (w.cool > 0 || w.state === TALK) return;
+    if (w.cool > 0 || w.state > IDLE) return;
     // most people let it go
     if (random() >= SPEAKS[trigger]) { w.cool = 4; return; }
     const t = temperOf(w.seed);
@@ -147,10 +148,35 @@ export function createFolk(world, seed = SEED + 13) {
     return { x, y, speed: FOLK.walk * (0.85 + w.odd * 0.3) };
   }
 
+  /** Set about, or mobbing somebody: nothing else is on their mind. */
+  function react(w, ctx, dt) {
+    w.sayT -= dt;
+    w.px = w.x; w.py = w.y; w.pa = w.a;
+    const goal = behave(w, ctx.players, dt);
+    if (goal) {
+      const d = Math.hypot(goal.x - w.x, goal.y - w.y) || 1, a = Math.atan2(goal.y - w.y, goal.x - w.x);
+      const step = Math.min(d, goal.speed * dt);
+      w.x += Math.cos(a) * step; w.y += Math.sin(a) * step;
+      w.a = a;
+    }
+    if (w.state !== DOWN) {
+      const flee = danger(w.x, w.y, ctx.cars, 0.7);
+      if (flee) { w.x += flee.x * 6 * dt; w.y += flee.y * 6 * dt; }
+      pushOut(world, w, ctx.cars);
+      clearOfCars(w, ctx.cars);
+    }
+    w.speed = Math.hypot(w.x - w.px, w.y - w.py) / dt;
+    if (w.state === IDLE && !w.loose) w.s = ground.nearest(w.path, w.x, w.y);
+  }
+
+  /** Somebody has hit one of ours. by: { id, x, y }. Returns true if that knocked them out. */
+  const strike = (w, power, by) => struck(w, power, by, temperOf(w.seed), (o, set, group) => say(o, set, decks.draw(set, group)));
+
   function walkOne(w, ctx, dt) {
     w.cool -= dt; w.shoutCool -= dt; w.latT -= dt; w.ghost -= dt;
     if (w.latT <= 0) w.lat = 0;
     if (w.crossT > 0 && (w.crossT -= dt) <= 0) w.cross = 0;
+    if (w.state >= DOWN) return react(w, ctx, dt);
     const onFoot = ctx.players.filter(p => p.foot && !p.lv && Math.abs(p.x - w.x) < 8 && Math.abs(p.y - w.y) < 8);
 
     // out of the way of traffic first
@@ -251,7 +277,7 @@ export function createFolk(world, seed = SEED + 13) {
       if (w.pet && (!w.remote || !w.loose)) stepDog(world, w, ctx.cars, ctx.loose, dt, events);
       else if (w.pet) clearOfCars(w.pet, ctx.cars);
       // the shove lands on whoever it was meant for, on their own device
-      if (w.shove > 0 && w.target === ctx.id && !w.shoved) { w.shoved = true; events.push({ type: 'shove', x: w.x, y: w.y }); }
+      if (w.shove > 0 && w.target === ctx.id && !w.shoved) { w.shoved = true; events.push({ type: 'shove', x: w.x, y: w.y, goose: w.slot === GOOSE }); }
       else if (!(w.shove > 0)) w.shoved = false;
     }
     step.quiet = ctx.quiet;
@@ -266,6 +292,6 @@ export function createFolk(world, seed = SEED + 13) {
     for (let n = 0; n < (ctx.want ?? FOLK.want) * 3 && active().length < (ctx.want ?? FOLK.want); n++) spawn(ctx, 8);
   }
 
-  return { list, ground, decks, step, prefill, spawn, fill, remove, active, tether: w => tether(world, w),
+  return { list, ground, decks, step, prefill, spawn, fill, remove, active, strike, tether: w => tether(world, w),
     honk: (x, y, id) => honks.push({ x, y, id }), clear: () => list.forEach(remove) };
 }

@@ -22,6 +22,10 @@ const BODY = {
 };
 BODY.taxi = BODY.suv;
 BODY.delivery = BODY.van;
+BODY.police = BODY.watch = BODY.suv;
+BODY.ambulance = BODY.van;
+BODY.fire = BODY.bus;
+const LIVERY = { police: 0xf3f1ea, watch: 0xd8f23c, ambulance: 0xf2d22c };
 export const LIVERY_PAINT = [0x3f7a4a, 0xf08a28, 0x8fbf3c, 0x1f4f86, 0xf3f1ea, 0x1f5a41];   // in the order of the businesses
 // cab: [rear, front] at the waist and at the roof, as shares of the length; h: its height
 const CAB = {
@@ -30,7 +34,8 @@ const CAB = {
   sport: { low: [-0.3, 0.14], high: [-0.17, -0.06], h: 0.36, body: 0.4 },
   taxi:  { low: [-0.44, 0.17], high: [-0.4, 0.04], h: 0.72, body: 0.62 },
 };
-const isVan = type => type === 'van' || type === 'delivery';
+CAB.police = CAB.watch = CAB.suv;
+const isVan = type => type === 'van' || type === 'delivery' || type === 'ambulance';
 
 function outline(half, len, wid, inset = 1) {
   const left = half.map(([x, z]) => [x * len * inset, z * wid * inset]);
@@ -46,7 +51,7 @@ const wheelSpots = (len, wid) => [1, -1].flatMap(end => [1, -1].map(side => ({ x
 function bodyGeometry(type, spec, colour, wheels) {
   if (isBig(type)) return bigGeometry(type, spec);
   const l = spec.len, w = spec.wid, s = shapes();
-  const paint = type === 'delivery' ? LIVERY_PAINT[colour % LIVERY_PAINT.length] : type === 'taxi' ? 0x2e2b36 : PAINT[colour % PAINT.length];
+  const paint = LIVERY[type] ?? (type === 'delivery' ? LIVERY_PAINT[colour % LIVERY_PAINT.length] : type === 'taxi' ? 0x2e2b36 : PAINT[colour % PAINT.length]);
   const dark = new THREE.Color(paint).multiplyScalar(0.78).getHex();
   if (wheels) for (const q of wheelSpots(l, w)) s.wheel(q.x, WHEEL.r, q.z, WHEEL.r, WHEEL.wide, TYRE, HUB);
   const half = BODY[type], body = isVan(type) ? 0.75 : CAB[type].body, base = 0.3, top = base + body;
@@ -84,12 +89,19 @@ function bodyGeometry(type, spec, colour, wheels) {
     if (type === 'taxi') {
       s.box(l * (cab.high[0] + cab.high[1]) / 2, y + 0.24, 0, 0.45, 0.26, 0.9, 0xf2c13c, 0xffe27a);
     }
-    if (type === 'suv') {
+    if (type === 'suv' || type === 'police' || type === 'watch') {
       for (const z of [w * 0.29, -w * 0.29]) s.box(l * (cab.high[0] + cab.high[1]) / 2, y + 0.17, z, l * 0.44, 0.08, 0.09, TRIM);
       for (const x of [-0.3, -0.16, -0.02]) s.box(l * x, y + 0.17, 0, 0.09, 0.06, w * 0.6, TRIM);
       s.wheel(-l / 2 - 0.05, top - 0.15, 0, 0.3, 0.2, TYRE, HUB);
     }
   }
+  // the markings, so that you know who is coming
+  const band = { police: [0x1f4fc4, 0xf2d22c], watch: [0x2f6a3c, 0x2f6a3c], ambulance: [0x2f8f55, 0x2f8f55] }[type];
+  if (band) {
+    for (let i = 0; i < 6; i++) for (const z of [w / 2 + 0.01, -w / 2 - 0.01]) s.box(-l * 0.36 + i * l * 0.14, top - 0.26, z, l * 0.14, 0.24, 0.04, band[i % 2]);
+    s.box(l * 0.34, top + 0.02, 0, l * 0.18, 0.03, w * 0.5, band[0]);
+  }
+  if (type === 'ambulance') for (const [a, b] of [[0.9, 0.32], [0.32, 0.9]]) s.box(-l * 0.17, top + 1.2, 0, a, 0.05, b, 0x2f8f55);
   const nose = isVan(type) ? l * 0.33 : l * CAB[type].low[1];
   for (const z of [1, -1]) {
     s.box(nose - 0.05, top + 0.08, z * (w / 2 + 0.08), 0.18, 0.13, 0.22, paint);            // wing mirrors

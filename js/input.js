@@ -16,6 +16,7 @@ export function createInput(root) {
   };
   const curved = v => Math.sign(v) * Math.abs(v) ** STEER.curve;
   let keySteer = 0, readAt = performance.now();
+  let click = null;          // where the mouse button went down, or is being held
   let wheel = false;        // in a car the left thumb is a steering wheel
 
   const use = kind => {
@@ -33,6 +34,8 @@ export function createInput(root) {
     if (k === 'KeyE' || k === 'Enter') actions.push('getin');
     if (k === 'KeyM' || k === 'Escape') actions.push(k === 'KeyM' ? 'map' : 'closemap');
     if (k === 'KeyH') actions.push('horn');
+    if (k === 'KeyQ') actions.push('weapon');
+    if (k === 'KeyF' || k === 'KeyJ') actions.push('attack');
   });
   addEventListener('keyup', e => keys.delete(e.code));
   const letGo = () => {
@@ -89,14 +92,26 @@ export function createInput(root) {
   }
   addEventListener('contextmenu', e => e.preventDefault());
 
+  // a mouse aims: click where you want the bat or the scone to go
+  const canvas = root.querySelector('#game');
+  canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    use('keys');
+    click = { x: e.clientX, y: e.clientY };
+    actions.push('attack');
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => { if (click) click = { x: e.clientX, y: e.clientY }; });
+  for (const type of ['pointerup', 'pointercancel', 'blur']) canvas.addEventListener(type, () => { click = null; });
+
   function readPad() {
     const g = [...(navigator.getGamepads?.() || [])].find(Boolean);
     if (!g) return null;
     const pressed = g.buttons.map(b => b.pressed);
-    for (const [i, action] of [[3, 'getin'], [8, 'map'], [10, 'horn']]) if (pressed[i] && !pad.buttons[i]) actions.push(action);
+    for (const [i, action] of [[3, 'getin'], [8, 'map'], [10, 'horn'], [2, 'attack'], [4, 'weapon']]) if (pressed[i] && !pad.buttons[i]) actions.push(action);
     pad.buttons = pressed;
     const dead = v => Math.abs(v) < 0.18 ? 0 : v;
-    const out = { x: dead(g.axes[0] || 0), y: dead(g.axes[1] || 0), go: g.buttons[7]?.value || 0, stop: g.buttons[6]?.value || 0, a: !!pressed[0] };
+    const out = { x: dead(g.axes[0] || 0), y: dead(g.axes[1] || 0), go: g.buttons[7]?.value || 0, stop: g.buttons[6]?.value || 0, a: !!pressed[0], hit: !!pressed[2] };
     if (out.x || out.y || out.go > 0.1 || out.stop > 0.1 || out.a) use('pad');
     return out;
   }
@@ -131,6 +146,9 @@ export function createInput(root) {
       out.mx = kx + (g ? g.x : 0) + (s ? s.dx : 0);
       out.my = ky + (g ? g.y : 0) + (s ? s.dy : 0);
       out.sprint = has('ShiftLeft', 'ShiftRight') || !!g?.a || (!!s && Math.hypot(s.dx, s.dy) > 0.95);
+      // held down, it keeps swinging
+      out.attack = has('KeyF', 'KeyJ') || held.has('attack') || !!g?.hit || !!click;
+      out.aimAt = click;
     }
     return out;
   }

@@ -12,6 +12,7 @@ import { createFolk } from './townsfolk.js';
 import { createCats } from './animals.js';
 import { createPuddles } from './puddles.js';
 import { createPigeons } from './pigeons.js';
+import { createTrouble } from './trouble.js';
 
 const START_NAME = 'Vinny & Ted';
 const PARKED = 90;
@@ -25,12 +26,14 @@ export function createGame(map) {
   person.a = start.person.a;
   const cars = [createCar('hatch', start.car.x, start.car.y, start.car.a, 0)];
   parkCars(world, cars, start);
+  parkServices(world, cars);
   const game = { world, start, person, cars, car: null, time: 0, repairs: [], events: [], all: cars,
     traffic: createTraffic(world), trains: createTrains(map), carriages: [], queue: [], loose: createLoose(), clock: SOLO_START, clockOffset: null, want: undefined, wantFolk: undefined };
   game.folk = createFolk(world);
   game.cats = createCats(world, cars.slice(1), game.folk.ground.quiet);
   game.puddles = createPuddles(world);
   game.pigeons = createPigeons(game.folk.ground.paths, game.folk.ground.pose, start.person);
+  game.trouble = createTrouble(game);
   return game;
 }
 
@@ -79,7 +82,8 @@ function shoved(game) {
     if (e.type !== 'shove') continue;
     if (game.car) { game.car.jolt = 1; continue; }
     const p = game.person, dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
-    p.vx += dx / d * 9; p.vy += dy / d * 9;
+    const push = e.goose ? 9 : 4;
+    p.vx += dx / d * push; p.vy += dy / d * push;
   }
 }
 
@@ -153,6 +157,33 @@ function parkCars(world, cars, start) {
   parkBadly(world, cars, random, clear);
 }
 
+// A police car at the Town Hall, an ambulance at the medical centre and a fire engine at Holtspur.
+function parkServices(world, cars) {
+  for (const [type, place] of [['police', 'townhall'], ['ambulance', 'medical'], ['fire', 'holtspur']]) {
+    const poi = world.map.pois[place];
+    const spots = [];
+    for (const s of world.roads.near(poi.x, poi.y, 90)) {
+      if (s.lv || s.e.t === 'track' || s.w < 5) continue;
+      const len = Math.hypot(s.bx - s.ax, s.by - s.ay);
+      for (let d = 4; d < len - 4; d += 4) {
+        for (const side of [1, -1]) {
+          const ux = (s.bx - s.ax) / len, uy = (s.by - s.ay) / len, off = s.w / 2 - TYPES[type].wid / 2 - 0.1;
+          const x = s.ax + ux * d - uy * side * off, y = s.ay + uy * d + ux * side * off;
+          spots.push({ x, y, a: Math.atan2(uy, ux) + (side > 0 ? Math.PI : 0), d: Math.hypot(x - poi.x, y - poi.y) });
+        }
+      }
+    }
+    spots.sort((a, b) => a.d - b.d);
+    for (const p of spots) {
+      const car = createCar(type, p.x, p.y, p.a, 0);
+      if (cars.some(c => Math.hypot(c.x - p.x, c.y - p.y) < 9)) continue;
+      if ([...world.solids.near(p.x, p.y, 7)].some(s => s.r === undefined && s.lv === 0 && segmentContact(car, s))) continue;
+      cars.push(car);
+      break;
+    }
+  }
+}
+
 // 4x4s across two spaces, as is traditional.
 function parkBadly(world, cars, random, clear) {
   const lots = world.map.areas.filter(a => a.k === 'bays' || a.k === 'park_lot');
@@ -177,7 +208,7 @@ export function carInReach(game) {
   let best = null, bestD = 1.8;
   // parked cars, and anybody else's once it is going slowly enough
   for (const c of game.all) {
-    if (c.off || (c.driver && c.driver !== 'ai') || c.lv !== p.lv || Math.abs(c.x - p.x) > 8 || Math.abs(c.y - p.y) > 8 || speedOf(c) > 4) continue;
+    if (c.off || c.wreck || c.burning || (c.driver && c.driver !== 'ai') || c.lv !== p.lv || Math.abs(c.x - p.x) > 8 || Math.abs(c.y - p.y) > 8 || speedOf(c) > 4) continue;
     const pts = corners(c);
     const d = Math.min(...pts.map((a, i) => nearSeg(p.x, p.y, ...a, ...pts[(i + 1) % 4]).d));
     if (d < bestD) { best = c; bestD = d; }
@@ -253,6 +284,7 @@ export function stepGame(game, input, dt) {
   game.cats.step(game.clock, game.all, game.world.broken, dt);
   game.pigeons.step(movers(game), dt);
   shoved(game);
+  game.trouble.step(players(game), dt);
   spills(game);
   game.loose.step(game.world, game.all, dt);
   repair(game);

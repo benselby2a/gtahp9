@@ -5,7 +5,9 @@ import { createRenderer, LEVELS } from './render.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { createQuality } from './quality.js';
-import { unlock, horn, thud, alarm, beep, bark } from './audio.js';
+import { unlock, horn, thud, alarm, beep, bark, siren, whoosh, smack, boom, fanfare } from './audio.js';
+import { createTroubleHud } from './troublehud.js';
+import { sirenOn } from './units.js';
 import { createShare } from './share.js';
 import { createLobby } from './lobby.js';
 import { createFriends } from './friends.js';
@@ -40,6 +42,7 @@ function start() {
   const view = createRenderer($('game'), game);
   const input = createInput(document.body);
   const hud = createHud(game, params.has('fps') ? {} : null);
+  const trouble = createTroubleHud(game);
   const quality = createQuality(LEVELS.length, view.setQuality);
   if (params.has('fps')) $('fps').hidden = false;
   startTraffic(game);
@@ -79,10 +82,21 @@ function start() {
   $('loading').textContent = '';
   play.addEventListener('click', begin);
 
+  let swing = false, wailed = 0;
+  // the nearest siren, heard now and again
+  function sirens(now) {
+    if (now - wailed < 650) return;
+    let near = Infinity;
+    for (const c of game.all) if (sirenOn(c)) near = Math.min(near, earshot(c));
+    if (near < 90) { wailed = now; siren(1 - near / 100); }
+  }
+
   function act(action) {
     if (action === 'getin') getInOrOut(game);
     else if (action === 'map') hud.toggleMap();
     else if (action === 'closemap') hud.toggleMap(false);
+    else if (action === 'attack') swing = true;
+    else if (action === 'weapon') game.trouble.weapons.next();
     else if (action === 'horn' && game.car) { horn(); game.share.horn(); honked(game, game.car.x, game.car.y); }
   }
 
@@ -92,11 +106,15 @@ function start() {
     let controls = input.read(!!game.car);
     if (playing) for (const a of input.actions.splice(0)) act(a);
     else input.actions.length = 0;
-    if (!playing || hud.mapOpen) controls = {};
+    if (!playing || hud.mapOpen || trouble.open) { controls = {}; swing = false; }
+    const aim = controls.aimAt && view.groundAt(controls.aimAt.x, controls.aimAt.y), me = game.person;
+    game.trouble.aimAt = aim ? Math.atan2(aim.y - me.y, aim.x - me.x) : null;
+    if (playing && (swing || controls.attack)) game.trouble.attack = true;
     owed = Math.min(owed + dt, 5 * STEP);
     while (owed >= STEP) {
       owed -= STEP;
       stepGame(game, controls, STEP);
+      swing = false;
       if (game.car?.jolt) { game.car.jolt = 0; view.jolt(); }
       for (const e of game.events) {
         view.effect(e);
@@ -104,12 +122,19 @@ function start() {
         if (e.type === 'alarm' && earshot(e.car) < 60) alarm();
         if (e.type === 'honk') honk(e);
         if (e.type === 'bark' && earshot(e) < 30) bark(1 - earshot(e) / 30);
+        if (e.type === 'swing') whoosh();
+        if (e.type === 'thwack' || e.type === 'hurt') smack();
+        if (e.type === 'bang' && earshot(e) < 80) boom();
+        if (e.type === 'arrested' || e.type === 'hospital') fanfare();
+        trouble.event(e);
       }
       for (const e of game.share.step(now - owed * 1000, game.events)) {
         if (e.type === 'horn') {
           if (earshot(e) < 80) horn(0.5);
           honked(game, e.x, e.y, e.from);
-        } else if (e.type === 'honk') honk(e);
+        } else if (e.type === 'struck') game.trouble.landed(e.hit, e.from);
+        else if (e.type === 'shot') game.trouble.weapons.show(e.shot);
+        else if (e.type === 'honk') honk(e);
         else if (e.type === 'spill') spillLoad(game, e.car);
         else view.effect(e);
       }
@@ -125,6 +150,8 @@ function start() {
     }
     drawFriends(owed / STEP);
     view.draw(owed / STEP, dt);
+    if (playing) sirens(now);
+    trouble.update(dt);
     hud.update(dt);
     hud.frame(ms, view.view.level);
     quality.frame(ms);

@@ -7,7 +7,7 @@ const GLASS = 0x2d4256, TYRE = 0x1d1b22, HUB = 0xb9bcc4, TRIM = 0x2a2830;
 function wheelsOf(type, l, w) {
   const z = w / 2 - 0.12;
   const pair = (x, r, wide, steer, out = z) => [[x, out, r, wide, steer], [x, -out, r, wide, steer]];
-  if (type === 'bus') return [...pair(l * 0.34, 0.5, 0.36, true), ...pair(-l * 0.3, 0.5, 0.42, false)];
+  if (type === 'bus' || type === 'fire') return [...pair(l * 0.34, 0.5, 0.36, true), ...pair(-l * 0.3, 0.5, 0.42, false)];
   if (type === 'float') return [...pair(l * 0.32, 0.3, 0.28, true), ...pair(-l * 0.3, 0.3, 0.3, false)];
   return [...pair(l * 0.34, 0.4, 0.3, true, z - 0.15), ...pair(-l * 0.22, 0.75, 0.5, false, w / 2 - 0.05)];
 }
@@ -29,6 +29,19 @@ const BODIES = {
     for (const x of [-l * 0.25, l * 0.1]) s.box(x, 2.36, 0, 1.6, 0.14, w * 0.5, 0xd9d2c4);
     s.box(l / 2 - 0.02, 2.1, 0, 0.1, 0.28, w * 0.7, 0x1d1b22);
     lamps(s, l, w, 0.7);
+  },
+  fire(s, l, w) {
+    const red = 0xd32f24, silver = 0xc9ccd4;
+    s.box(0, 0.75, 0, l, 0.6, w, red);
+    s.box(l * 0.33, 1.6, 0, l * 0.3, 1.1, w * 0.98, red);
+    s.box(l * 0.41, 1.75, 0, l * 0.16, 0.55, w, GLASS);
+    s.box(-l * 0.16, 1.55, 0, l * 0.66, 1.0, w, red, 0xb0261d);
+    for (const z of [w * 0.22, -w * 0.22]) s.box(-l * 0.14, 2.2, z, l * 0.68, 0.1, 0.12, silver);       // the ladder
+    for (let x = -0.44; x < 0.18; x += 0.09) s.box(l * x, 2.2, 0, 0.09, 0.08, w * 0.44, silver);
+    for (const z of [w / 2 + 0.01, -w / 2 - 0.01]) s.box(-l * 0.05, 1.05, z, l * 0.9, 0.16, 0.04, 0xf2d22c);
+    s.post(l * 0.22, 0, 0.16, 0.16, 2.1, 2.45, TRIM, 8);                                                // the water cannon
+    s.box(l * 0.27, 2.42, 0, 0.7, 0.16, 0.16, silver);
+    lamps(s, l, w, 0.75);
   },
   float(s, l, w) {
     const cream = 0xf4edd4, blue = 0x3f7fc0;

@@ -77,3 +77,20 @@ h1 { margin: 0; font-size: clamp(36px, 12vw, 58px); line-height: 1.05; color: #f
 .bubble::before { content: ''; position: absolute; top: 100%; left: var(--tail, 50%); width: 3px; margin-left: -1.5px; height: var(--stalk, 0px); background: #2b2233; }
 .bubble::after { content: ''; position: absolute; top: 100%; left: var(--tail, 50%); margin-left: -8px; border: 8px solid transparent; border-top: 10px solid #2b2233; border-bottom: 0; }
 body:not(.playing) #bubbles { visibility: hidden; }
+
+#status { position: absolute; right: calc(10px + env(safe-area-inset-right)); top: calc(46px + env(safe-area-inset-top)); display: grid; justify-items: end; gap: 4px; pointer-events: none !important; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+#stars { font-size: 20px; color: #ffd45c; letter-spacing: 2px; text-align: right; }
+#stars small { display: block; font-size: 12px; letter-spacing: 0; color: #fff; }
+#health { width: 110px; height: 12px; background: #2b2233; border: 2px solid #fff; border-radius: 6px; overflow: hidden; }
+#health i { display: block; height: 100%; background: #e8403a; }
+#money { font-size: 15px; }
+#notice { position: absolute; left: 50%; top: calc(56px + env(safe-area-inset-top)); transform: translateX(-50%); width: max-content; max-width: min(320px, 56vw); background: #2b2233ee; border: 2px solid #fff; border-radius: 10px; padding: 5px 12px; text-align: center; font-size: 14px; pointer-events: none !important; }
+#fight { position: absolute; right: calc(12px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 10px; pointer-events: none !important; }
+#fight > * { pointer-events: auto; }
+#attack { width: 92px; height: 92px; background: #b8473cdd; font-size: 20px; touch-action: none; }
+#weapon { min-width: 76px; background: #2b2233cc; font-size: 14px; }
+.driving #fight, body:not(.touch) #attack { display: none; }
+body:not(.touch) #fight { bottom: 20px; }
+#caught { position: fixed; inset: 0; display: grid; place-items: center; background: #2b223388; padding: 16px; z-index: 5; }
+#caught h2 { margin: 0; font-size: 30px; color: #ffd45c; }
+#caught button { margin-top: 14px; background: #2f8f55; }

@@ -12,6 +12,11 @@ export const TYPES = {
   delivery: { len: 5.2, wid: 2.1, mass: 2.6, accel: 6.5, top: 27, reverse: 7, brake: 14, grip: 8, slide: 2.0, turn: 1.75, offroad: 0.55 },
   bus:      { len: 10,  wid: 2.5, mass: 9,   accel: 3.5, top: 20, reverse: 5, brake: 11, grip: 9, slide: 2.5, turn: 1.3, offroad: 0.4 },
   float:    { len: 3.9, wid: 1.9, mass: 2.4, accel: 3,  top: 6.7, reverse: 3, brake: 12, grip: 9, slide: 3,   turn: 2.25, offroad: 0.5 },
+  // emergency vehicles
+  police:    { len: 4.7, wid: 2.0, mass: 1.8, accel: 11,  top: 33, reverse: 9, brake: 24, grip: 9, slide: 1.8, turn: 2.3, offroad: 0.6 },
+  watch:     { len: 4.7, wid: 2.0, mass: 2.2, accel: 8,   top: 28, reverse: 8, brake: 19, grip: 9, slide: 2.2, turn: 2.0, offroad: 0.85 },
+  ambulance: { len: 5.6, wid: 2.2, mass: 3.0, accel: 8,   top: 29, reverse: 7, brake: 18, grip: 9, slide: 2.2, turn: 2.0, offroad: 0.55 },
+  fire:      { len: 7.6, wid: 2.5, mass: 8,   accel: 5.5, top: 24, reverse: 6, brake: 15, grip: 9, slide: 2.5, turn: 1.7, offroad: 0.5 },
   tractor:  { len: 4.2, wid: 2.3, mass: 3.2, accel: 4,  top: 11,  reverse: 5, brake: 14, grip: 9, slide: 3,   turn: 2.0, offroad: 1 },
 };
 export const CRASH = {
@@ -91,7 +96,7 @@ export function stepCars(world, cars, controls, dt, events = []) {
   for (const c of cars) {
     c.px = c.x; c.py = c.y; c.pa = c.a;
     if (!moving(c)) continue;
-    drive(world, c, (c.driver && controls(c)) || {}, dt);
+    drive(world, c, (!c.wreck && c.driver && controls(c)) || {}, dt);
     fastest = Math.max(fastest, speedOf(c) + Math.abs(c.w) * c.spec.len / 2);
     active.push(c);
   }

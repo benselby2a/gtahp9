@@ -1,0 +1,66 @@
+// What trouble puts on the screen: health, stars, money, short notices and the card you get
+// when you are arrested or knocked out.
+import { UI, WANTED_NAMES, WANTED_GONE, ARRESTED, HOSPITAL, NOTICES, WEAPON_NAMES } from './text.js';
+import { TROUBLE } from './trouble.js';
+
+const $ = id => document.getElementById(id);
+const pick = list => list[Math.floor(Math.random() * list.length)];
+
+export function createTroubleHud(game) {
+  const stars = $('stars'), bar = $('health'), fill = bar.firstElementChild, money = $('money'),
+    notice = $('notice'), card = $('caught'), weapon = $('weapon');
+  const [title, words, button] = card.firstElementChild.children;
+  let left = 0, opened = 0, shown = '';
+  bar.setAttribute('aria-label', UI.health);
+  weapon.setAttribute('title', UI.swap);
+  // not too quick, or a thumb already on its way down dismisses it unread
+  button.addEventListener('click', () => { if (performance.now() - opened > 500) card.hidden = true; });
+  addEventListener('keydown', e => { if (!card.hidden && e.code === 'Enter' && performance.now() - opened > 800) card.hidden = true; });
+
+  function say(text, seconds = 3.5) {
+    notice.textContent = text;
+    notice.hidden = false;
+    left = seconds;
+  }
+  function caught(heading, line) {
+    title.textContent = heading;
+    words.textContent = line;
+    card.hidden = false;
+    opened = performance.now();
+    notice.hidden = true;
+    stars.hidden = true;
+  }
+
+  return {
+    get open() { return !card.hidden; },
+    event(e) {
+      if (e.type === 'arrested') caught(UI.arrestedTitle, pick(ARRESTED).replace('{n}', e.amount));
+      else if (e.type === 'hospital') caught(UI.hospitalTitle, pick(HOSPITAL).replace('{n}', e.amount));
+      else if (e.type === 'ticket') say(NOTICES.ticket.replace('{n}', e.amount), 5);
+      else if (e.type === 'report') say(NOTICES.report);
+      else if (e.type === 'animal') say(NOTICES.animal);
+      else if (e.type === 'stars' && card.hidden) {
+        if (!e.stars) say(pick(WANTED_GONE));
+        else if (e.stars > e.was) say(`${UI.wanted}: ${WANTED_NAMES[e.stars]}`);
+      }
+    },
+    update(dt) {
+      const t = game.trouble, n = t.wanted.stars;
+      const key = `${n} ${Math.ceil(t.hp)} ${t.money} ${t.weapons.state.choice} ${n && !t.wanted.seen}`;
+      if (left > 0 && (left -= dt) <= 0) notice.hidden = true;
+      if (key === shown) return;
+      shown = key;
+      stars.hidden = !n;
+      stars.textContent = '★'.repeat(n) + '☆'.repeat(5 - n);
+      // faint while nobody can see you
+      stars.style.opacity = t.wanted.seen ? 1 : 0.55;
+      const name = document.createElement('small');
+      name.textContent = WANTED_NAMES[n];
+      stars.append(name);
+      fill.style.width = `${t.hp / TROUBLE.health * 100}%`;
+      bar.setAttribute('aria-valuenow', Math.ceil(t.hp));
+      money.textContent = `£${t.money}`;
+      weapon.textContent = WEAPON_NAMES[t.weapons.state.choice];
+    },
+  };
+}
