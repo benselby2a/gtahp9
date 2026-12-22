@@ -12,3 +12,12 @@ export function darkness(hour) {
 }
 /** Where the clock stands when a game starts alone: mid-morning. */
 export const SOLO_START = DAY.start / 24 * DAY.seconds;
+
+const SUN = { rise: 4.8, set: 20.7, low: 0.38, high: 0.95 };      // hours, and radians above the ground
+/** Which way the sun is, as [east, up, south]: it crosses from east to west by way of the south. */
+export function sunAt(hour) {
+  const t = clamp((hour - SUN.rise) / (SUN.set - SUN.rise), 0, 1), round = t * Math.PI, up = SUN.low + (SUN.high - SUN.low) * Math.sin(round);
+  return [Math.cos(round) * Math.cos(up), Math.sin(up), (0.25 + 0.75 * Math.sin(round)) * Math.cos(up)].map((v, _, a) => v / Math.hypot(...a));
+}
+/** The hour to light the town by when someone has asked for it always to be day. */
+export const daytime = hour => 8 + hour / 24 * 9;

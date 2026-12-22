@@ -26,17 +26,22 @@ import { createRouteLine } from './routeline.js';
 import { lookOf, lookKey } from './characters.js';
 import { holdWeapon } from './weaponmodels.js';
 import { WEAPON } from './weapons.js';
+import { createSun } from './sunlight.js';
+import { hourAt, daytime } from './daynight.js';
+import { TRAFFIC } from './traffic.js';
+import { settings } from './settings.js';
 import { rng, SEED, lerp, wrap, clamp, inPoly } from './util.js';
 import { roadAt, buildingAt, MAIN } from './world.js';
 import { BUSINESSES, MADE_UP, SIGNS, ROAD_CLOSED, SHOUTS, ARGUE, JACKED, YIELD } from './text.js';
 
 const SIGN_NEAR = 95, SIGN_FAR = 140;
+// sun: real shadows, rather than ones painted on the ground; rich: brick, tiles, grass and so on
 // leaves: how near a tile of trees must be, in metres, to be drawn in full
 export const LEVELS = [
-  { leaves: 25, ratio: 2, shadows: true, windows: true, detail: 2, wheels: true, traffic: 20, folk: 25 },
-  { leaves: 12, ratio: 1.5, shadows: true, windows: true, detail: 2, wheels: true, traffic: 20, folk: 25 },
-  { leaves: 0, ratio: 1.25, shadows: true, windows: true, detail: 1, wheels: true, traffic: 16, folk: 20 },
-  { leaves: -999, ratio: 1, shadows: false, windows: false, detail: 0, wheels: false, traffic: 12, folk: 14 },
+  { sun: true, rich: true, leaves: 25, ratio: 2, shadows: true, windows: true, detail: 2, wheels: true, traffic: 20, folk: 25 },
+  { sun: true, rich: true, leaves: 12, ratio: 1.5, shadows: true, windows: true, detail: 2, wheels: true, traffic: 20, folk: 25 },
+  { sun: false, rich: true, leaves: 0, ratio: 1.25, shadows: true, windows: true, detail: 1, wheels: true, traffic: 16, folk: 20 },
+  { sun: false, rich: false, leaves: -999, ratio: 1, shadows: false, windows: false, detail: 0, wheels: false, traffic: 12, folk: 14 },
 ];
 
 const CAR_SEEN = 150;      // metres: well beyond the edges of the picture at any zoom
@@ -45,7 +50,7 @@ export function createRenderer(canvas, game) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   const scene = new THREE.Scene();
   const rig = createCamera(scene, game), { camera, view } = rig;
-  const town = buildTown(game.world);
+  const town = buildTown(game.world), sun = createSun(renderer, scene);
   scene.add(town.group);
 
   const cars = game.cars.map(c => { const m = carModel(c.type, c.spec, c.colour); scene.add(m); return m; });
@@ -69,10 +74,10 @@ export function createRenderer(canvas, game) {
   function setQuality(level) {
     rig.setLevel(level);
     const q = LEVELS[level];
-    for (const m of town.shadows) m.visible = q.shadows;
+    for (const m of town.shadows) m.visible = q.shadows && !q.sun;
+    sun.setLevel(q.sun, q.rich);
     for (const m of town.windows) m.visible = q.windows;
     town.detail.setLevel(q.detail);
-    game.want = q.traffic;
     game.wantFolk = q.folk;
     resize();
   }
@@ -173,12 +178,15 @@ export function createRenderer(canvas, game) {
     const driven = traffic.driven();
     game.cars.forEach((c, i) => { if (c.driver && !c.off && !c.spec.toy) driven.push([cars[i], c]); });
     night.update(driven);
+    game.want = LEVELS[view.level].traffic * lerp(1, TRAFFIC.night, night.darkness);      // quieter roads after dark
     scenery.update(view, dt, LEVELS[view.level].detail, night.darkness);
     xmas?.update(night.darkness);
     camera.updateMatrixWorld();
     bubbles([...speakers(), ...folk.speakers(), ...trouble.speakers(), ...story.speakers()], me);
     // hidden things need no positions working out: with all the pools, that is most of the scene
     for (const o of scene.children) o.matrixWorldAutoUpdate = o.visible;
+    const hour = hourAt(game.clock);
+    sun.update(view, settings.sky === 'day' ? daytime(hour) : hour, night.darkness);
     renderer.render(scene, camera);
   }
 
@@ -222,6 +230,7 @@ export function createRenderer(canvas, game) {
 
   const onView = o => Math.hypot(o.x - view.x, o.y - view.y) < (view.chase ? 60 : 40);
   function effect(e) {
+    if (e.type === 'smash' || e.type === 'broken' || e.type === 'repair') sun.changed();
     const mine = e.car && e.car === game.car;
     if (e.type === 'splash' && onView(e)) { fx.splash(e); if (mine) fx.shout('splash', e.x, e.y); }
     else if (e.type === 'crash' && e.speed > 6 && onView(e)) fx.shout('crash', e.x, e.y);

@@ -2,6 +2,7 @@
 // Every drawing function accepts a missing list and does nothing, so the same code can
 // build the plain town at the start and the close-up detail later.
 import * as THREE from '../lib/three.module.min.js';
+import { KIND } from './surfaces.js';
 
 export const TILE = 220;
 
@@ -17,13 +18,17 @@ export class Tiles {
 export const list = layer => ({ layer, pos: [], col: [] });
 
 const tmp = new THREE.Color();
+let kind = KIND.plain;
+/** What everything drawn inside is made of. */
+export function as(what, draw) { const was = kind; kind = what; draw(); kind = was; }
+
 export const shaded = (hex, k) => tmp.setHex(hex).multiplyScalar(k).getHex();
 
 export function tri(t, a, b, c, colour, shade = 1) {
   if (!t) return;
   tmp.setHex(colour).multiplyScalar(shade);
   const r = Math.min(255, tmp.r * 255 + 0.5), g = Math.min(255, tmp.g * 255 + 0.5), bl = Math.min(255, tmp.b * 255 + 0.5);
-  for (const v of [a, b, c]) { t.pos.push(v[0], v[1], v[2]); t.col.push(r, g, bl); }
+  for (const v of [a, b, c]) { t.pos.push(v[0], v[1], v[2]); t.col.push(r, g, bl, kind); }
 }
 // every face is double-sided, so winding never matters
 export const quad = (t, a, b, c, d, colour, shade) => { tri(t, a, b, c, colour, shade); tri(t, a, c, d, colour, shade); };
@@ -97,23 +102,33 @@ export function dashes(t, p, width, y, colour, on, off) {
 }
 
 export const light = [-0.55, -0.83];
-export const shadeOf = (nx, nz) => 0.82 + 0.2 * (nx * light[0] + nz * light[1]);
-
 /** A box turned to face (ux, uz): `long` runs that way, `wide` across it. */
 export function box(t, x, z, ux, uz, long, wide, y0, y1, colour, lid = 1.1) {
   if (!t) return;
   const at = (a, c, y) => [x + ux * a * long / 2 - uz * c * wide / 2, y, z + uz * a * long / 2 + ux * c * wide / 2];
   quad(t, at(-1, -1, y1), at(1, -1, y1), at(1, 1, y1), at(-1, 1, y1), colour, lid);
-  for (const [a, b, nx, nz] of [[[-1, -1], [1, -1], uz, -ux], [[-1, 1], [1, 1], -uz, ux], [[-1, -1], [-1, 1], -ux, -uz], [[1, -1], [1, 1], ux, uz]]) {
-    quad(t, at(a[0], a[1], y0), at(b[0], b[1], y0), at(b[0], b[1], y1), at(a[0], a[1], y1), colour, shadeOf(nx, nz));
+  for (const [a, b] of [[[-1, -1], [1, -1]], [[-1, 1], [1, 1]], [[-1, -1], [-1, 1]], [[1, -1], [1, 1]]]) {
+    quad(t, at(a[0], a[1], y0), at(b[0], b[1], y0), at(b[0], b[1], y1), at(a[0], a[1], y1), colour);
   }
 }
 export const block = (t, x, y, z, w, h, d, colour) => box(t, x, z, 1, 0, w, d, y, y + h, colour);
 
+/** Which way each flat face looks, four bytes a corner. The light works out which side you see. */
+function facing(pos) {
+  const out = new Int8Array(pos.length / 3 * 4);
+  for (let i = 0, o = 0; i < pos.length; i += 9) {
+    const ax = pos[i + 3] - pos[i], ay = pos[i + 4] - pos[i + 1], az = pos[i + 5] - pos[i + 2], bx = pos[i + 6] - pos[i], by = pos[i + 7] - pos[i + 1], bz = pos[i + 8] - pos[i + 2];
+    const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, k = 127 / (Math.hypot(x, y, z) || 1);
+    for (let v = 0; v < 3; v++, o += 4) { out[o] = Math.round(x * k); out[o + 1] = Math.round(y * k); out[o + 2] = Math.round(z * k); }
+  }
+  return out;
+}
+
 export function geometry(t) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(t.pos, 3));
-  g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(t.col), 3, true));
+  g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(t.col), 4, true));
+  g.setAttribute('normal', new THREE.BufferAttribute(facing(t.pos), 4, true));
   g.computeBoundingSphere();
   return g;
 }

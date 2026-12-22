@@ -4,6 +4,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { questOf } from './modes.js';
 import { personModel, lookFor, walk } from './figures.js';
 import { shapes, material } from './shapes.js';
+import { CASTS } from './sunlight.js';
 import { dogShape, catShape } from './folkview.js';
 import { nameTag, signModel } from './art.js';
 import { carModel } from './cars.js';
@@ -69,8 +70,8 @@ const PROPS = {
 export function createStoryView(scene, game) {
   const story = game.story, cache = new Map();
   const geometry = (key, make = PROPS[key]) => cache.get(key) || cache.set(key, make()).get(key);
-  const mesh = (key, make) => { const m = new THREE.Mesh(geometry(key, make), material); m.visible = false; scene.add(m); return m; };
-  const person = look => { const m = personModel({ ...CROWN, ...look }); m.visible = false; scene.add(m); return m; };
+  const mesh = (key, make) => { const m = new THREE.Mesh(geometry(key, make), material); m.visible = false; m.layers.enable(CASTS.moving); scene.add(m); return m; };
+  const person = look => { const m = personModel({ ...CROWN, ...look }); m.visible = false; m.layers.enable(CASTS.moving); scene.add(m); return m; };
 
   const cast = Object.entries(story.places.haunts).map(([id, at]) => {
     const model = person(LOOKS[id]), tag = nameTag(CAST[id].name, 0x4a3d5c);

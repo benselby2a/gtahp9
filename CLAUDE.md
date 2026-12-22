@@ -42,6 +42,8 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/deckheight.js` | how high a bridge is at each point |
 | `js/town.js` | puts the town together in tiles; bridges; makes close-up detail near you |
 | `js/buildingstyle.js` | what each part of town is built of: walls, roofs, beams |
+| `js/roofs.js` | pitched roofs: a ridge for each wing of a building |
+| `js/surfaces.js`, `js/sunlight.js` | brick, tiles, grass, glass and paint, worked out in the shader (`KIND`); the sun and its shadows (`sunlit`, `CASTS`) |
 | `js/buildings.js`, `js/ground.js`, `js/plants.js` | houses and shops; ground, roads and markings; trees, hedges, fences |
 | `js/cars.js`, `js/bigcars.js`, `js/figures.js` | car models, wheels and brake lights; people built from parts (`lookFor`) |
 | `js/mesh.js`, `js/shapes.js` | drawing helpers for the fixed town and for moving models |

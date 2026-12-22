@@ -2,6 +2,7 @@
 // signs, and the loads that fall out of vans.
 import * as THREE from '../lib/three.module.min.js';
 import { shapes, material } from './shapes.js';
+import { CASTS } from './sunlight.js';
 import { TILE } from './mesh.js';
 import { heightAt } from './deckheight.js';
 
@@ -45,6 +46,7 @@ export function createStreet(scene, town, game) {
       if (it.id) town.breakables.set(it.id, { mesh, index: i, matrix: it.matrix });
     });
     mesh.computeBoundingSphere();
+    mesh.layers.enable(CASTS.still);
     scene.add(mesh);
   }
 
@@ -55,6 +57,7 @@ export function createStreet(scene, town, game) {
     /** A piece of furniture has been hit: send it tumbling. */
     knock(solid, vx, vy) {
       const mesh = new THREE.Mesh(geometry(solid.type), material);
+      mesh.layers.enable(CASTS.moving);
       mesh.position.set(solid.x, 0, solid.y);
       mesh.rotation.y = -solid.a;
       scene.add(mesh);

@@ -1,7 +1,9 @@
 // Builds the models of things that move out of coloured solids, with the light baked in.
 import * as THREE from '../lib/three.module.min.js';
+import { sunlit } from './sunlight.js';
+import { KIND } from './surfaces.js';
 
-export const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+export const material = sunlit(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
 
 const tmp = new THREE.Color();
 /** The light falls on the model itself, so it turns with it. */
@@ -11,15 +13,29 @@ const shade = (nx, ny, nz) => ny > 0.5 ? 1.08 : ny < -0.5 ? 0.5 : 0.76 + 0.04 * 
 const glow = (nx, ny, nz) => 0.76 + 0.04 * nx + 0.13 * nz + (ny > 0 ? 0.32 : 0.26) * ny;
 const CREASE = 0.62;      // edges sharper than this (the cosine of the turn) stay sharp
 
-/** fine: how many sides round things have, as a share of the most. */
-export function shapes(fine = 1) {
-  const pos = [], col = [];
-  /** k: how light it is, or one for each corner. */
+/** Lit as if facing f, and remembering which way that is. */
+const facing = (f, how = shade) => ({ k: how(...f), f });
+
+/** fine: how many sides round things have, as a share of the most. madeOf: what each colour is (KIND). */
+export function shapes(fine = 1, madeOf = () => KIND.plain) {
+  const pos = [], col = [], nor = [];
+  /** k: how light it is, or { k, f } for each corner of something round. */
   function tri(a, b, c, colour, k, kb = k, kc = k) {
     tmp.setHex(colour);
     const { r, g, b: bl } = tmp;
     pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
-    col.push(r * k, g * k, bl * k, r * kb, g * kb, bl * kb, r * kc, g * kc, bl * kc);
+    let flat = null;
+    for (const one of [k, kb, kc]) {
+      const s = one.k ?? one, kind = madeOf(colour) / 255;
+      if (!one.f && !flat) {
+        const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        flat = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        const m = Math.hypot(...flat) || 1;
+        flat = flat.map(q => q / m);
+      }
+      col.push(r * s, g * s, bl * s, kind);
+      nor.push(...(one.f || flat));
+    }
   }
   const sides = n => Math.max(6, Math.round(n * fine));
   /** A solid between two rings of [x, z] points (the same number of each), with a lid. */
@@ -42,9 +58,9 @@ export function shapes(fine = 1) {
       return [nx * flat, Math.max(0, lean / slant), nz * flat];
     });
     const corner = (f, g) => {
-      if (f[0] * g[0] + f[1] * g[1] + f[2] * g[2] < CREASE) return shade(...f);
+      if (f[0] * g[0] + f[1] * g[1] + f[2] * g[2] < CREASE) return facing(f);
       const x = f[0] + g[0], y = f[1] + g[1], z = f[2] + g[2], len = Math.hypot(x, y, z);
-      return shade(x / len, y / len, z / len);
+      return facing([x / len, y / len, z / len]);
     };
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n, k = corner(face[i], face[(i + n - 1) % n]), l = corner(face[i], face[j]);
@@ -61,7 +77,7 @@ export function shapes(fine = 1) {
       return i => {
         const a = i / n * Math.PI * 2, nx = Math.cos(a) / Math.max(r[1], 0.001), nz = Math.sin(a) / Math.max(r[2], 0.001), m = Math.hypot(nx, nz);
         const len = Math.hypot(rise, lean) || 1;
-        return glow(nx / m * rise / len, lean / len, nz / m * rise / len);
+        return facing([nx / m * rise / len, lean / len, nz / m * rise / len], glow);
       };
     });
     for (let q = 0; q + 1 < rings.length; q++) for (let i = 0; i < n; i++) {
@@ -138,7 +154,8 @@ export function shapes(fine = 1) {
     geometry() {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
       g.computeBoundingSphere();
       return g;
     },

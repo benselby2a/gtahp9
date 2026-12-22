@@ -3,6 +3,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { personModel, lookFor, dropPerson } from './figures.js';
 import { shapes, material } from './shapes.js';
+import { CASTS, smudge } from './sunlight.js';
 import { wordsFor, SET } from './chatter.js';
 import { temperOf, GOOSE, TALK } from './townsfolk.js';
 import { DOWN, FIGHT, FLEE, PHONE } from './reactions.js';
@@ -17,19 +18,21 @@ function posed(look, legs, arms) {
   const model = personModel(look, 0.6), [shadow, ...parts] = model.children;
   model.userData.legs.forEach((l, i) => { l.rotation.z = legs[i]; });
   model.userData.arms.forEach((a, i) => { a.rotation.z = arms[i]; });
-  const pos = [], col = [];
+  const pos = [], col = [], nor = [];
   for (const part of parts) {
     part.updateMatrix();
     const g = part.geometry.clone().applyMatrix4(part.matrix);
     for (const v of g.attributes.position.array) pos.push(v);
     for (const v of g.attributes.color.array) col.push(v);
+    for (const v of g.attributes.normal.array) nor.push(v);
     g.dispose();
   }
   dropPerson(model);
   shadow.geometry.dispose();
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   return out;
 }
 const POSES = {
@@ -71,10 +74,10 @@ function gooseShape(step) {
 export function createFolkView(scene, game) {
   const cache = new Map(), people = new Map(), dogs = new Map(), cats = [];
   const get = (key, make) => cache.get(key) || cache.set(key, make()).get(key);
-  const mesh = (scale = 1) => { const m = new THREE.Mesh(undefined, material); m.scale.setScalar(scale); scene.add(m); return m; };
+  const mesh = (scale = 1) => { const m = new THREE.Mesh(undefined, material); m.scale.setScalar(scale); m.layers.enable(CASTS.moving); scene.add(m); return m; };
   const MOST = 400;
   const shadows = new THREE.InstancedMesh(new THREE.CircleGeometry(0.46, 10).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.22, depthWrite: false }), MOST);
+    smudge, MOST);
   shadows.frustumCulled = false;
   const leads = new THREE.BufferGeometry(), line = new Float32Array(MOST * 6);
   leads.setAttribute('position', new THREE.BufferAttribute(line, 3));

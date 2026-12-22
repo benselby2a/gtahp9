@@ -5,6 +5,7 @@ import { nearSeg } from './util.js';
 import { DRIVE } from './world.js';
 import { DECK_Y, surveyDecks, deckHeight } from './deckheight.js';
 import { TILE, Tiles, list, quad, ribbon, dashes, block, fill, geometry } from './mesh.js';
+import { sunlit, CASTS } from './sunlight.js';
 import { L, groundBase, groundIndex, groundDetail } from './ground.js';
 import { building } from './buildings.js';
 import { addLandmarks } from './landmarks.js';
@@ -65,14 +66,15 @@ export function buildTown(world) {
     }
   }
 
-  const flatMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
+  const flatMat = sunlit(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, depthTest: false, depthWrite: false }), true);
   const shadowMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, depthTest: false, depthWrite: false, opacity: 0.18, blending: THREE.CustomBlending });
-  const solidMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const solidMat = sunlit(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), true);
   const meshOf = t => {
     const ground = t.layer < L.walls;
     const mesh = new THREE.Mesh(geometry(t), t.layer === L.shadow ? shadowMat : ground ? flatMat : solidMat);
     mesh.renderOrder = ground ? t.layer - 20 : 0;
     mesh.matrixAutoUpdate = false;
+    if (t.layer === L.walls) mesh.layers.enable(CASTS.still);
     return mesh;
   };
   const shadows = [], windows = [];
@@ -179,7 +181,8 @@ function addDecks(map, group) {
         t.pos[i + 1] = low && h < 3 ? 0 : Math.max(0.02, t.pos[i + 1] - DECK_Y + h);
       }
     }
-    const mesh = new THREE.Mesh(geometry(t), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true }));
+    const mesh = new THREE.Mesh(geometry(t), sunlit(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true }), true));
+    mesh.layers.enable(CASTS.still);
     mesh.renderOrder = 1;
     group.add(mesh);
     list.push({ mesh, p, half: width / 2 + 0.8 });

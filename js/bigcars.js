@@ -1,5 +1,6 @@
 // The bus, the milk float and the tractor, which are nothing like a car.
 import { shapes } from './shapes.js';
+import { KIND as STUFF } from './surfaces.js';
 
 const GLASS = 0x2d4256, TYRE = 0x1d1b22, HUB = 0xb9bcc4, TRIM = 0x2a2830;
 
@@ -69,7 +70,7 @@ const BODIES = {
 
 export const isBig = type => type in BODIES;
 export function bigGeometry(type, spec) {
-  const s = shapes();
+  const s = shapes(1, c => c === GLASS ? STUFF.glass : c === TYRE || c === TRIM ? STUFF.plain : STUFF.paint);
   for (const [x, z, r, wide] of wheelsOf(type, spec.len, spec.wid)) s.wheel(x, r, z, r, wide, TYRE, type === 'tractor' ? 0xf2c13c : HUB);
   BODIES[type](s, spec.len, spec.wid);
   return s.geometry();

@@ -6,7 +6,8 @@ import { createWorld } from '../js/world.js';
 import { addFurniture } from '../js/furniture.js';
 import { createTrains, TRAIN } from '../js/trains.js';
 import { createCar, stepCars } from '../js/vehicles.js';
-import { hourAt, darkness, SOLO_START } from '../js/daynight.js';
+import { hourAt, darkness, SOLO_START, sunAt, daytime } from '../js/daynight.js';
+import { wingsOf } from '../js/roofs.js';
 
 test('traffic and broken furniture survive the trip', () => {
   const t = { slot: 30, owner: 2, epoch: 9, gone: false, rail: true, spilled: true, type: 5, colour: 3, x: 1.5, y: -2, a: 1, vx: 3, vy: -4, link: 700, s: 31.5, lat: -2.3, serial: 200, mood: 3, line: 40, drop: 7.5 };
@@ -178,6 +179,23 @@ test('trees are thick, but nothing in the story is stuck in one', () => {
   for (const { x, y } of spots) for (const t of g.world.solids.near(x, y, 2)) if (t.kind === 'tree') assert.ok(Math.hypot(t.x - x, t.y - y) > t.r + 0.35, `a tree on ${x},${y}`);
   const cover = g.world.trees.reduce((sum, t) => sum + Math.PI * t.crown ** 2, 0);
   assert.ok(cover > 2e6, `${cover}`);
+});
+
+test('each wing of a house has its own roof', () => {
+  // an L: 12 by 6, with a wing 4 wide coming 5 further out
+  const wings = wingsOf([0, 0, 12, 0, 12, 6, 4, 6, 4, 11, 0, 11], 1, 0);
+  assert.equal(wings.length, 2);
+  assert.ok(wings[0].ux === 1 && wings[0].ahi - wings[0].alo === 12, 'the long one first');
+  assert.ok(Math.abs(wings[1].uz) === 1 && wings[1].ahi - wings[1].alo === 8, 'running from the main ridge');
+  assert.ok(wings[1].open.includes(true));
+  assert.equal(wingsOf([0, 0, 10, 0, 5, 9], 1, 0), null, 'a triangle is not made of oblongs');
+});
+
+test('the sun goes round by the south', () => {
+  const [morning, noon, evening] = [8, 12.75, 18].map(sunAt);
+  assert.ok(morning[0] > 0.3 && evening[0] < -0.3 && Math.abs(noon[0]) < 0.05);
+  assert.ok(noon[1] > morning[1] && noon[2] > 0.3 && morning[1] > 0.3);
+  for (let h = 0; h < 24; h++) assert.equal(darkness(daytime(h)), 0);
 });
 
 await run('town');

@@ -17,6 +17,7 @@ export const TRAFFIC = {
   near: 170,             // what counts as near
   from: 90,              // no closer than this to anybody when they appear
   old: 320, newTown: 420,  // how far the Old Town and the New Town reach
+  night: 0.3,            // and in the dead of night, anywhere
   outside: 0.5,          // share of the cars wanted when you are out of town
   quiet: 2,              // most of them on side streets out of town
   open: 135,             // the same when you can see down the road, from behind

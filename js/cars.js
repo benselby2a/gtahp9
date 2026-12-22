@@ -2,12 +2,16 @@
 // How a car is moving is read off the screen's own copy of it, so rooms send nothing extra.
 import * as THREE from '../lib/three.module.min.js';
 import { shapes, material } from './shapes.js';
+import { CASTS, smudge } from './sunlight.js';
+import { KIND } from './surfaces.js';
 import { wrap, clamp, lerp } from './util.js';
 import { isBig, bigGeometry } from './bigcars.js';
 import { LIVERIES } from './text.js';
 
 export const PAINT = [0xd8433b, 0x2f6fd0, 0xf2c13c, 0x39a06a, 0xf3f1ea, 0x8a52b8];
 const GLASS = 0x2d4256, SHINE = 0x7fa6c4, TYRE = 0x1d1b22, HUB = 0xb9bcc4, TRIM = 0x2a2830;
+/** What shines, and how. */
+const madeOf = c => c === GLASS ? KIND.glass : c === TYRE || c === TRIM ? KIND.plain : KIND.paint;
 const WHEEL = { r: 0.36, wide: 0.36 };
 
 /** Half outlines from the back to the front: [share of the length, share of the width]. */
@@ -118,7 +122,7 @@ function fittings(s, type, l, w, base, top, dark) {
 function bodyGeometry(type, spec, colour, wheels) {
   if (spec.toy) return dodgemGeometry(spec, colour);
   if (isBig(type)) return bigGeometry(type, spec);
-  const l = spec.len, w = spec.wid, s = shapes();
+  const l = spec.len, w = spec.wid, s = shapes(1, madeOf);
   const paint = LIVERY[type] ?? (type === 'delivery' ? LIVERY_PAINT[colour % LIVERY_PAINT.length] : type === 'taxi' ? 0x2e2b36 : PAINT[colour % PAINT.length]);
   const dark = new THREE.Color(paint).multiplyScalar(0.78).getHex();
   if (wheels) for (const q of wheelSpots(l, w)) s.wheel(q.x, WHEEL.r, q.z, WHEEL.r, WHEEL.wide, TYRE, HUB);
@@ -233,14 +237,13 @@ function roofSign(spec, i) {
   return mesh;
 }
 
-const flat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide });
 function shadowOf(type, spec) {
   const geometry = cached('shadow' + type, () => {
     const g = new THREE.ShapeGeometry(new THREE.Shape(outline(BODY[type], spec.len + 0.2, spec.wid + 0.25).map(([x, z]) => new THREE.Vector2(x, z))));
     g.rotateX(Math.PI / 2);
     return g;
   });
-  const m = new THREE.Mesh(geometry, flat);
+  const m = new THREE.Mesh(geometry, smudge);
   m.position.set(0.35, 0.04, 0.45);
   return m;
 }
@@ -250,6 +253,7 @@ export function carModel(type, spec, colour) {
   const key = type + colour;
   const group = new THREE.Group();
   const body = new THREE.Mesh(cached(key, () => bodyGeometry(type, spec, colour, true)), material);
+  body.layers.enable(CASTS.moving);
   if (type === 'delivery') group.add(roofSign(spec, colour % LIVERIES.length));
   group.add(shadowOf(type, spec), body);
   group.userData = { type, spec, colour, body, wheels: null, lamps: null, roll: 0, steer: 0, speed: 0, braking: 0, live: false };
@@ -271,6 +275,7 @@ function makeWheels(group) {
   const u = group.userData, geometry = cached('tyre', tyreGeometry);
   u.wheels = wheelSpots(u.spec.len, u.spec.wid).map(q => {
     const hub = new THREE.Group(), tyre = new THREE.Mesh(geometry, material);
+    tyre.layers.enable(CASTS.moving);
     hub.position.set(q.x, WHEEL.r, q.z);
     hub.add(tyre);
     group.add(hub);

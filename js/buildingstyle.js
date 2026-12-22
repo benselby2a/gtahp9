@@ -25,7 +25,7 @@ export function areaKind(x, y, size) {
   return size > 150 ? 'villa' : 'estate';
 }
 
-/** { wall, roof, timber, hung } for a building at x, y with this much floor. */
+/** { wall, pale, roof, timber, hung } for a building at x, y with this much floor. */
 export function styleOf(x, y, size, index) {
   const kind = areaKind(x, y, size), look = LOOKS[kind], own = rng(SEED + 8101 + index);
   // houses built together match, more often than not; the Old Town never agreed on anything
@@ -33,5 +33,5 @@ export function styleOf(x, y, size, index) {
   const r = kind !== 'old' && own() < SAME ? street : own;
   const pick = list => list[Math.floor(r() * list.length)];
   const pale = r() < look.pale, wall = pick(pale ? PALE : look.brick), roof = pick(r() < look.slate ? SLATE : look.roofs), extra = r();
-  return { wall, roof, timber: pale && extra < look.timber, hung: extra > 1 - look.hung };
+  return { wall, pale, roof, timber: pale && extra < look.timber, hung: extra > 1 - look.hung };
 }

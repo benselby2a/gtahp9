@@ -1,6 +1,7 @@
 // The trains, one model a carriage.
 import * as THREE from '../lib/three.module.min.js';
 import { shapes, material } from './shapes.js';
+import { CASTS } from './sunlight.js';
 import { TRAIN } from './trains.js';
 import { DECK_Y } from './deckheight.js';
 
@@ -23,7 +24,7 @@ export function createTrainView(scene, game) {
   const geometry = [carriage(false), carriage(true)], pool = [];
   return function draw() {
     const list = game.carriages;
-    while (pool.length < list.length) { const m = new THREE.Mesh(geometry[0], material); scene.add(m); pool.push(m); }
+    while (pool.length < list.length) { const m = new THREE.Mesh(geometry[0], material); m.layers.enable(CASTS.moving); scene.add(m); pool.push(m); }
     pool.forEach((m, i) => {
       const t = list[i];
       m.visible = !!t;

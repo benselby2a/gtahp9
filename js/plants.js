@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { rng, SEED } from './util.js';
 import { TILE, light } from './mesh.js';
+import { sunlit, CASTS } from './sunlight.js';
 
 /** Hide something that has been smashed, or put it back. */
 const gone = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -20,6 +21,7 @@ function instanced(group, geometry, material, items, breakables) {
     if (it.id !== undefined) breakables.set(it.id, { mesh, index: i, matrix: it.matrix });
   });
   mesh.computeBoundingSphere();
+  mesh.layers.enable(CASTS.still);
   group.add(mesh);
   return mesh;
 }
@@ -59,6 +61,7 @@ function canopy(fine) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
   return g;
 }
 
@@ -73,7 +76,7 @@ export function addTrees(world, group, breakables) {
     m.compose(new THREE.Vector3(t.x, tall, t.y), q, new THREE.Vector3(t.crown, tall, t.crown));
     byTile.get(k).push({ id: t.id, matrix: m.clone(), colour: new THREE.Color([0x3f8a3c, 0x4f9a3f, 0x367a3a, 0x63a743, 0x8a9a3a][Math.floor(random() * 5)]) });
   }
-  const plain = canopy(false), fine = canopy(true), material = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const plain = canopy(false), fine = canopy(true), material = sunlit(new THREE.MeshBasicMaterial({ vertexColors: true }));
   return [...byTile].map(([k, items]) => {
     const mesh = instanced(group, plain, material, items, breakables), [tx, ty] = k.split(',').map(Number);
     mesh.userData = { plain, fine, x: (tx + 0.5) * GROVE, y: (ty + 0.5) * GROVE };
@@ -105,9 +108,9 @@ export function addBarriers(world, group, breakables) {
     }
   }
   const box = new THREE.BoxGeometry(1, 1, 1);
-  const shades = [0.75, 0.62, 1.15, 0.5, 0.85, 0.7], col = [];
+  const shades = [0.92, 0.92, 1.1, 0.5, 0.92, 0.92], col = [];
   for (const s of shades) for (let i = 0; i < 4; i++) col.push(s, s, s);
   box.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  const material = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const material = sunlit(new THREE.MeshBasicMaterial({ vertexColors: true }), true);
   for (const items of byTile.values()) instanced(group, box, material, items, breakables);
 }

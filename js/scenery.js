@@ -67,7 +67,7 @@ export function createScenery(scene, game) {
     leaves.visible = smoke.visible = show;
     cloudMaterial.opacity = CLOUDS.opacity * (1 - dark);
     for (const c of clouds) {
-      c.m.visible = show && dark < 1;
+      c.m.visible = show && dark < 1 && !view.chase;      // laid over everything, so only right from above
       c.m.position.set(about(c.x + time * CLOUDS.wind[0], view.x, CLOUDS.field), 0.3, about(c.y + time * CLOUDS.wind[1], view.y, CLOUDS.field));
     }
     if (!show) return;

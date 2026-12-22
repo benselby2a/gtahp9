@@ -1,6 +1,7 @@
 // The character you are making, turning round in a small picture of its own.
 import * as THREE from '../lib/three.module.min.js';
 import { personModel, dropPerson, walk } from './figures.js';
+import { withoutSun } from './sunlight.js';
 import { settings } from './settings.js';
 
 export function createPortrait(canvas) {
@@ -18,7 +19,7 @@ export function createPortrait(canvas) {
     last = now;
     if (!settings.still) turn += dt * 0.8;
     if (model) { model.rotation.y = turn; walk(model, settings.still ? 0 : now / 500, settings.still ? 0 : 2); }
-    renderer.render(scene, camera);
+    withoutSun(() => renderer.render(scene, camera));
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

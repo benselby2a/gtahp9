@@ -2,6 +2,7 @@
 // villagers: each is described by a "look" and drawn from the same pieces.
 import * as THREE from '../lib/three.module.min.js';
 import { shapes, material } from './shapes.js';
+import { CASTS, smudge } from './sunlight.js';
 import { rng } from './util.js';
 
 export const PARTS = {
@@ -153,16 +154,16 @@ export function personModel(look = YOU, fine = 1) {
     arm.position.set(0, 1.34, z);
     return arm;
   });
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.46, 12).rotateX(-Math.PI / 2), shadowMaterial);
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.46, 12).rotateX(-Math.PI / 2), smudge);
   shadow.position.set(0.3, 0.04, 0.4);
   const body = mesh(s => { torso(s, look); head(s, look); }, fine);
   body.scale.set(1, 1, look.build);
+  for (const m of [...legs, ...arms, body]) m.layers.enable(CASTS.moving);
   group.add(shadow, ...legs, ...arms, body);
   group.scale.setScalar(1.25);
   group.userData = { legs, arms };
   return group;
 }
-const shadowMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false });
 
 export function walk(model, stride, speed) {
   const swing = speed > 0.3 ? Math.sin(stride * 3.2) * Math.min(1, speed / 4) * 0.8 : 0;

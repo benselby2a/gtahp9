@@ -1,6 +1,7 @@
 // Turns the map data into the things game rules need: what you can bump into, the roads,
 // the two road levels, street names and the edges of the map. No drawing here.
 import { TREES, WEST, NORTH } from './treedata.js';
+import { areaKind } from './buildingstyle.js';
 import { Grid, rng, SEED, inPoly, nearSeg, clamp } from './util.js';
 
 export const DRIVE = new Set(['trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'service', 'track', 'living_street']);
@@ -10,6 +11,7 @@ const HARD_AREAS = new Set(['park_lot', 'paved', 'bays', 'yard', 'dirt', 'com'])
 export const SAPLING = 0.3;           // trunks thinner than this snap
 // share of spots along each kind of road that have a tree
 const VERGES = { residential: 0.88, unclassified: 0.92, tertiary: 0.88, secondary: 0.85, primary: 0.8, trunk: 0.85, service: 0.2 };
+const VERGE_TOWN = 0.12;               // the Old and New Towns' shopping streets have few
 const VERGE_GAP = 4.6;                 // metres between them: a car has to pick its way through
 // no trees here, whatever the photographs say
 const BARE = ['pitch', 'sport', 'park_lot', 'bays', 'paved', 'yard', 'com', 'water', 'pool'];
@@ -257,7 +259,8 @@ function addTrees(world) {
       let d = next;
       for (; d < len; d += VERGE_GAP) {
         for (const side of [1, -1]) {
-          if (verge() > VERGES[e.t]) continue;
+          const kind = areaKind(ax + dx * d / len, ay + dy * d / len);
+          if (verge() > VERGES[e.t] * (kind === 'old' || kind === 'new' ? VERGE_TOWN : 1)) continue;
           const r = 1.9 + verge() * 1.5, back = verge() * 1.6;
           // as near the road as there is room for one
           for (const more of [0, 1.7, 3.4, 5.1]) {

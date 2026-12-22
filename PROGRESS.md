@@ -16,8 +16,9 @@
 - Fewer cars out of the Old and New Town, side streets especially (`TRAFFIC.outside`, `quiet`).
 - Camera button (C) swaps between above and behind you (`js/camera.js`); bridges climb (`js/deckheight.js`). Models are smooth-shaded (`turned`, `ball`, `soft` in `js/shapes.js`): about 8,000 triangles a car, 6,000 a person; crowds and far trees less.
 - The offline copy (`sw.js`) checks every file against `files.json` (written by the commit hook) and fetches only what changed.
-- 73,000 trees: real ones from a satellite tree-height map (`tools/build_trees.py`), plus thick verges (`VERGES`, `VERGE_GAP` in `js/world.js`).
-- Buildings follow their area's look (`js/buildingstyle.js`). Next: real roofs from Environment Agency LIDAR (`b.r` in `js/buildings.js` is ready for them).
+- 70,000 trees: real ones from a satellite tree-height map (`tools/build_trees.py`), plus thick verges outside the Old and New Towns (`VERGES`, `VERGE_TOWN` in `js/world.js`).
+- Look: sun, shadows and shine (`js/sunlight.js`, `js/surfaces.js`); `LEVELS` in `js/render.js` drops shadows, then textures, on slow phones. Traffic thins at night (`TRAFFIC.night`).
+- Buildings follow their area's look (`js/buildingstyle.js`); roofs are worked out from the outline (`js/roofs.js`). Surveyed ones (Environment Agency LIDAR, `b.r`) wait on its site, which refuses us (429).
 - Both maps mark new missions (not ones you've done), side jobs, races and games; tap the big map to set a waypoint; a blue road line leads to it, or to the mission's next place; Cops and robbers can be started from its mark.
 - Driving jobs, races and cops and robbers fail (or put you out) if your car is destroyed.
 - Shops are real businesses (`js/places.js`): Tesco Express, Waitrose and Sainsbury’s Local (food), Nuts About Bolts (tools, repair kit), Jolly Good Sport (ball, bat). A made-up stall near the start clears the wanted level.
@@ -26,15 +27,14 @@
 ## Waiting on the user
 - Playtest on a real iPhone: frame rate, sound, the new controls. No performance work has been measured on a phone.
 - Whether to add: rewards per mission, saved weapons, a real radio station.
-- Stage 5 playtest; a real game of cops and robbers; stage 2's second-device drive on the live site.
+- A real game of cops and robbers; stage 2's second-device drive on the live site.
 
 ## Not yet confirmed
 - Cars were made tougher 2026-12-22 (`js/damage.js`). No mission played through by hand. A first-time player has not tried mission 1.
 
 ## Known oddities
-- Performance scan (2026-12-22): drawing is light (about 100 calls, 130k triangles). Left alone: animals check every car each step; `map.js` (950 KB) and three.js load in full.
+- Drawing at full detail: about 200 calls, 400k triangles, plus the shadow maps. Left alone: animals check every car each step; `map.js` (950 KB) and three.js load in full.
 - A few police tests in `tests/trouble.test.js` fail now and then (officers spawn with `Math.random`); 24 of 24 runs passed on 2026-12-22.
-- Computer racers drive through traffic. Weapons are not saved. People pick paths simply.
-- Each device runs its own police, rescue, computer dodgems, followers and spilled food.
+- Computer racers drive through traffic. Weapons are not saved. People pick paths simply. Each device runs its own police, rescue, computer dodgems, followers and spilled food.
 
 Cloudflare builds `gtahp9` (rooms only) from `main`; `js/route5k.js` comes from `tools/route-5k.json`.

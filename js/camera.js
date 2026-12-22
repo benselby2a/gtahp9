@@ -2,6 +2,7 @@
 // grass to the horizon, which only the view from behind can see.
 import { tall } from './screen.js';
 import * as THREE from '../lib/three.module.min.js';
+import { SKY } from './sunlight.js';
 import { speedOf } from './vehicles.js';
 import { buildingAt } from './world.js';
 import { heightAt } from './deckheight.js';
@@ -25,7 +26,6 @@ const BEHIND = {
 };
 /** How far you can see from behind, by detail level: [where the haze starts, where it ends]. */
 const SIGHT = [[110, 300], [100, 270], [80, 210], [55, 150]];
-const SKY = { low: 0xcfe6f2, high: 0x5fa8e0 };
 
 export function createCamera(scene, game) {
   const camera = new THREE.PerspectiveCamera(FOV, 1, 5, 800);

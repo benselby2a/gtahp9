@@ -2,7 +2,8 @@
 // (kerbs, paving, markings, crossings, driveways, flowerbeds and tufts).
 import { inPoly, rng, SEED } from './util.js';
 import { DRIVE, roadAt, buildingAt } from './world.js';
-import { TILE, quad, fill, disc, ribbon, piece, dashes, box, shaded } from './mesh.js';
+import { KIND } from './surfaces.js';
+import { TILE, as, quad, fill, disc, ribbon, piece, dashes, box, shaded } from './mesh.js';
 import { frontWall, areaOf, isVinny } from './buildings.js';
 
 export const COLOURS = {
@@ -17,16 +18,31 @@ export const L = {
   paint: 6.5, rail: 7, shadow: 8, walls: 20, windows: 21, trim: 22, fine: 23,
 };
 
+const HARD = ['paved', 'park_lot', 'bays', 'pool', 'water', 'sport', 'yard', 'dirt'];
+const MADE = { park_lot: KIND.tarmac, bays: KIND.tarmac, paved: KIND.paving, com: KIND.paving, yard: KIND.paving, dirt: KIND.paving, pool: KIND.glass, water: KIND.glass };
+
 export function groundBase(tiles, map) {
   for (const a of map.areas) {
     const colour = a.q && a.k === 'park' ? COLOURS.park : COLOURS[a.k];
     if (colour === undefined) continue;
-    const hard = ['paved', 'park_lot', 'bays', 'pool', 'water', 'sport', 'yard', 'dirt'].includes(a.k);
+    const hard = HARD.includes(a.k);
     const layer = BIG.includes(a.k) && a.z > 4000 ? L.big : hard || a.z < 1500 ? L.small : L.mid;
-    fill(tiles.get(a.p[0], a.p[1], layer), a.p, 0, colour, a.i || []);
+    as(MADE[a.k] ?? KIND.grass, () => fill(tiles.get(a.p[0], a.p[1], layer), a.p, 0, colour, a.i || []));
     if (a.k === 'bays') ribbon(tiles.get(a.p[0], a.p[1], L.mark), [...a.p, a.p[0], a.p[1]], 0.15, 0, 0xe8e8ea, 0, false);
   }
 
+  as(KIND.tarmac, () => roads(tiles, map));
+
+  for (const r of map.rails) {
+    if (r.l) continue;
+    const t = tiles.get(r.p[0], r.p[1], L.rail);
+    ribbon(t, r.p, 3.4, 0, 0x9b8f7e, 0, false);
+    dashes(t, r.p, 2.4, 0, 0x6d5642, 0.3, 0.7);
+    for (const side of [0.75, -0.75]) ribbon(t, r.p, 0.14, 0, 0x4a4a52, side, false);
+  }
+}
+
+function roads(tiles, map) {
   for (const e of map.edges) {
     if (e.l) continue;
     // split long roads so that each piece lands in the right tile
@@ -41,18 +57,10 @@ export function groundBase(tiles, map) {
         continue;
       }
       if (e.t === 'track') { piece(t(L.path), e.p, i, e.w, 0, 0xb8a37c); continue; }
-      if (!e.d) piece(t(L.pave), e.p, i, e.w + 4, 0, 0xc4bfb6);
+      if (!e.d) as(KIND.paving, () => piece(t(L.pave), e.p, i, e.w + 4, 0, 0xc4bfb6));
       piece(t(L.road), e.p, i, e.w, 0, e.d ? 0x87848c : 0x62626c);
       if (!e.d && !e.o && e.w >= 6.5) dashes(t(L.mark), p, 0.18, 0, 0xeeeade, e.w > 7 ? 4 : 2, e.w > 7 ? 3 : 5);
     }
-  }
-
-  for (const r of map.rails) {
-    if (r.l) continue;
-    const t = tiles.get(r.p[0], r.p[1], L.rail);
-    ribbon(t, r.p, 3.4, 0, 0x9b8f7e, 0, false);
-    dashes(t, r.p, 2.4, 0, 0x6d5642, 0.3, 0.7);
-    for (const side of [0.75, -0.75]) ribbon(t, r.p, 0.14, 0, 0x4a4a52, side, false);
   }
 }
 
@@ -253,7 +261,7 @@ function gardens(out, world, items) {
 
 /** out: { tuft, drive, kerb, slab, paint, trim, fine } lists for one tile. */
 export function groundDetail(out, world, key, items) {
-  speckle(out, key, items);
+  as(KIND.grass, () => speckle(out, key, items));
   gardens(out, world, items);
   roadDetail(out, world, items);
   carParks(out.paint, items);
