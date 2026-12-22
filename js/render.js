@@ -6,7 +6,7 @@ import { setBroken } from './plants.js';
 import { carModel, animateCar } from './cars.js';
 import { personModel, walk, dropPerson } from './figures.js';
 import { marker, signModel, debris } from './art.js';
-import { frontWall } from './buildings.js';
+import { signSpots } from './buildings.js';
 import { shopSign } from './shopsigns.js';
 import { speedOf } from './vehicles.js';
 import { createTrafficView } from './trafficview.js';
@@ -255,10 +255,9 @@ function makeSigns(world) {
   const map = world.map, out = [], random = rng(SEED + 5);
   map.buildings.forEach((b, i) => {
     if (!b.s && !BUSINESSES.includes(b.n)) return;
-    const [shop, type] = b.s || [], name = shop || b.n, list = MADE_UP[type] || MADE_UP.other;
-    const text = name || list[i % list.length];
-    const wall = frontWall(world, b);
-    if (wall) out.push({ text, x: wall.x, y: wall.y, wall, h: b.h });
+    const [shop, type] = b.s || [], list = MADE_UP[type] || MADE_UP.other;
+    const names = [shop || b.n || list[i % list.length], ...(b.m || []).map(m => m[0])];
+    signSpots(world, b, names.length).forEach((wall, n) => out.push({ text: names[n], x: wall.x, y: wall.y, wall, h: b.h }));
   });
   map.closures.forEach(([x, y, a], i) => {
     out.push({ text: ROAD_CLOSED[i % ROAD_CLOSED.length], x: x - Math.cos(a) * 6, y: y - Math.sin(a) * 6, h: 2.2, width: 7, style: 'closed' });

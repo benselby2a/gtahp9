@@ -185,18 +185,50 @@ for t, cs in {'hair': 'personal_or_beauty_service personal_care_and_beauty_store
               'other': 'shopping specialty_store animal_and_pet_store pharmacy_and_drug_store laundry_service lodging inn hotel'}.items():
     for k in cs.split(): SHOP[k] = t
 CHAINS = re.compile(r"^(Vinny & Ted|Royal Saracens Head|The Greyhound( Beaconsfield)?|(The )?Old Town Friar|Tesco Express|Crazy Bear Beaconsfield|Giggling Squid|The White Horse|PizzaExpress|Zizzi|Brasserie Blanc Beaconsfield|Travelodge Beaconsfield Central|Waitrose|Sainsbury's|Boots( Opticians)?|Majestic( Wine Beaconsfield)?|M&S Simply Food|GAIL's Bakery Beaconsfield|Costa Coffee|White Stuff( Beaconsfield)?|Sweaty Betty|Toni (&|and) Guy|Clarks|The Entertainer|Greggs|Dobbies|Dobbie's Garden Centre|Subway|Londis( MAYFLOWER NEWS)?|Asda Express|Miller (&|and) Carter)$")
+# Shopfronts carry their real names. A business run from somebody's house does not: a small one
+# is only named where there are shops about it (a shop building, commercial land, or neighbours).
+FRONTS = dict(SHOP, **{k: 'other' for k in ('bank_or_credit_union financial_service travel_service legal_service attorney_or_law_firm printing_service gym fitness_studio '
+                                  'professional_service home_service automotive_service auto_dealer animal_or_pet_service wellness_service dental_clinic '
+                                  'event_or_party_service design_service shipping_or_delivery_service media_service').split()})
+NOT_A_SHOP = re.compile(r'school|academy|nursery|childcare|hospice|funeral|clinic|therap|counsel|psych|tutor|church|\b(Mr|Mrs|Dr)\b', re.I)
+COM = [geo(r).buffer(6) for r in load('land_use') if r.get('class') in ('retail', 'commercial') and 'Polygon' in r['g']['type']]
+
+def tidy(n):
+    n = re.sub(r'\s*(\||\(| - | – |,| @ ).*$', '', n.strip())
+    n = re.sub(r'\s+(in |of )?Beaconsfield( Branch| Store| Ltd\.?| Limited)?$', '', n, flags=re.I)
+    return re.sub(r'\s+(Ltd\.?|Limited|LLP)$', '', n, flags=re.I).strip()
+# entries that read as a listing, not as anything you would see over a door
+NO_SIGN = {'Oven Cleaning', 'Private Conveyancing', 'Business & Personal Investment', 'Orderlunch4me', '1 Stop Solution',
+           'Bespoke Restaurants', 'Whitbread', 'Water Trade', 'Catabase Private', 'Gerrards Cross', 'Gym Equipment', 'Home Gym Equipment Showroom',
+           'Supplemental', 'Askgroup', 'Sap-Star', 'Digital Sprinti', 'Provincial Grand Lodge'}
+
 tree = STRtree(shapes)
-places = [r for r in load('place') if name(r) and (CHAINS.match(name(r)) or r.get('basic_category') in SHOP)]
+places = [r for r in load('place') if name(r) and (CHAINS.match(name(r)) or r.get('basic_category') in FRONTS)]
 places.sort(key=lambda r: (not CHAINS.match(name(r)), -(r.get('confidence') or 0)))
-for r in places:
-    g = geo(r)
+spots = [geo(r) for r in places]
+taken = set()
+for r, g in zip(places, spots):
     if not BOUND.contains(g): continue
     chain = bool(CHAINS.match(name(r)))
+    label = tidy(name(r))
+    key = re.sub(r'\W|the|beaconsfield', '', label.lower())
+    real = chain or (2 < len(label) <= 30 and label not in NO_SIGN and not NOT_A_SHOP.search(label) and (r.get('confidence') or 0) >= .4 and key not in taken)
     near = sorted((shapes[i].distance(g), int(i)) for i in tree.query(g.buffer(14)))
     for d, i in near:
         o = buildings[i]
-        if d > 14 or o.get('q') or o.get('s') or o.get('k') in ('g', 'o', 'c') or (o.get('k') == 'h' and not chain): continue
-        o['s'] = [name(r) if chain else '', SHOP.get(r.get('basic_category'), 'other')]
+        if d > 14 or o.get('q') or o.get('k') in ('g', 'o', 'c') or (o.get('k') == 'h' and not chain): continue
+        parade = chain or o.get('k') == 'r' or any(c.intersects(g) for c in COM) or sum(g.distance(q) < 35 for q in spots) > 3
+        kind = FRONTS.get(r.get('basic_category'), 'other')
+        text = label if real and parade else ''
+        if not o.get('s'):
+            # the categories added above only get a sign if it can carry their name
+            if not text and r.get('basic_category') not in SHOP and not chain: continue
+            o['s'] = [text, kind]
+        elif not text or text in [o['s'][0]] + [m[0] for m in o.get('m', [])]: continue
+        elif not o['s'][0]: o['s'] = [text, kind]
+        elif shapes[i].length > 18 * (2 + len(o.get('m', []))) and len(o.get('m', [])) < 5: o.setdefault('m', []).append([text, kind])
+        else: continue
+        if text: taken.add(key)
         break
 
 # ---------------------------------------------------------------- land cover

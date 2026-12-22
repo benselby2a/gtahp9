@@ -30,9 +30,9 @@ function clip(p, f) {
   return out;
 }
 
-/** The middle of the wall that faces the nearest road, or null. */
-export function frontWall(world, b, shortest = 3) {
-  let best = null;
+/** The middle of each wall long enough, the one that best faces a road first. */
+export function roadWalls(world, b, shortest = 3) {
+  const walls = [];
   const out = areaOf(b.p) > 0 ? 1 : -1;
   for (let k = 0, j = b.p.length - 2; k < b.p.length; j = k, k += 2) {
     const len = Math.hypot(b.p[k] - b.p[j], b.p[k + 1] - b.p[j + 1]);
@@ -45,9 +45,25 @@ export function frontWall(world, b, shortest = 3) {
     }
     const score = near - Math.min(len, 12) * 0.5;
     const tx = (b.p[k] - b.p[j]) / len, ty = (b.p[k + 1] - b.p[j + 1]) / len;
-    if (!best || score < best.score) best = { score, x, y, tx, ty, nx: out * ty, ny: -out * tx, len, near, road };
+    walls.push({ score, x, y, tx, ty, nx: out * ty, ny: -out * tx, len, near, road });
   }
-  return best;
+  return walls.sort((a, c) => a.score - c.score);
+}
+/** The middle of the wall that faces the nearest road, or null. */
+export const frontWall = (world, b, shortest = 3) => roadWalls(world, b, shortest)[0] || null;
+
+/** Where each of n shop signs goes: side by side on the front, then round the other walls. */
+export function signSpots(world, b, n) {
+  const out = [];
+  for (const [i, w] of roadWalls(world, b).entries()) {
+    if (out.length >= n || (i && (w.len < 4.5 || w.near > 25))) continue;
+    const fit = Math.max(1, Math.min(n - out.length, Math.floor(w.len / 4.8)));
+    for (let k = 0; k < fit; k++) {
+      const along = ((k + 0.5) / fit - 0.5) * w.len;
+      out.push({ ...w, x: w.x + w.tx * along, y: w.y + w.ty * along, len: w.len / fit });
+    }
+  }
+  return out;
 }
 
 /** A point along a wall: `along` from its start, `off` out from it. */

@@ -1,6 +1,7 @@
 # Business names
 
-Signs show each business's real name from the map (the user's choice, December 2026). Shops the map has no name for get a made-up one.
+Signs show each business's real name from the map (the user's choice, December 2026), for big chains and for any shopfront where there are shops about it. A building with several businesses gets several signs. A business run from a house is not named. Shops the map has no name for get a made-up one.
+`tools/build_map.py` decides which names are carried (`NOT_A_SHOP`, `NO_SIGN`).
 
 ## Rules
 - Signs are sloped fascias in each business's usual colours and style of lettering, without logos (`js/shopsigns.js`).

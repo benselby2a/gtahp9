@@ -96,7 +96,13 @@ export function shopSign(text, wall, high) {
   map.colorSpace = THREE.SRGBColorSpace;
   const side = new THREE.MeshBasicMaterial({ color: new THREE.Color(style.board).multiplyScalar(0.55) });
   const front = new THREE.MeshBasicMaterial({ map });
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(wide, DEEP, 0.22), [side, side, side, side, front, side]);
+  // two draws a sign, not six: there are hundreds of them
+  const board = new THREE.BoxGeometry(wide, DEEP, 0.22);
+  board.clearGroups();
+  board.addGroup(0, 24, 0);
+  board.addGroup(24, 6, 1);
+  board.addGroup(30, 6, 0);
+  const mesh = new THREE.Mesh(board, [side, front]);
   const { x, y, nx, ny } = wall, cos = Math.cos(SLOPE), sin = Math.sin(SLOPE);
   mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
     new THREE.Vector3(ny, 0, -nx), new THREE.Vector3(-nx * cos, sin, -ny * cos), new THREE.Vector3(nx * sin, cos, ny * sin)));
