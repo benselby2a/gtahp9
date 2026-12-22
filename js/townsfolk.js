@@ -7,7 +7,7 @@ import { levelFor } from './world.js';
 import { createPavements } from './pavements.js';
 import { stepDog, stepGoose, tether, danger, clearOfCars, ANIMALS } from './animals.js';
 import { createDecks, SET, TRIGGERS } from './chatter.js';
-import { struck, behave, DOWN } from './reactions.js';
+import { struck, behave, fling, DOWN } from './reactions.js';
 
 export const PER_PLAYER = 32, SLOTS = PER_PLAYER * 4 + 1, GOOSE = SLOTS - 1;
 export const FOLK = {
@@ -19,6 +19,7 @@ export const FOLK = {
   hold: 2.5,               // seconds you must stay with someone before they chat
   remark: 0.1, between: 20,   // share who say something in passing, and seconds between those
   say: 3,                  // seconds a line stays up
+  dodge: 11,               // m/s: faster than this and most people can't get out of the way
 };
 /** 0 polite (most), 1 indignant, 2 nosy, 3 feisty. */
 export const temperOf = seed => [0, 0, 0, 0, 1, 1, 2, 2, 3][seed % 9];
@@ -159,6 +160,11 @@ export function createFolk(world, seed = SEED + 13) {
       w.x += Math.cos(a) * step; w.y += Math.sin(a) * step;
       w.a = a;
     }
+    if (w.state === DOWN && w.fly) {
+      w.x += w.fly.x * dt; w.y += w.fly.y * dt;
+      pushOut(world, w, []);
+      if ((w.fly.t -= dt) <= 0) w.fly = null;
+    }
     if (w.state !== DOWN) {
       const flee = danger(w.x, w.y, ctx.cars, 0.7);
       if (flee) { w.x += flee.x * 6 * dt; w.y += flee.y * 6 * dt; }
@@ -168,6 +174,12 @@ export function createFolk(world, seed = SEED + 13) {
     w.speed = Math.hypot(w.x - w.px, w.y - w.py) / dt;
     if (w.state === IDLE && !w.loose) w.s = ground.nearest(w.path, w.x, w.y);
   }
+
+  // a player tearing along is often too quick for them; the traffic never is
+  const tooFast = (w, car) => {
+    const speed = Math.hypot(car.vx, car.vy);
+    return (car.driver === 'player' || car.driver === 'peer') && speed > FOLK.dodge && (w.seed + Math.floor(speed)) % 3 > 0;
+  };
 
   /** Somebody has hit one of ours. by: { id, x, y }. Returns true if that knocked them out. */
   const strike = (w, power, by) => struck(w, power, by, temperOf(w.seed), (o, set, group) => say(o, set, decks.draw(set, group)));
@@ -181,7 +193,7 @@ export function createFolk(world, seed = SEED + 13) {
 
     // out of the way of traffic first
     const flee = danger(w.x, w.y, ctx.cars, 0.7);
-    if (flee && !w.leap) {
+    if (flee && !w.leap && !tooFast(w, flee.car)) {
       w.leap = { x: flee.x * 6, y: flee.y * 6, t: 0.3 };
       const driver = ctx.players.find(p => !p.foot && Math.hypot(p.x - flee.car.x, p.y - flee.car.y) < 3);
       if (driver) { w.state = IDLE; provoke(w, 'nearly', driver); }
@@ -292,6 +304,6 @@ export function createFolk(world, seed = SEED + 13) {
     for (let n = 0; n < (ctx.want ?? FOLK.want) * 3 && active().length < (ctx.want ?? FOLK.want); n++) spawn(ctx, 8);
   }
 
-  return { list, ground, decks, step, prefill, spawn, fill, remove, active, strike, tether: w => tether(world, w),
+  return { list, ground, decks, step, prefill, spawn, fill, remove, active, strike, fling, tether: w => tether(world, w),
     honk: (x, y, id) => honks.push({ x, y, id }), clear: () => list.forEach(remove) };
 }

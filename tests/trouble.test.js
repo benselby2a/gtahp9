@@ -151,6 +151,30 @@ test('the bat swings, somebody goes down, and word gets about', () => {
   assert.ok(g.trouble.wanted.stars >= 1);
 });
 
+test('a fast car sends somebody flying, a slow one doesn’t, and they get up', () => {
+  for (const [speed, hit] of [[4, false], [20, true]]) {
+    const g = game();
+    assert.ok(getInOrOut(g));
+    const car = g.car, w = g.folk.list[0];
+    const ux = Math.cos(car.a), uy = Math.sin(car.a);
+    g.folk.fill(w, { seed: 1, x: car.x + ux * 7, y: car.y + uy * 7 });
+    w.owner = 1;
+    let down = false;
+    const spot = { x: w.x, y: w.y };
+    steps(g, 1.2, () => {
+      car.vx = ux * speed; car.vy = uy * speed;
+      if (!down && w.state !== DOWN && !w.leap) place(w, spot.x, spot.y);
+      down ||= w.state === DOWN;
+    });
+    assert.equal(down, hit, `at ${speed} m/s`);
+    if (!hit) continue;
+    assert.ok(g.trouble.wanted.stars >= 1);
+    g.trouble.restart('arrest');
+    steps(g, 45);
+    assert.ok(w.off || w.state !== DOWN, 'still lying there');
+  }
+});
+
 test('a swing at a dog or cat never connects and earns a star at once', () => {
   const g = game();
   const dog = { x: g.person.x + 1, y: g.person.y };

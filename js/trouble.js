@@ -6,7 +6,7 @@ import { createPolice } from './police.js';
 import { createRescue } from './rescue.js';
 import { createWeapons, WEAPONS } from './weapons.js';
 import { crashes, stepDamage } from './damage.js';
-import { witness, ATTACKED, DOWN, FIGHT } from './reactions.js';
+import { witness, fling, ATTACKED, DOWN, FIGHT } from './reactions.js';
 import { temperOf, GOOSE } from './townsfolk.js';
 import { onRoadNear } from './pilot.js';
 import { roadAt, buildingAt } from './world.js';
@@ -17,6 +17,8 @@ export const TROUBLE = {
   health: 100, heal: 4, healAfter: 6,
   crowd: 15,                 // most damage a second that villagers can do between them
   punch: 9, goose: 6, bang: 30,
+  knock: 6,                  // m/s: a car going faster than this sends people flying
+  runOver: 35,               // and this is what it does to another player
   money: 200, fine: 40, minFine: 80, bill: 60, ticket: 30,
   parked: 30,                // seconds left on the road before the warden's sticker
   safe: 6,                   // seconds of peace after a restart
@@ -28,7 +30,7 @@ export function createTrouble(game) {
   const wanted = createWanted(game.world), units = createUnits(game), police = createPolice(game, units),
     rescue = createRescue(game, units), weapons = createWeapons(game);
   const t = { wanted, units, police, rescue, weapons, hp: TROUBLE.health, money: TROUBLE.money, safe: 0, hurtAt: -99,
-    crowd: TROUBLE.crowd, attack: false, aimAt: null, outbox: [], shots: [], reports: [], ram: 0, park: null, was: null, stars: 0 };
+    crowd: TROUBLE.crowd, attack: false, aimAt: null, outbox: [], shots: [], reports: [], struck: new Map(), ram: 0, park: null, was: null, stars: 0 };
 
   const note = (type, more) => game.events.push({ type, ...more });
   const me = () => game.car || game.person;
@@ -99,16 +101,50 @@ export function createTrouble(game) {
     } else if (target.folk) note('scone', { x: target.x, y: target.y });
   }
 
+  const CAR = 3;             // sent in place of a weapon's number
+
+  /** Is this spot under the nose or wheels of the car? */
+  const under = (c, x, y) => {
+    const cos = Math.cos(c.a), sin = Math.sin(c.a), dx = x - c.x, dy = y - c.y;
+    return Math.abs(dx * cos + dy * sin) < c.spec.len / 2 + 0.5 && Math.abs(-dx * sin + dy * cos) < c.spec.wid / 2 + 0.5;
+  };
+
+  /** Driving into people. They get up again. */
+  function runOver(dt) {
+    for (const [o, left] of t.struck) if (left - dt <= 0) t.struck.delete(o); else t.struck.set(o, left - dt);
+    const c = game.car;
+    if (!c || speedOf(c) < TROUBLE.knock) return;
+    for (const target of targets()) {
+      const o = target.folk || target.foot || target.player;
+      if (!o || (target.lv || 0) !== c.lv || t.struck.has(o) || !under(c, target.x, target.y) || (target.folk && o.leap)) continue;
+      t.struck.set(o, 2);
+      note('thwack', { x: target.x, y: target.y });
+      const a = Math.atan2(c.vy, c.vx);
+      if (target.player) t.outbox.push({ to: o.id, what: 0, target: 0, weapon: CAR, a });
+      else if (target.foot) {
+        wanted.add('officer');
+        if (target.theirs) t.outbox.push({ to: target.theirs.id, what: 2, target: o.id, weapon: CAR, a });
+        else strikeFoot(o, 2);
+      } else {
+        wanted.add('knockout');
+        if (o.remote) t.outbox.push({ to: o.owner, what: 1, target: o.slot, weapon: CAR, a });
+        else fling(o, c.vx, c.vy);
+        witnesses(target, o);
+      }
+    }
+  }
+
   const strikeFoot = (f, power) => { f.hurt += power; if (f.hurt >= 2) { f.hurt = 0; f.down = 10; } };
 
   /** Somebody else's device says their blow landed on something of ours. */
   function landed(h, from) {
-    const w = WEAPONS[h.weapon];
+    const w = h.weapon === CAR ? { damage: TROUBLE.runOver, power: 2 } : WEAPONS[h.weapon];
     if (!w || h.to !== myId()) return;
     if (h.what === 0) hurt(w.damage, { a: h.a, push: 7 });
     else if (h.what === 1) {
       const p = game.folk.list[h.target], by = peers().find(q => q.id === from);
-      if (p && !p.off && !p.remote && by) game.folk.strike(p, w.power, { id: from, x: by.person.x, y: by.person.y });
+      if (p && !p.off && !p.remote && h.weapon === CAR) fling(p, Math.cos(h.a) * 10, Math.sin(h.a) * 10);
+      else if (p && !p.off && !p.remote && by) game.folk.strike(p, w.power, { id: from, x: by.person.x, y: by.person.y });
     } else {
       const f = units.feet.find(o => o.id === h.target);
       if (f) strikeFoot(f, w.power);
@@ -253,6 +289,7 @@ export function createTrouble(game) {
     t.attack = false;
     weapons.step(dt, list, hit);
     shoves();
+    runOver(dt);
 
     crashes(game.events);
     stepDamage(game.all, players, dt, bang);

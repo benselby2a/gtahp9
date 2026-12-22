@@ -3,7 +3,7 @@
 **Stage 4 (trouble) is built and waiting for a playtest.** Next: the user's feedback, then stage 5a.
 
 ## Works
-- Trouble: bat, balls, scones (F or click, Q swaps; HIT button on phones); health; car damage to cartoon bang; five wanted levels (warden, Watch 4x4s, police, dog, roadblocks, helicopter); ambulance and fire engine; arrest, hospital, money, parking tickets. Attacks, police and damage show in rooms.
+- Trouble: bat, balls, scones (F or click, Q swaps; HIT button on phones); health; car damage to cartoon bang; fast cars send people flying (they get up; most dive clear of slower ones); five wanted levels (warden, Watch 4x4s, police, dog, roadblocks, helicopter); ambulance and fire engine; arrest, hospital, money, parking tickets. Attacks, police and damage show in rooms.
 - 90 parked cars; rejoins after a reload; version bottom left (a room needs the same build).
 - Walking and driving the wider town; drag to steer; a chase camera leans back behind the car; crashes and smashing; two road levels; minimap and full map.
 - Traffic (about 20 near each player, 12–16 on slow phones): keeps left, queues, gives way, passes obstacles; drivers honk, shout, get out. Delivery vans stop and drop parcels, and spill when hit. You can take any of their cars once it is slow.

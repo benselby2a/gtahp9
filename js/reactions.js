@@ -19,6 +19,14 @@ export function getUp(w, helped = false) {
   if (helped) { w.set = SET.helped; w.line = w.seed % 4; w.part = 0; w.sayT = 3; }
 }
 
+/** Sent flying by a car going (vx, vy): over they go, to get up later. */
+export function fling(w, vx, vy) {
+  if (w.state === DOWN) return false;
+  w.state = DOWN; w.downT = ATTACKED.down; w.sayT = 0; w.leap = null; w.hurt = 2;
+  w.fly = { x: vx * 0.6, y: vy * 0.6, t: 0.45 };
+  return true;
+}
+
 /** Start reacting. by: { id, x, y }. */
 export function react(w, how, by) {
   if (w.state === DOWN) return;
