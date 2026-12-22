@@ -1,6 +1,6 @@
 // The saved game, on its own page of the settings: your code, loading one, and starting afresh.
 import { STORY_UI } from './storytext.js';
-import { encode, decode, store, fresh } from './save.js';
+import { encode, decode, store, fresh, forgetWhere } from './save.js';
 
 const el = (tag, className = '', text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
 const button = (text, type = 'button', className = '') => Object.assign(el('button', className, text), { type });
@@ -21,6 +21,7 @@ export function savePanel(game) {
     Object.assign(save, next);
     game.trouble.money = save.money;      // or the running game would write the old sum back
     store(save);
+    forgetWhere();
     location.reload();
   }
   form.addEventListener('submit', e => {

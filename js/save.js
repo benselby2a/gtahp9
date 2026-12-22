@@ -39,3 +39,18 @@ export function load() {
 export function store(save) {
   try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private browsing */ }
 }
+
+// where you were, to carry on from: this device only, never in a code
+const WHERE = 'bucks.where';
+let forgotten = false;
+export function loadWhere() {
+  try { return JSON.parse(localStorage.getItem(WHERE)); } catch { return null; }
+}
+export function storeWhere(where) {
+  if (where && !forgotten) try { localStorage.setItem(WHERE, JSON.stringify(where)); } catch { /* private browsing */ }
+}
+/** A different save is on its way: whereabouts belong to the old one. */
+export function forgetWhere() {
+  forgotten = true;
+  try { localStorage.removeItem(WHERE); } catch { /* private browsing */ }
+}

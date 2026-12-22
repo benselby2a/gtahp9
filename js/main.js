@@ -23,7 +23,8 @@ import { createWake } from './wake.js';
 import { DAY } from './daynight.js';
 import { createStoryHud } from './storyhud.js';
 import { createModeHud } from './modehud.js';
-import { load } from './save.js';
+import { load, loadWhere, storeWhere } from './save.js';
+import { whereNow, resume } from './resume.js';
 import { createUpdateCheck, CHECK } from './update.js';
 
 const STEP = 1 / 60;
@@ -115,11 +116,18 @@ async function start() {
   function enter() {
     unlock();
     stayAwake();
+    // on your own, you carry on from where you left off
+    if (!game.share.id) resume(game, loadWhere());
     playing = true;
+    setInterval(keepPlace, 2000);
     $('title').hidden = true;
     document.body.classList.add('playing');
     input.actions.length = 0;
   }
+  // where to carry on from, in case the game is closed
+  const keepPlace = () => { if (playing) storeWhere(whereNow(game)); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) keepPlace(); });
+  addEventListener('pagehide', keepPlace);
   // Hidden or minimised, the game stops. In a room the others carry on, so there is no card.
   let paused = false;
   document.addEventListener('visibilitychange', () => {
@@ -235,6 +243,7 @@ async function start() {
       }
     }
     drawFriends(owed / STEP);
+    view.routeLine(hud.line);
     view.draw(owed / STEP, dt);
     if (playing) sirens(now);
     trouble.update(dt);

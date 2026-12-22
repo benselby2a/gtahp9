@@ -1,12 +1,11 @@
 # Progress
-
 **Stage 6 (polish) is built, with a shop and more, and waiting for a playtest.** Next: the user's feedback. No stage 7.
 
 ## Works
 - Real business names on shopfronts, small ones included, several to a long building; home-run ones are not named (`tools/build_map.py`).
 - Sound (generated): engines, skids, crashes, horns, sirens. No radio (user: only worth it with a real station).
 - Pedestrians are only created or removed beyond what you can see (further when driving), and keep mostly to side streets.
-- Cloud shadows, smoke, leaves; Christmas lights and trees (1 Dec to 6 Jan). A solo game starts at the real time of day (a game day is an hour). Settings, Sky: Clock, Day or Night.
+- Cloud shadows, smoke, leaves; Christmas lights and trees (1 Dec to 6 Jan).
 - Trains keep left: westbound on the southern track, south platform.
 - Landmarks: church tower and graveyard, station canopies and footbridge, Town Hall, Bekonscot, film school, Vinny & Ted.
 - Settings (title screen and big map): volume, wheel or buttons, left-handed, reduced motion, colour-safe markers, key bindings, and the saved game on its own page.
@@ -17,7 +16,8 @@
 - Screen: road name under the minimap; health and money side by side top right; job bar beside the map on phones.
 - A failed mission offers Try again (back beside its giver). Settings: Mission log. ! marks who has a job.
 - Player steering is eased (`HANDLING` in `js/vehicles.js`); Settings, Steering help straightens you along the road.
-- Both maps mark missions, races and games; tap the big map to set a waypoint; Cops and robbers can be started from its mark.
+- Solo games carry on where you left off (`js/resume.js`); a mission under way starts again.
+- Both maps mark missions, races and games; tap the big map to set a waypoint (blue line on the road); Cops and robbers can be started from its mark.
 - Driving jobs, races and cops and robbers fail (or put you out) if your car is destroyed.
 - Shops are real businesses (`js/places.js`): Tesco Express, Waitrose and Sainsbury’s Local (food), Nuts About Bolts (tools, repair kit), Jolly Good Sport (ball, bat). A made-up stall near the start clears the wanted level.
 - Speedo and damage bar; a real car servicing business in each area repairs your car (R or the button).

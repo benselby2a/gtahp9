@@ -1,3 +1,4 @@
+import { whereNow, resume } from '../js/resume.js';
 import { marks, LOOK } from '../js/mapmarks.js';
 import { STORY_UI, MISSIONS } from '../js/storytext.js';
 import { readFileSync, copyFileSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
@@ -180,6 +181,19 @@ test('a failed mission can be had again from the start, and the log keeps count'
   assert.ok(Math.hypot(g.person.x - at.x, g.person.y - at.y) < 5);
   assert.equal(g.trouble.wanted.stars, 0);
   assert.equal(story.state.id, 'train');
+});
+
+test('you carry on where you left off, and a mission under way starts again', () => {
+  const g = createGame(MAP);
+  const gone = { x: g.world.map.pois.waitrose.x, y: g.world.map.pois.waitrose.y, lv: 0, driving: true, mission: null };
+  assert.ok(resume(g, gone));
+  for (const o of [g.person, g.cars[0]]) assert.ok(Math.hypot(o.x - gone.x, o.y - gone.y) < 60);
+  assert.equal(whereNow(g).mission, null);
+  const h = createGame(MAP);
+  assert.ok(resume(h, { x: 0, y: 0, mission: 'tea' }));
+  assert.equal(whereNow(h).mission, 'tea');
+  assert.ok(!resume(createGame(MAP), null));
+  assert.ok(!resume(createGame(MAP), { x: 1e9, y: 0 }));
 });
 
 test('the maps mark who has a mission, each race and the games', () => {

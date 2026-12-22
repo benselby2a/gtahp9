@@ -21,6 +21,7 @@ import { createEffects } from './fxview.js';
 import { createFolkView } from './folkview.js';
 import { createTroubleView } from './troubleview.js';
 import { createStoryView } from './storyview.js';
+import { createRouteLine } from './routeline.js';
 import { CHARACTERS } from './characters.js';
 import { holdWeapon } from './weaponmodels.js';
 import { WEAPON } from './weapons.js';
@@ -60,6 +61,7 @@ export function createRenderer(canvas, game) {
   const signs = makeSigns(game.world);
   const traffic = createTrafficView(scene, game), street = createStreet(scene, town, game), drawTrains = createTrainView(scene, game);
   const folk = createFolkView(scene, game), trouble = createTroubleView(scene, game), story = createStoryView(scene, game);
+  const routeLine = createRouteLine(scene, game);
   const skids = createSkids(scene), fx = createEffects(scene, game);
   const scenery = createScenery(scene, game), xmas = festive(new Date()) ? createXmas(scene, game) : null;
   const night = createNight(scene, camera, town, game), bubbles = createBubbles(document.getElementById('bubbles'), camera);
@@ -274,7 +276,7 @@ export function createRenderer(canvas, game) {
   }
 
   setQuality(0);
-  return { renderer, scene, draw, resize, setQuality, effect, view, groundAt, jolt: () => { view.shake = Math.max(view.shake, 0.35); } };
+  return { renderer, scene, routeLine, draw, resize, setQuality, effect, view, groundAt, jolt: () => { view.shake = Math.max(view.shake, 0.35); } };
 }
 
 // ---------------------------------------------------------------- where the writing goes

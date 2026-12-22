@@ -45,7 +45,7 @@ function drawMap(map) {
 
 /** guide() is where the first-time help wants you, or null: a route there is drawn on the maps. */
 export function createHud(game, fps, guide = () => null) {
-  let route = [], routed = 0;
+  let route = [], routed = 0, line = null;     // line: the road part of the way to your waypoint
   // where you tapped on the big map: { x, y, name, kind }
   let waypoint = null;
   function setWaypoint(to) { waypoint = to; routed = 0; }
@@ -58,6 +58,7 @@ export function createHud(game, fps, guide = () => null) {
     routed = 1;
     const me = game.car || game.person, way = Math.hypot(to.x - me.x, to.y - me.y) > 40 ? roadPath(game.world, me.x, me.y, to.x, to.y) : [];
     route = [[me.x, me.y], ...way, [to.x, to.y]];
+    line = waypoint ? way : null;
   }
   /** In the maps' own picture pixels. */
   function drawRoute(c, width) {
@@ -284,6 +285,7 @@ export function createHud(game, fps, guide = () => null) {
 
   return {
     get mapOpen() { return !big.hidden; },
+    get line() { return waypoint ? line : null; },
     toggleMap(open = big.hidden) { big.hidden = !open; pan = null; if (open) { showInfo(); drawBig(); } },
     resize() { pan = null; if (!big.hidden) drawBig(); },
     update(dt) {
