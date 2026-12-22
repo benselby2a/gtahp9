@@ -338,6 +338,10 @@ export function createTrouble(game) {
     crashes(game.events);
     stepDamage(game.all, players, dt, bang);
 
+    // no law and no tickets while a game is on
+    const sport = game.modes?.on;
+    if (sport) { wanted.clear(); t.reports.length = 0; t.park = null; }
+
     const ctx = context(players);
     const caught = police.step(ctx, dt);
     rescue.step(ctx, dt);
@@ -346,7 +350,7 @@ export function createTrouble(game) {
     // a dog on your ankle
     if (police.state.holding > 0 && !car) { game.person.vx *= TROUBLE.slowed ** (dt * 10); game.person.vy *= TROUBLE.slowed ** (dt * 10); }
 
-    parking(dt);
+    if (!sport) parking(dt);
 
     const who = me();
     wanted.step(dt, police.seeing(ctx), who.x, who.y);

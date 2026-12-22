@@ -4,6 +4,7 @@ import { STORY_UI } from './storytext.js';
 import { COLOURS, cleanColour } from './protocol.js';
 import { streetAt, DRIVE } from './world.js';
 import { carInReach } from './game.js';
+import { questOf } from './modes.js';
 
 const SCALE = 0.4;      // map picture pixels per metre
 const $ = id => document.getElementById(id);
@@ -56,7 +57,7 @@ export function createHud(game, fps) {
     c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath();
     c.fillStyle = colour; c.strokeStyle = '#2b2233'; c.lineWidth = r * 0.35; c.fill(); c.stroke();
   }
-  const others = () => [...(game.share?.peers.values() || [])].filter(p => p.shown);
+  const others = () => [...(game.share?.peers.values() || [])].filter(p => p.shown && !game.modes.secret(p.id, p.person));
 
   function drawMini() {
     const me = game.car || game.person, ratio = Math.min(devicePixelRatio || 1, 2), size = mini.clientWidth * ratio;
@@ -79,7 +80,7 @@ export function createHud(game, fps) {
       dot(c, size / 2 + dx * Math.cos(turn) - dy * Math.sin(turn), size / 2 + dx * Math.sin(turn) + dy * Math.cos(turn), p.colour, size * 0.055);
     }
     // where the job in hand wants you
-    for (const t of game.story.targets()) {
+    for (const t of questOf(game).targets()) {
       const k = size / span * SCALE;
       let dx = (t.x - me.x) * k, dy = (t.y - me.y) * k;
       const d = Math.hypot(dx, dy), rim = size / 2 - size * 0.09;
@@ -131,7 +132,7 @@ export function createHud(game, fps) {
     }
     // purple for anybody with a new job for you, gold for where the job in hand wants you
     for (const [who, h] of Object.entries(game.story.places.haunts)) if (game.story.waiting(who)) diamond(c, ...at(h.x, h.y), 8 * ratio / s, '#c58cf0');
-    for (const t of game.story.targets()) diamond(c, ...at(t.x, t.y), 8 * ratio / s);
+    for (const t of questOf(game).targets()) diamond(c, ...at(t.x, t.y), 8 * ratio / s);
     for (const p of others()) {
       const [x, y] = at(p.person.x, p.person.y);
       dot(c, x, y, p.colour, 7 * ratio / s);

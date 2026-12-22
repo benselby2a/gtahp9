@@ -123,11 +123,11 @@ body.onjob #room { top: calc(clamp(104px, 24vmin, 180px) + 104px + env(safe-area
 body.onjob #notice { top: calc(clamp(104px, 24vmin, 180px) + 104px + env(safe-area-inset-top)); }
 #job { position: absolute; right: calc(14px + env(safe-area-inset-right)); bottom: calc(248px + env(safe-area-inset-bottom)); background: #8a52b8; }
 body:not(.touch) #job { bottom: 80px; right: 16px; }
-#talk { position: fixed; inset: 0; display: grid; place-items: safe center; overflow: auto; background: #2b223388; padding: 16px; z-index: 5; touch-action: pan-y; }
-#talk * { touch-action: pan-y; }
-#talk h2 { margin: 0; font-size: 22px; color: #ffd45c; }
-#talk h3 { margin: 12px 0 0; }
-#talk p { font-weight: 400; margin: 6px 0; }
+#talk, #games { position: fixed; inset: 0; display: grid; place-items: safe center; overflow: auto; background: #2b223388; padding: 16px; z-index: 5; touch-action: pan-y; }
+#talk *, #games * { touch-action: pan-y; }
+#talk h2, #games h2 { margin: 0; font-size: 22px; color: #ffd45c; }
+#talk h3, #games h3 { margin: 12px 0 0; }
+#talk p, #games p { font-weight: 400; margin: 6px 0; }
 #talk .offer button { background: #2f8f55; }
 #who { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
 #who button { border-radius: 12px; border-color: transparent; background: #4a3d5c; padding: 4px 8px; line-height: 1.15; }
@@ -150,3 +150,8 @@ body:not(.touch) #job { bottom: 80px; right: 16px; }
 /* red and gold in capitals, so that it can’t be taken for an ordinary white-edged notice */
 #stars.up small { background: #d8233b; color: #ffe14a; border: 2px solid #ffd45c; border-radius: 4px; padding: 1px 8px; text-transform: uppercase; font-size: 12px; text-shadow: none; box-shadow: 0 0 14px #ff3b3bcc; }
 @keyframes rise { 50% { transform: scale(1.35); } }
+#games button { display: block; width: 100%; margin-top: 8px; }
+#games button:disabled { opacity: 0.45; }
+#mapgames { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); background: #8a52b8; white-space: nowrap; }
+#caught p { white-space: pre-line; }
+#bubbles { position: relative; z-index: 0; }      /* never over a card or a menu */

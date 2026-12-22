@@ -4,6 +4,8 @@ import { STORY_UI, WHO, CAST, MISSIONS, WHY, ADOPT, GIVE_JOB } from './storytext
 import { CHARACTERS } from './characters.js';
 import { encode, decode, store, fresh } from './save.js';
 import { rival, COUNTDOWN } from './missions.js';
+import { questOf } from './modes.js';
+import { modeGoal } from './modehud.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, className = '', text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
@@ -62,7 +64,7 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen }) {
   titleScreen(save);
   const goal = $('goal'), arrow = $('pointer'), far = $('far'), words = $('goaltext'), clock = $('timer'), quit = $('quit'), job = $('job'), talk = $('talk');
   quit.textContent = STORY_UI.quit;
-  quit.addEventListener('click', () => story.quit());
+  quit.addEventListener('click', () => questOf(game) === story ? story.quit() : game.modes.stop());
   let shown = '', kept = '', since = 0, offering = null;
 
   const close = () => { talk.hidden = true; };
@@ -112,7 +114,7 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen }) {
 
   /** Which way, and how far, as seen on the screen. */
   function point() {
-    const me = game.car || game.person, spots = story.targets();
+    const me = game.car || game.person, spots = questOf(game).targets();
     let best = null, d = Infinity;
     for (const t of spots) {
       const n = Math.hypot(t.x - me.x, t.y - me.y);
@@ -127,14 +129,20 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen }) {
   }
 
   function update(dt) {
-    const state = story.state, step = story.step, near = story.nearCast();
+    const sport = game.modes.on ? modeGoal(game) : null;
+    const state = story.state, step = sport ? null : story.step, near = story.nearCast();
     offering = story.jobHere();
     const label = offering && GIVE_JOB[offering.label];
     job.hidden = !label;
     if (label && job.textContent !== label) job.textContent = label;
     if (!talk.hidden && !near) close();
-    goal.hidden = !step;
-    document.body.classList.toggle('onjob', !!step);
+    goal.hidden = !step && !sport;
+    document.body.classList.toggle('onjob', !!step || !!sport);
+    if (sport) {
+      const key = `${sport.text}|${sport.note}`;
+      if (key !== shown) { shown = key; words.textContent = sport.text; clock.textContent = sport.note; }
+      point();
+    }
     if (step) {
       const text = MISSIONS[state.id].steps[state.step];
       const count = step.kind === 'collect' && step.points.length > 1 ? ` (${step.points.filter((_, i) => state.bits & (1 << i)).length}/${step.points.length})`

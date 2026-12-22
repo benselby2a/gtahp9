@@ -37,6 +37,7 @@ export function createInput(root) {
     if (k === 'KeyM' || k === 'Escape') actions.push(k === 'KeyM' ? 'map' : 'closemap');
     if (k === 'KeyH') actions.push('horn');
     if (k === 'KeyT') actions.push('job');
+    if (k === 'KeyG') actions.push('games');
     if (k === 'KeyQ') actions.push('weapon');
     if (/^Digit[1-7]$/.test(k)) actions.push('pick' + k.slice(5));
     if (k === 'Escape') actions.push('closearms');

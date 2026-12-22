@@ -16,6 +16,7 @@ import { createTrouble } from './trouble.js';
 import { createArmoury } from './armoury.js';
 import { UI } from './text.js';
 import { createStory } from './story.js';
+import { createModes } from './modes.js';
 import { createFair } from './fair.js';
 import { fresh } from './save.js';
 
@@ -45,6 +46,7 @@ export function createGame(map, save = fresh()) {
   game.trouble = createTrouble(game);
   game.fair = dodgems;
   game.story = createStory(game, save);
+  game.modes = createModes(game);
   return game;
 }
 
@@ -193,7 +195,8 @@ function parkCars(world, cars, start) {
 
 // A police car at the police station, an ambulance at the medical centre and a fire engine at Holtspur.
 function parkServices(world, cars) {
-  for (const [type, place] of [['police', 'police'], ['ambulance', 'medical'], ['fire', 'holtspur']]) {
+  // the last two are more patrol cars for cops and robbers: after the others, so their numbers stay put
+  for (const [type, place] of [['police', 'police'], ['ambulance', 'medical'], ['fire', 'holtspur'], ['police', 'police'], ['police', 'police']]) {
     const poi = world.map.pois[place];
     const spots = [];
     for (const s of world.roads.near(poi.x, poi.y, 90)) {
@@ -324,6 +327,7 @@ export function stepGame(game, input, dt) {
   game.loose.step(game.world, game.all, dt);
   repair(game);
   game.story.update(dt);
+  game.modes.update(dt);
 }
 
 // A delivery van that takes a real knock loses its load, once.

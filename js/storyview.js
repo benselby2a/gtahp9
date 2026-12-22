@@ -1,6 +1,7 @@
 // What the story looks like: the cast at their haunts, markers and props for the step in hand,
 // gnomes, the dogs that follow you, and the Charter Fair.
 import * as THREE from '../lib/three.module.min.js';
+import { questOf } from './modes.js';
 import { personModel, lookFor, walk } from './figures.js';
 import { shapes, material } from './shapes.js';
 import { dogShape, catShape } from './folkview.js';
@@ -72,7 +73,7 @@ export function createStoryView(scene, game) {
   // markers on the ground where the step wants you
   const ringGeometry = new THREE.RingGeometry(0.82, 1, 28).rotateX(-Math.PI / 2);
   const ringLook = new THREE.MeshBasicMaterial({ color: 0xffd45c, transparent: true, opacity: 0.8, depthTest: false });
-  const marks = Array.from({ length: 6 }, () => {
+  const marks = Array.from({ length: 10 }, () => {
     const ring = new THREE.Mesh(ringGeometry, ringLook);
     ring.renderOrder = 60; ring.visible = false;
     scene.add(ring);
@@ -130,7 +131,8 @@ export function createStoryView(scene, game) {
   const near = (o, view, far = SEEN) => Math.abs(o.x - view.x) < far && Math.abs(o.y - view.y) < far;
 
   function stepProps(view) {
-    const state = story.state, step = story.step, spots = story.targets();
+    const quest = questOf(game), step = quest.step, spots = quest.targets();
+    const state = game.modes.on ? game.modes.run : story.state;
     for (const m of Object.values(folk)) m.visible = false;
     suspectCar.visible = suspectTag.visible = catMesh.visible = false;
     marks.forEach((mark, i) => {
@@ -165,12 +167,11 @@ export function createStoryView(scene, game) {
       suspectTag.scale.set(h * suspectTag.userData.aspect, h, 1);
       return;
     }
-    const prop = step.prop;
-    if (!prop) return;
     const places = step.points ? spots : [step.at];
     places.forEach((at, i) => {
       const mark = marks[i];
-      if (!mark || !near(at, view)) return;
+      const prop = at.prop || step.prop;
+      if (!mark || !prop || !near(at, view)) return;
       // off to one side of where you have to be, so that you can see it
       if (prop === 'fare' || prop === 'casualty' || prop === 'owner' || prop === 'suspect') {
         const m = folk[prop];

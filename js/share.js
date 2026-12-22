@@ -177,12 +177,14 @@ export function createShare(game, send) {
     return { time: now, foot: !game.car, x: p.x, y: p.y, a: p.a, lv: p.lv };
   };
 
+  const noteOf = () => game.story && { ...game.story.note(), ...game.modes?.note() };
+
   function snapshot(to, now) {
     const cars = [];
     game.cars.forEach((c, i) => {
       if (Math.hypot(c.x - home[i].x, c.y - home[i].y) > 0.2 || Math.abs(c.a - home[i].a) > 0.05 || damageByte(c) !== 100) cars.push(describe(i));
     });
-    send(pack({ ...self(now), kind: SNAPSHOT, to, note: game.story?.note(), cars, smashed: [...game.world.broken] }));
+    send(pack({ ...self(now), kind: SNAPSHOT, to, note: noteOf(), cars, smashed: [...game.world.broken] }));
   }
 
   function sendState(now) {
@@ -200,8 +202,8 @@ export function createShare(game, send) {
     const feet = (t?.units.feet || []).map(f => ({ id: f.id, kind: FOOT_KINDS.indexOf(f.kind), x: f.x, y: f.y, a: f.a, state: hurtState(f) }));
     const hits = t?.outbox.splice(0) || [], shots = t?.shots.splice(0) || [];
     const status = { stars: t?.wanted.stars || 0, down: false };
-    const note = game.story?.note();
-    const key = JSON.stringify([note?.q, note?.s, note?.me && [note.me.car, note.me.hp, note.me.out, note.me.knocks, note.me.seen, note.me.dog, note.me.speed < 2.5], status.stars, feet.map(f => [f.id, f.x.toFixed(1), f.y.toFixed(1), f.state]), list.map(c => c.hp), s.foot, s.x.toFixed(1), s.y.toFixed(1), s.a.toFixed(2), list.map(c => [c.i, c.x.toFixed(1), c.y.toFixed(1), c.a.toFixed(2)]),
+    const note = noteOf();
+    const key = JSON.stringify([note?.q, note?.s, note?.gq, note?.gm, note?.g?.n, note?.g?.v, note?.me && [note.me.car, note.me.hp, note.me.out, note.me.knocks, note.me.seen, note.me.dog, note.me.speed < 2.5], status.stars, feet.map(f => [f.id, f.x.toFixed(1), f.y.toFixed(1), f.state]), list.map(c => c.hp), s.foot, s.x.toFixed(1), s.y.toFixed(1), s.a.toFixed(2), list.map(c => [c.i, c.x.toFixed(1), c.y.toFixed(1), c.a.toFixed(2)]),
       theirs.map(t => [t.slot, t.owner, t.gone, t.driven, t.mood, t.x.toFixed(1), t.y.toFixed(1)]),
       people.map(w => [w.slot, w.owner, w.gone, w.set, w.line, w.part, w.x.toFixed(1), w.y.toFixed(1)])]);
     if (key === lastKey && !horn && !smashed.length && !hits.length && !shots.length && now - sent < IDLE) return;

@@ -35,7 +35,7 @@
   <canvas id="mini" data-tap="map" role="button" aria-label="Map"></canvas>
   <div id="street" hidden></div>
   <div id="room" hidden>
-    <div class="row"><b id="roomcode"></b><button id="copylink" data-text="copyLink"></button><button id="leave" data-text="leave"></button></div>
+    <div class="row"><b id="roomcode"></b><button id="roomgames" data-tap="games"></button><button id="copylink" data-text="copyLink"></button><button id="leave" data-text="leave"></button></div>
     <p id="roomstatus"></p>
     <ul id="players"></ul>
   </div>
@@ -67,10 +67,12 @@
     <canvas id="bigcanvas"></canvas>
     <h2 data-text="mapTitle"></h2>
     <button id="closemap" data-tap="closemap" data-text="close"></button>
+    <button id="mapgames" data-tap="games"></button>
   </div>
 </div>
 
 <div id="talk" hidden></div>
+<div id="games" hidden></div>
 
 <div id="caught" hidden>
   <div class="card">

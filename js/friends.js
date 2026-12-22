@@ -6,7 +6,7 @@ import { CHARACTERS } from './characters.js';
 import { COLOURS } from './protocol.js';
 import { DECK_Y } from './town.js';
 import { lerp, wrap } from './util.js';
-import { UI } from './text.js';
+import { UI, MODE_UI } from './text.js';
 
 export function createFriends(view, game) {
   const models = new Map();
@@ -23,7 +23,8 @@ export function createFriends(view, game) {
     for (const [id, m] of models) if (!peers.has(id)) { remove(m); models.delete(id); }
     for (const p of peers.values()) {
       let m = models.get(p.id);
-      const label = p.name || UI.someone;
+      const side = game.modes.role(p.id);
+      const label = (p.name || UI.someone) + (side && game.modes.on ? ` · ${MODE_UI.side[side]}` : '');
       const who = p.note?.me?.who || 0;
       if (m && (m.label !== label || m.colour !== p.colour || m.who !== who)) { remove(m); m = null; }
       if (!m) {
@@ -38,7 +39,7 @@ export function createFriends(view, game) {
       m.person.position.set(x, y, z);
       m.person.rotation.y = -(o.pa + wrap(o.a - o.pa) * blend);
       if (m.person.visible) walk(m.person, p.person.stride, Math.hypot(p.person.vx, p.person.vy));
-      m.tag.visible = p.shown;
+      m.tag.visible = p.shown && !game.modes.secret(p.id, p.person);
       m.tag.position.set(x, y + 3.5, z);
       // the same size on screen however far out the camera is
       const h = view.view.span * 0.032;

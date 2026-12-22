@@ -15,6 +15,7 @@ import { VERSION, BUILD } from './version.js';
 import { createWake } from './wake.js';
 import { DAY } from './daynight.js';
 import { createStoryHud } from './storyhud.js';
+import { createModeHud } from './modehud.js';
 import { load } from './save.js';
 import { createUpdateCheck, CHECK } from './update.js';
 
@@ -57,6 +58,7 @@ function start() {
   const hud = createHud(game, params.has('fps') ? {} : null);
   const trouble = createTroubleHud(game);
   const tales = createStoryHud(game, view, { say: trouble.say, caught: trouble.caught, open: () => trouble.open });
+  const sport = createModeHud(game, { caught: trouble.caught, closeMap: () => hud.toggleMap(false) });
   const quality = createQuality(LEVELS.length, view.setQuality);
   if (params.has('fps')) $('fps').hidden = false;
   startTraffic(game);
@@ -117,12 +119,14 @@ function start() {
   }
 
   function act(action) {
-    if (action === 'getin') {
+    if (action === 'getin' && game.modes.held) return;
+    if (action === 'games') sport.menu();
+    else if (action === 'getin') {
       if (game.story.nearCast()) tales.meet(game.story.nearCast());
       else getInOrOut(game);
     } else if (action === 'job') tales.startJob();
     else if (action === 'map') hud.toggleMap();
-    else if (action === 'closemap') { hud.toggleMap(false); tales.close(); }
+    else if (action === 'closemap') { hud.toggleMap(false); tales.close(); sport.menu(false); }
     else if (action === 'attack') swing = true;
     else if (action === 'weapon') trouble.menu();
     else if (action === 'closearms') trouble.menu(false);
@@ -142,7 +146,9 @@ function start() {
       requestAnimationFrame(frame);
       return;
     }
-    if (!playing || hud.mapOpen || trouble.open || tales.open) { controls = {}; swing = false; }
+    if (!playing || hud.mapOpen || trouble.open || tales.open || sport.open) { controls = {}; swing = false; }
+    // on the grid: no jumping the start
+    if (game.modes.held) controls = {};
     const aim = controls.aimAt && view.groundAt(controls.aimAt.x, controls.aimAt.y), me = game.person;
     game.trouble.aimAt = aim ? Math.atan2(aim.y - me.y, aim.x - me.x) : null;
     if (playing && (swing || controls.attack)) game.trouble.attack = true;
@@ -190,6 +196,7 @@ function start() {
     if (playing) sirens(now);
     trouble.update(dt);
     tales.update(dt);
+    sport.update();
     hud.update(dt);
     hud.frame(ms, view.view.level);
     quality.frame(ms);

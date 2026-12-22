@@ -140,6 +140,15 @@ try {
   await b.evaluate(() => window.bucks.game.story.quit());
   for (const p of [a, b, c, again]) await wait(p, () => window.bucks.game.story.state?.why === 'quit');
 
+  // cops and robbers: everybody is lined up in a car of their own, and can stop it
+  await c.evaluate(() => window.bucks.game.modes.cops());
+  for (const p of [a, b, c, again]) await wait(p, () => window.bucks.game.modes.on && window.bucks.game.car);
+  const cars = await Promise.all([a, b, c, again].map(p => p.evaluate(() => window.bucks.game.cars.indexOf(window.bucks.game.car))));
+  assert.equal(new Set(cars).size, 4, `a car each: ${cars}`);
+  await shoot(a, 'cops.png');
+  await b.evaluate(() => window.bucks.game.modes.stop());
+  for (const p of [a, b, c, again]) await wait(p, () => window.bucks.game.modes.state?.why === 'stopped');
+
   // a phone on its side, to look at
   const phone = await player('Pat', base, { viewport: { width: 390, height: 740 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
   await shoot(phone, 'title.png');

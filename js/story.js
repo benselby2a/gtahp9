@@ -196,7 +196,7 @@ export function createStory(game, save) {
 
   /** The cast member close enough to speak to, or null. */
   function nearCast() {
-    if (game.car) return null;
+    if (game.car || game.modes?.on) return null;
     const p = game.person;
     return Object.keys(places.haunts).find(k => Math.hypot(places.haunts[k].x - p.x, places.haunts[k].y - p.y) < REACH.cast) || null;
   }
@@ -204,7 +204,7 @@ export function createStory(game, save) {
   /** A side job this vehicle, or this spot, has for you. */
   function jobHere() {
     const c = game.car;
-    if (!c || running(state)) return null;
+    if (!c || running(state) || game.modes?.on) return null;
     const jobs = VEHICLE_JOBS[c.type];
     if (jobs) return { id: jobs[save.jobs % jobs.length], label: c.type };
     const at = places.stunt.at;
