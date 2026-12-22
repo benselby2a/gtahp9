@@ -27,6 +27,7 @@ body:not(.playing) #hud { visibility: hidden; }
 
 #getin { position: absolute; right: calc(14px + env(safe-area-inset-right)); bottom: calc(190px + env(safe-area-inset-bottom)); background: #2f8f55; }
 body:not(.touch) #getin { left: 50%; right: auto; transform: translateX(-50%); bottom: 40px; }
+body:not(.touch).driving #getin { left: auto; right: 16px; transform: none; bottom: 20px; }
 #pedals { position: absolute; right: calc(12px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); display: none; grid-template-columns: repeat(2, 76px); gap: 12px; justify-items: center; align-items: end; pointer-events: none !important; }
 .touch.driving #pedals { display: grid; }
 #pedals button { width: 76px; padding: 0; font-size: 14px; background: #2b2233cc; touch-action: none; }

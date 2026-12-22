@@ -19,7 +19,8 @@ import { BUSINESSES, MADE_UP, SIGNS, ROAD_CLOSED, SHOUTS, ARGUE } from './text.j
 
 const FOV = 40, TAN = Math.tan(FOV * Math.PI / 360);
 // how the camera rides behind a car: leant back from straight down, with the car low on screen
-const CHASE = { tilt: 0.6, low: 0.19, lead: 0.25 };
+// span: metres across at a standstill; widen: extra for each m/s
+const CHASE = { tilt: 0.88, low: 0.33, lead: 0.2, span: 19, widen: 0.6 };
 const SIGN_NEAR = 95, SIGN_FAR = 140;
 export const LEVELS = [
   { ratio: 2, shadows: true, windows: true, trees: 1, detail: 2, wheels: true, traffic: 20 },
@@ -100,11 +101,11 @@ export function createRenderer(canvas, game) {
     const x = lerp(me.px, me.x, blend), y = lerp(me.py, me.y, blend);
     ring.position.set(x, (me.lv ? DECK_Y : 0) + 0.1, y);
     ring.scale.setScalar(car ? car.spec.len * 0.55 : 1);
-    // the ring also finds your car under a tree
-    ring.visible = !car || game.world.trees.some(t => Math.abs(t.x - x) < t.crown && Math.abs(t.y - y) < t.crown);
+    // the ring also finds your car under a tree, or behind a house between it and the camera
+    ring.visible = !car || hidden(x, y);
 
     const speed = car ? speedOf(car) : 0, portrait = camera.aspect < 1;
-    const span = car ? 26 + Math.min(speed, 40) * 0.85 : 22;
+    const span = car ? CHASE.span + Math.min(speed, 40) * CHASE.widen : 22;
     view.span += (span * (portrait ? 1.05 : 1.12) - view.span) * Math.min(1, dt * 1.6);
     const height = view.span / (2 * TAN * Math.min(1, camera.aspect));
     const lead = CHASE.lead, k = Math.min(1, dt * 4);
@@ -153,6 +154,16 @@ export function createRenderer(canvas, game) {
         r: on ? 1 : c.spec.len / 2 });
     }
     return out;
+  }
+
+  function hidden(x, y) {
+    if (game.world.trees.some(t => Math.abs(t.x - x) < t.crown && Math.abs(t.y - y) < t.crown)) return true;
+    const slope = Math.tan(view.tilt);
+    for (let d = 3; d <= 15; d += 3) {
+      const b = buildingAt(game.world, x + Math.sin(view.yaw) * d, y + Math.cos(view.yaw) * d);
+      if (b && b.h * slope > d) return true;
+    }
+    return false;
   }
 
   function effect(e) {
