@@ -5,6 +5,7 @@
 ## Works
 - Real business names on shopfronts, small ones included, several to a long building; home-run ones are not named (`tools/build_map.py`).
 - Sound (generated): engines, skids, crashes, horns, sirens. No radio (user: only worth it with a real station).
+- Pedestrians are only created or removed beyond what you can see (further when driving), and keep mostly to side streets.
 - Trains keep left: westbound on the southern track, south platform.
 - Landmarks: church tower and graveyard, station canopies and footbridge, Town Hall, Bekonscot, film school, Vinny & Ted.
 - Jokes to the humour guide's amounts (radio items dropped).

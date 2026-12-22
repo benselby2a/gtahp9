@@ -34,10 +34,10 @@ export function walled(world, ax, ay, bx, by) {
 export function createPavements(world) {
   const quiet = quietZones(world), paths = [];
 
-  function addLine(points, onFoot) {
+  function addLine(points, onFoot, main) {
     let run = [], at = [];
     const end = () => {
-      if (run.length > 2 && at[at.length - 1] >= 6) paths.push({ p: run, at, len: at[at.length - 1], next: [[], []] });
+      if (run.length > 2 && at[at.length - 1] >= 6) paths.push({ p: run, at, len: at[at.length - 1], main, next: [[], []] });
       run = []; at = [];
     };
     for (const [x, y] of points) {
@@ -61,7 +61,7 @@ export function createPavements(world) {
         const off = s * (e.w / 2 + OFF), nx = -dy / len * off, ny = dx / len * off, n = Math.max(1, Math.ceil(len / STEP));
         for (let k = i ? 1 : 0; k <= n; k++) line.push([ax + dx * k / n + nx, ay + dy * k / n + ny]);
       }
-      addLine(line, onFoot);
+      addLine(line, onFoot, MAIN.has(e.t));
     }
   }
 

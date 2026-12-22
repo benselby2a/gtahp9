@@ -8,7 +8,7 @@ import { stack, colourFor } from '../js/stack.js';
 import { quietZones } from '../js/pavements.js';
 import { danger, clearOfCars, stepGoose } from '../js/animals.js';
 import { ANIMALS } from '../js/animals.js';
-import { GOOSE } from '../js/townsfolk.js';
+import { GOOSE, FOLK, sightOf } from '../js/townsfolk.js';
 import { rng } from '../js/util.js';
 
 const quietGame = () => {
@@ -162,6 +162,20 @@ test('passing someone rarely gets a word; staying with them gets a chat', () => 
   Object.assign(w, { cool: 0, state: 0, sayT: 0 });
   beside(w, 3);
   assert.equal(w.state, 1, 'chatting');
+});
+
+test('nobody appears where you could see it, and few walk the main roads', () => {
+  const game = createGame(MAP), folk = game.folk, at = game.start.person;
+  for (const [foot, speed] of [[true, 0], [false, 30]]) {
+    folk.clear();
+    const p = { id: 1, x: at.x, y: at.y, lv: 0, foot, speed };
+    const ctx = { id: 1, me: p, players: [p], cars: [], loose: { list: [] }, spawning: true };
+    for (let i = 0; i < 200; i++) folk.spawn(ctx);
+    const out = folk.active().filter(w => w.slot !== GOOSE);
+    assert.ok(out.length > 10);
+    for (const w of out) assert.ok(Math.hypot(w.x - p.x, w.y - p.y) >= sightOf(p), 'out of sight');
+    assert.ok(out.filter(w => !w.loose && folk.ground.paths[w.path].main).length <= FOLK.want * FOLK.mains + 1);
+  }
 });
 
 await run('folk');

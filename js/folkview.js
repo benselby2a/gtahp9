@@ -8,7 +8,7 @@ import { temperOf, GOOSE, TALK } from './townsfolk.js';
 import { DOWN, FIGHT, FLEE, PHONE } from './reactions.js';
 import { lerp, wrap } from './util.js';
 
-const SEEN = 70, LOOKS = 36, SCALE = 1.25;
+const SEEN = 110, LOOKS = 36, SCALE = 1.25;
 const DOGS = [0xd9a85a, 0x2a2226, 0xc98d62, 0xf3f1ea, 0x7a5230];
 const COATS = [0x2a2226, 0xd9822b, 0x8d9096, 0xf3f1ea];
 

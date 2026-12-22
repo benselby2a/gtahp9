@@ -11,7 +11,11 @@ import { struck, behave, fling, DOWN } from './reactions.js';
 
 export const PER_PLAYER = 32, SLOTS = PER_PLAYER * 4 + 1, GOOSE = SLOTS - 1;
 export const FOLK = {
-  want: 25, near: 90, from: 38, gone: 125,
+  want: 25, near: 90, gone: 125,
+  // nobody appears or goes where a player could see it: metres on foot; in a car, at a
+  // standstill and for each m/s; then how deep the ring beyond that is
+  sight: 38, drive: 48, ahead: 1.1, fastest: 35, ring: 45,
+  mains: 0.15,             // most of your people who may be on a main road
   dogs: 0.18,              // share who have one with them
   loose: 3,                // most loose dogs near one player
   walk: 1.4, run: 2.8,
@@ -27,6 +31,9 @@ export const temperOf = seed => [0, 0, 0, 0, 1, 1, 2, 2, 3][seed % 9];
 const SPEAKS = { bumped: 0.35, honked: 0.35, followed: 1, nearly: 0.6 };
 const WAIT = [0.3, 2.5, 1.4, 0.4];       // how long each will stand there before getting round you
 export const IDLE = 0, TALK = 1;
+/** How far off a player can see, or nearly: further the faster they drive. */
+export const sightOf = p => p.foot === false ? FOLK.drive + Math.min(p.speed || 0, FOLK.fastest) * FOLK.ahead : FOLK.sight;
+const reach = ctx => Math.max(FOLK.near, sightOf(ctx.players.find(p => p.id === ctx.id) || ctx.players[0]) + FOLK.ring);
 
 export function createFolk(world, seed = SEED + 13) {
   const ground = createPavements(world), random = rng(seed), decks = createDecks(random);
@@ -47,23 +54,27 @@ export function createFolk(world, seed = SEED + 13) {
   }
   const speakGoose = g => say(g, SET.goose, decks.draw(SET.goose), 1.6);
 
-  function spawn(ctx, from = FOLK.from) {
+  /** from: how near a player they may be put; left out, out of everybody's sight. */
+  function spawn(ctx, from) {
     const first = (Math.max(1, ctx.id) - 1) * PER_PLAYER;
     const w = list.slice(first, first + PER_PLAYER).find(o => o.off);
     if (!w) return false;
-    const clear = (x, y) => !ctx.players.some(p => Math.hypot(x - p.x, y - p.y) < from) && !list.some(o => !o.off && Math.hypot(o.x - x, o.y - y) < 4)
+    const around = reach(ctx), least = from ?? Math.min(...ctx.players.map(sightOf));
+    const clear = (x, y) => !ctx.players.some(p => Math.hypot(x - p.x, y - p.y) < (from ?? sightOf(p))) && !list.some(o => !o.off && Math.hypot(o.x - x, o.y - y) < 4)
       && !ctx.cars.some(c => Math.hypot(c.x - x, c.y - y) < 4);
-    const near = (x, y) => Math.hypot(x - ctx.me.x, y - ctx.me.y) < FOLK.near - 5;
-    const looseHere = list.filter(o => !o.off && o.loose && Math.hypot(o.x - ctx.me.x, o.y - ctx.me.y) < FOLK.near).length;
+    const near = (x, y) => Math.hypot(x - ctx.me.x, y - ctx.me.y) < around - 5;
+    const onMains = list.filter(o => !o.off && o.owner === ctx.id && !o.loose && ground.paths[o.path]?.main).length;
+    const mainsFull = onMains >= (ctx.want ?? FOLK.want) * FOLK.mains;
+    const looseHere = list.filter(o => !o.off && o.loose && Math.hypot(o.x - ctx.me.x, o.y - ctx.me.y) < around).length;
     for (let tries = 0; tries < 60; tries++) {
       const who = Math.floor(random() * 65536);
       if (looseHere < FOLK.loose && tries < 20 && random() < 0.5) {
-        const a = random() * 6.3, d = from + random() * (FOLK.near - from), x = ctx.me.x + Math.cos(a) * d, y = ctx.me.y + Math.sin(a) * d;
+        const a = random() * 6.3, d = least + random() * (around - least), x = ctx.me.x + Math.cos(a) * d, y = ctx.me.y + Math.sin(a) * d;
         if (!ground.openAt(x, y) || !clear(x, y)) continue;
         fill(w, { seed: who, dog: 1 + who % 4, loose: true, x, y });
       } else {
         const i = Math.floor(random() * ground.paths.length), path = ground.paths[i];
-        if (!path || !near(path.p[0], path.p[1]) && !near(path.p[path.p.length - 2], path.p[path.p.length - 1])) continue;
+        if (!path || (path.main && mainsFull) || (!near(path.p[0], path.p[1]) && !near(path.p[path.p.length - 2], path.p[path.p.length - 1]))) continue;
         const s = random() * path.len, at = ground.pose(i, s);
         if (!near(at.x, at.y) || !clear(at.x, at.y)) continue;
         fill(w, { seed: who, dog: random() < FOLK.dogs ? 1 + who % 4 : 0, path: i, s, dir: random() < 0.5 ? 1 : -1, x: at.x, y: at.y });
@@ -79,7 +90,7 @@ export function createFolk(world, seed = SEED + 13) {
     if (ctx.spawning === false) return;
     const g = list[GOOSE], [x, y] = ANIMALS.goose.home;
     if (!g.off || !ctx.players.some(p => Math.hypot(p.x - x, p.y - y) < FOLK.gone)) return;
-    if (ctx.players.some(p => Math.hypot(p.x - x - 25, p.y - y) < 12)) return;
+    if (ctx.players.some(p => Math.hypot(p.x - x - 25, p.y - y) < (ctx.starting ? 12 : sightOf(p)))) return;
     fill(g, { seed: 0, x: x + 25, y });
     g.owner = ctx.id;
     g.epoch = (g.epoch + 1) & 255;
@@ -137,7 +148,9 @@ export function createFolk(world, seed = SEED + 13) {
     if (w.dir > 0 ? w.s >= path.len - 0.3 : w.s <= 0.3) {
       const next = path.next[w.dir > 0 ? 1 : 0];
       if (next.length) {
-        const to = next[(w.seed + w.path) % next.length];
+        // given the choice, they keep off the main roads
+        const quiet = next.filter(o => !ground.paths[o.i].main), from = quiet.length ? quiet : next;
+        const to = from[(w.seed + w.path) % from.length];
         w.path = to.i; w.dir = to.end ? -1 : 1; w.s = to.end ? ground.paths[to.i].len : 0;
       } else w.dir = -w.dir;
       ahead = ground.pose(w.path, w.s + w.dir * 1.2);
@@ -283,8 +296,8 @@ export function createFolk(world, seed = SEED + 13) {
           pushOut(world, w, ctx.cars);
           clearOfCars(w, ctx.cars);
         } else walkOne(w, ctx, dt);
-        const d = ctx.players.reduce((n, p) => Math.min(n, Math.hypot(p.x - w.x, p.y - w.y)), Infinity);
-        if (d > FOLK.gone) { w.gone = true; remove(w); continue; }
+        const unseen = ctx.players.every(p => Math.hypot(p.x - w.x, p.y - w.y) > Math.max(FOLK.gone, sightOf(p) + FOLK.ring + 35));
+        if (unseen) { w.gone = true; remove(w); continue; }
       }
       if (w.pet && (!w.remote || !w.loose)) stepDog(world, w, ctx.cars, ctx.loose, dt, events);
       else if (w.pet) clearOfCars(w.pet, ctx.cars);
@@ -296,12 +309,12 @@ export function createFolk(world, seed = SEED + 13) {
     step.remark = ctx.remarkQuiet;
     honks.length = 0;
     hatch(ctx);
-    const here = list.filter(w => !w.off && w.slot !== GOOSE && Math.hypot(w.x - ctx.me.x, w.y - ctx.me.y) < FOLK.near).length;
+    const here = list.filter(w => !w.off && w.slot !== GOOSE && Math.hypot(w.x - ctx.me.x, w.y - ctx.me.y) < reach(ctx)).length;
     if (here < (ctx.want ?? FOLK.want) && ctx.spawning !== false) spawn(ctx);
   }
 
   function prefill(ctx) {
-    for (let n = 0; n < (ctx.want ?? FOLK.want) * 3 && active().length < (ctx.want ?? FOLK.want); n++) spawn(ctx, 8);
+    for (let n = 0; n < (ctx.want ?? FOLK.want) * 3 && active().length < (ctx.want ?? FOLK.want); n++) spawn({ ...ctx, starting: true }, 8);
   }
 
   return { list, ground, decks, step, prefill, spawn, fill, remove, active, strike, fling, tether: w => tether(world, w),
