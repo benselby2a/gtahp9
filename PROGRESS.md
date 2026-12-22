@@ -11,13 +11,15 @@
 - Shop signs use real names (user's choice). Van slogans in `docs/design.md` were written for parody names: check them in 3a.
 - About 25 pedestrians near you (fewer on low detail): they chat when you walk up, shout at fast cars, jump clear, and react to being blocked, bumped, honked at, followed or nearly run over, by temperament.
 - Dogs on leads and loose in parks, cats on walls, bins and bonnets, Gerald in the Old Town. Spilled sausage rolls draw dogs; fish and chips draw Gerald. None can be run over.
+- Skid marks, tyre smoke, puddle splashes, pigeons and comic crash words.
+- iPhone home screen: opens offline (solo), full screen, screen stays awake, sound returns after switching apps.
 - Speech bubbles stack, with a colour per speaker when several talk.
 - Stage 2b: varied roofs, chimneys, doors, shopfronts; kerbs, markings, crossings, gardens; rounder cars with steering wheels and brake lights; people from parts. Map credit is in the README only.
 - Tests: `node tests/run.js` (about a minute); `node tests/e2e-rooms.mjs` (~25 s, local Worker, 150 ms lag and jitter).
 
 ## Waiting on the user
-- Stage 3b: try it, including the frame rate on a full street.
-- Stage 3a feedback, if any. Stage 2 "done" still needs a drive with a second device on the live site.
+- Stage 3b, the effects and the home screen changes: try them on a real iPhone, including frame rate.
+- Stage 2 "done" still needs a drive with a second device on the live site.
 
 ## Not yet confirmed
 - Smooth on a real phone. Traffic handover tested in Node and two browsers, not on two real devices. Gamepad never tried with a real pad.
@@ -25,7 +27,6 @@
 ## Known oddities
 - People pick paths simply: some cross roads at odd spots, and can turn back at a fence.
 - Each device moves lead dogs and spilled food itself, so they can differ slightly between screens.
-- Drivers' shouts are not yet tracked for repeats; pedestrians' lines are.
 - Busy spots are about 90–130 draw calls and up to 195k triangles; not measured on a phone.
 - Traffic in a real knot can squeeze through itself after ~20 s rather than jam for good.
 - A train hit is harder on cars than people, who are just shoved aside.

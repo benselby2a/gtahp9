@@ -41,7 +41,7 @@ body:not(.touch).driving #getin { left: auto; right: 16px; transform: none; bott
 #bigmap h2 { position: absolute; margin: 0; left: calc(14px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); }
 #closemap { position: absolute; right: calc(12px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); }
 
-#title { position: fixed; inset: 0; display: grid; place-items: center; background: #2b223388; padding: 16px; overflow: auto; }
+#title { position: fixed; inset: 0; display: grid; place-items: center; background: #2b223388; padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); overflow: auto; }
 .card { background: #2b2233; border: 4px solid #fff; border-radius: 20px; padding: 20px 28px; text-align: center; max-width: 440px; }
 h1 { margin: 0; font-size: clamp(36px, 12vw, 58px); line-height: 1.05; color: #ffd45c; text-shadow: 3px 3px 0 #d8433b; }
 .card p { margin: 10px 0 0; }

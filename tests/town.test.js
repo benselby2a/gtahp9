@@ -157,4 +157,13 @@ test('you can take a car from the traffic, and the others see you in it', () => 
   assert.equal(muddle(players).length, 0);
 });
 
+test('the offline copy lists every file the game needs', async () => {
+  const { readdirSync, readFileSync, existsSync } = await import('node:fs');
+  const root = new URL('..', import.meta.url).pathname, listed = [];
+  const self = { addEventListener: () => {} };
+  new Function('self', 'out', readFileSync(root + 'sw.js', 'utf8') + '; out.push(...FILES);')(self, listed);
+  assert.deepEqual(readdirSync(root + 'js').map(f => 'js/' + f).filter(f => !listed.includes(f)), []);
+  assert.deepEqual(listed.filter(f => f !== './' && !existsSync(root + f)), []);
+});
+
 await run('town');

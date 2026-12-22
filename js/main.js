@@ -10,6 +10,7 @@ import { createShare } from './share.js';
 import { createLobby } from './lobby.js';
 import { createFriends } from './friends.js';
 import { VERSION, BUILD } from './version.js';
+import { createWake } from './wake.js';
 import { DAY } from './daynight.js';
 
 const STEP = 1 / 60;
@@ -30,7 +31,11 @@ $('loading').textContent = LOADING[Math.floor(Math.random() * LOADING.length)];
 // let the loading line appear before the heavy work
 requestAnimationFrame(() => setTimeout(start, 30));
 
+// keep a copy for playing with no signal (?sw tries it on a test server)
+if (location.protocol === 'https:' || params.has('sw')) navigator.serviceWorker?.register('sw.js').catch(() => {});
+
 function start() {
+  const stayAwake = createWake();
   const game = createGame(window.MAP);
   const view = createRenderer($('game'), game);
   const input = createInput(document.body);
@@ -49,10 +54,13 @@ function start() {
   }
 
   let playing = false, last = performance.now(), owed = 0;
+  // an iPhone leaves sound stopped after you switch away: the next touch brings it back
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(type, () => playing && unlock(), true);
   addEventListener('resize', () => { view.resize(); hud.resize(); });
 
   function begin() {
     unlock();
+    stayAwake();
     playing = true;
     $('title').hidden = true;
     document.body.classList.add('playing');

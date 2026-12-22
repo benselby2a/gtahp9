@@ -5,7 +5,7 @@ let ctx = null;
 export function unlock() {
   try {
     ctx ||= new (window.AudioContext || window.webkitAudioContext)();
-    ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
   } catch { ctx = null; }
 }
 
