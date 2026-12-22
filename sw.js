@@ -20,13 +20,31 @@ async function read(key) {
 const write = async (key, value) => (await caches.open(META)).put(key, new Response(value));
 const fetching = new Set();
 
+/** Git's own fingerprint of a file, as listed in files.json when the build was committed. */
+async function fingerprint(buffer) {
+  const head = new TextEncoder().encode(`blob ${buffer.byteLength}\0`), all = new Uint8Array(head.length + buffer.byteLength);
+  all.set(head); all.set(new Uint8Array(buffer), head.length);
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-1', all))].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** One file of the build in `list`. While a new build is going out the site can hand over an old one: refuse it. */
+async function fetchFile(file, list) {
+  const want = list[file === './' ? 'index.html' : file];
+  for (const url of [file, `${file}?v=${want}`]) {
+    const reply = await fetch(new Request(url, { cache: 'no-cache' }));
+    if (reply.ok && want === await fingerprint(await reply.clone().arrayBuffer())) return reply;
+  }
+  throw new Error(`${file} is not from this build`);
+}
+
 /** Fetches every file into a new cache. Its name, once all are in; if any fails, nothing is kept. */
 async function download() {
   const name = `bucks-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   fetching.add(name);
   try {
     const cache = await caches.open(name);
-    await cache.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' })));
+    const list = await (await fetch(new Request(`files.json?at=${Date.now()}`, { cache: 'no-store' }))).json();
+    await Promise.all(FILES.map(async f => cache.put(new Request(f), await fetchFile(f, list))));
     await write('ready', name);
     return name;
   } catch (error) {
@@ -61,7 +79,9 @@ async function from(name, request) {
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
-    await write('current', await download());
+    const name = await download();
+    // a page may be loading from the current copy at this moment: the next start moves to this one
+    if (!await read('current')) await write('current', name);
     await self.skipWaiting();
   })());
 });

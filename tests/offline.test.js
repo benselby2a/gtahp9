@@ -1,9 +1,14 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { test, run, assert } from './helpers.js';
 
 const source = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const SITE = 'https://game.test/';
+
+const print = text => createHash('sha1').update(`blob ${Buffer.byteLength(text)}\0${text}`).digest('hex');
+const git = (...args) => spawnSync('git', args, { cwd: new URL('..', import.meta.url), encoding: 'utf8', maxBuffer: 1e8 }).stdout;
+const paths = Object.keys(JSON.parse(readFileSync(new URL('../files.json', import.meta.url), 'utf8')));
 
 /** The offline copy's script, run against a pretend network and pretend caches. */
 function device() {
@@ -13,8 +18,10 @@ function device() {
   const fetch = async r => {
     if (net.down) throw new TypeError('offline');
     const path = url(r).slice(SITE.length).split('?')[0];
+    if (path === 'files.json') return new Response(JSON.stringify(new Proxy({}, {
+      ownKeys: () => paths, getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }), get: (_, p) => typeof p === 'string' && p !== 'toJSON' ? print(`${net.build}:${p}`) : undefined })));
     if (path === net.slow?.path) await net.slow.until;
-    return new Response(`${net.build}:${path}`);
+    return new Response(`${net.stale === path ? 'one' : net.build}:${path || 'index.html'}`);
   };
   const open = async name => {
     if (!stores.has(name)) stores.set(name, new Map());
@@ -22,10 +29,6 @@ function device() {
     return {
       match: async r => store.get(url(r))?.clone(),
       put: async (r, response) => void store.set(url(r), response),
-      addAll: async list => {
-        const got = await Promise.all(list.map(async r => [url(r), await fetch(r)]));
-        for (const [k, v] of got) store.set(k, v);
-      },
     };
   };
   const caches = { open, delete: async n => stores.delete(n), keys: async () => [...stores.keys()] };
@@ -83,6 +86,33 @@ test('on a slow signal it is all old, never a mix, and the new one is there next
   assert.equal(await d.ask('map.js'), 'one:map.js', 'the page that is loading keeps to its copy');
   d.net.down = true;
   assert.deepEqual(await d.start(), all('two'));
+});
+
+test('a half-updated site is refused, and the old copy is used whole', async () => {
+  const d = device();
+  await d.install();
+  Object.assign(d.net, { build: 'two', stale: 'js/main.js' });
+  assert.deepEqual(await d.start(), all('one'));
+  d.net.stale = null;
+  assert.deepEqual(await d.start(), all('two'));
+});
+
+test('a new offline script arriving while a page loads does not swap its files', async () => {
+  const d = device();
+  await d.install();
+  assert.equal(await d.ask('', 'navigate'), 'one:index.html');
+  d.net.build = 'two';
+  await d.install();
+  assert.equal(await d.ask('js/main.js'), 'one:js/main.js');
+  assert.deepEqual(await d.start(), all('two'));
+});
+
+// if this fails, turn the hook on (git config core.hooksPath tools/hooks) and commit again:
+// phones refuse a build whose list is wrong
+test('the list of fingerprints matches the last commit', () => {
+  const list = JSON.parse(git('show', 'HEAD:files.json') || '{}'), tree = new Map(git('ls-tree', '-r', 'HEAD').split('\n').filter(Boolean).map(l => [l.split('\t')[1], l.split(/\s+/)[2]]));
+  for (const f of paths) assert.equal(list[f], tree.get(f), f);
+  for (const f of /FILES = \[([^]*?)\];/.exec(source)[1].matchAll(/'([^' ]+\.\w+)'/g)) assert.ok(list[f[1]], f[1]);
 });
 
 test('a newer build on the site is noticed, and an older or missing one is not', async () => {
