@@ -94,6 +94,13 @@ export function createInput(root) {
   }
   addEventListener('contextmenu', e => e.preventDefault());
 
+  // Nothing zooms the page by accident. iPhones ignore the viewport's limits, so two thumbs on
+  // the controls would otherwise count as a pinch.
+  const stop = e => e.preventDefault();
+  for (const type of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(type, stop, { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });     // trackpad pinch
+
   // a mouse aims: click where you want the bat or the scone to go
   const canvas = root.querySelector('#game');
   canvas.addEventListener('pointerdown', e => {

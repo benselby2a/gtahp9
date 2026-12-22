@@ -60,6 +60,7 @@ h1 { margin: 0; font-size: clamp(36px, 12vw, 58px); line-height: 1.05; color: #f
 .swatch { min-width: 36px; min-height: 36px; width: 36px; padding: 0; border-color: transparent; }
 .swatch[aria-pressed="true"] { border-color: #fff; transform: scale(1.15); }
 #title { touch-action: pan-y; place-items: safe center; }
+#title * { touch-action: pan-y; }      /* no double-tap zoom on the title screen */
 
 #room { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: calc(18px + clamp(104px, 24vmin, 180px) + env(safe-area-inset-top)); background: #2b2233cc; border-radius: 10px; padding: 6px 8px; font-size: 13px; max-width: 260px; }
 #room .row { display: flex; gap: 6px; align-items: center; }
