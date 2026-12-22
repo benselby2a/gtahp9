@@ -50,3 +50,25 @@ h1 { margin: 0; font-size: clamp(36px, 12vw, 58px); line-height: 1.05; color: #f
 
 footer { position: fixed; right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); background: #2b2233cc; padding: 1px 7px; border-radius: 6px 0 0 0; font: 11px/1.5 system-ui, sans-serif; z-index: 4; }
 footer a { color: #fff; }
+
+.card button.second { margin-top: 10px; background: #4a3d5c; font-size: 16px; }
+#rejoin { margin-top: 16px; font-size: 20px; padding: 8px 28px; background: #2f8f55; }
+#friends { display: block; margin-inline: auto; }
+#lobby { display: grid; gap: 10px; justify-items: center; margin-top: 12px; }
+#lobby input { font: inherit; font-size: 18px; border: 3px solid #fff; border-radius: 10px; padding: 8px 10px; width: 100%; max-width: 220px; text-align: center; user-select: text; -webkit-user-select: text; }
+#joinform { display: flex; gap: 8px; justify-content: center; }
+#joinform input { max-width: 120px !important; letter-spacing: 3px; }
+#swatches { display: flex; gap: 8px; }
+.swatch { min-width: 36px; min-height: 36px; width: 36px; padding: 0; border-color: transparent; }
+.swatch[aria-pressed="true"] { border-color: #fff; transform: scale(1.15); }
+#title { touch-action: pan-y; place-items: safe center; }
+
+#room { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: calc(18px + clamp(104px, 24vmin, 180px) + env(safe-area-inset-top)); background: #2b2233cc; border-radius: 10px; padding: 6px 8px; font-size: 13px; max-width: 260px; }
+#room .row { display: flex; gap: 6px; align-items: center; }
+#room button { font-size: 12px; min-height: 32px; min-width: 0; padding: 2px 10px; border-width: 2px; }
+#room p { margin: 4px 0 0; font-weight: 400; }
+#room p:empty { display: none; }
+#players { list-style: none; margin: 4px 0 0; padding: 0; pointer-events: none; }
+#players li::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--colour); border: 1px solid #fff; margin-right: 6px; }
+
+#version { position: fixed; left: calc(6px + env(safe-area-inset-left)); bottom: env(safe-area-inset-bottom); font: 11px/1.5 system-ui, sans-serif; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; z-index: 4; }

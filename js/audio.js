@@ -22,6 +22,6 @@ function tone(freq, start, length, volume, type = 'square', to = freq) {
   osc.stop(t + length);
 }
 
-export const horn = () => { tone(392, 0, 0.45, 0.12); tone(494, 0, 0.45, 0.1); };
+export const horn = (loud = 1) => { tone(392, 0, 0.45, 0.12 * loud); tone(494, 0, 0.45, 0.1 * loud); };
 export const thud = speed => tone(110, 0, 0.18, Math.min(0.25, speed / 60), 'sawtooth', 40);
 export const alarm = () => { for (let i = 0; i < 4; i++) tone(880, i * 0.3, 0.15, 0.05, 'square', 660); };

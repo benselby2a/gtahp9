@@ -24,7 +24,7 @@ export function createCar(type, x, y, a, colour = 0) {
 
 export const speedOf = c => Math.hypot(c.vx, c.vy);
 export const forwardSpeed = c => c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a);
-const moving = c => c.driver || Math.abs(c.vx) > 0.01 || Math.abs(c.vy) > 0.01 || Math.abs(c.w) > 0.01;
+const moving = c => !c.remote && (c.driver || Math.abs(c.vx) > 0.01 || Math.abs(c.vy) > 0.01 || Math.abs(c.w) > 0.01);
 
 export function corners(c, grow = 0) {
   const cos = Math.cos(c.a), sin = Math.sin(c.a), l = c.spec.len / 2 + grow, w = c.spec.wid / 2 + grow;
@@ -96,6 +96,13 @@ export function stepCars(world, cars, controls, dt, events = []) {
       for (const o of cars) {
         if (o === c || o.lv !== c.lv || (active.includes(o) && cars.indexOf(o) < cars.indexOf(c))) continue;
         if (Math.abs(o.x - c.x) > 7 || Math.abs(o.y - c.y) > 7) continue;
+        // another player's car: only move our own, they work out theirs
+        if (o.remote) {
+          const { x, y, vx, vy, w } = o;
+          hitCar(c, o, events);
+          Object.assign(o, { x, y, vx, vy, w });
+          continue;
+        }
         const wasStill = !moving(o);
         if (hitCar(c, o, events) && wasStill) { active.push(o); if (!o.driver) events.push({ type: 'alarm', car: o }); }
       }

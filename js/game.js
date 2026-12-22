@@ -81,7 +81,7 @@ export function carInReach(game) {
   const p = game.person;
   let best = null, bestD = 1.8;
   for (const c of game.cars) {
-    if (c.lv !== p.lv || Math.abs(c.x - p.x) > 5 || Math.abs(c.y - p.y) > 5 || speedOf(c) > 4) continue;
+    if (c.driver || c.lv !== p.lv || Math.abs(c.x - p.x) > 5 || Math.abs(c.y - p.y) > 5 || speedOf(c) > 4) continue;
     const pts = corners(c);
     const d = Math.min(...pts.map((a, i) => nearSeg(p.x, p.y, ...a, ...pts[(i + 1) % 4]).d));
     if (d < bestD) { best = c; bestD = d; }
@@ -93,9 +93,17 @@ export function getInOrOut(game) {
   if (game.car) return getOut(game);
   const c = carInReach(game);
   if (!c) return false;
-  c.driver = 'player';
-  game.car = c;
+  // in a room, ask first: two people can't have one car
+  if (game.share?.id) { game.share.getIn(c); return true; }
+  enterCar(game, c);
   return true;
+}
+
+export function enterCar(game, c) {
+  c.driver = 'player';
+  c.owner = null;
+  c.remote = false;
+  game.car = c;
 }
 
 function getOut(game) {
@@ -110,6 +118,7 @@ function getOut(game) {
     Object.assign(p, { x, y, px: x, py: y, vx: 0, vy: 0, lv: c.lv, a: c.a, pa: c.a });
     c.driver = null;
     game.car = null;
+    if (game.share?.id) game.share.getOut(c);
     return true;
   }
   return false;

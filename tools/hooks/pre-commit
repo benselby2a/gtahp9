@@ -1,0 +1,10 @@
+#!/bin/sh
+# Stamps the time of this commit into js/version.js. Turn on once per clone:
+#   git config core.hooksPath tools/hooks
+cd "$(git rev-parse --show-toplevel)" || exit 1
+cat > js/version.js <<END
+// Written by tools/hooks/pre-commit. Don't edit by hand.
+export const VERSION = '0.2';
+export const BUILD = '$(date -u +%Y-%m-%dT%H:%M:%SZ)';
+END
+git add js/version.js

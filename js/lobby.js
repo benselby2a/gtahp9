@@ -1,0 +1,126 @@
+// Playing with friends: the choices on the title screen and the room panel while you play.
+import { UI } from './text.js';
+import { COLOURS, cleanCode, cleanName, cleanColour, makeCode, validCode } from './protocol.js';
+import { connect } from './net.js';
+
+const $ = id => document.getElementById(id);
+const REMEMBER = 12 * 3600 * 1000;
+
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem('bucks.' + k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem('bucks.' + k, JSON.stringify(v)); } catch { /* private browsing */ } },
+};
+
+function setUrl(code) {
+  const url = new URL(location.href);
+  if (code) url.searchParams.set('room', code); else url.searchParams.delete('room');
+  history.replaceState(null, '', url);
+}
+
+/** play() starts the game. share is the shared-town rules. */
+export function createLobby(share, play) {
+  const profile = store.get('profile') || {};
+  profile.name = cleanName(profile.name);
+  profile.colour = cleanColour(profile.colour ?? Math.floor(Math.random() * COLOURS.length));
+
+  const nameBox = $('name'), codeBox = $('code');
+  nameBox.value = profile.name;
+  nameBox.placeholder = UI.namePrompt;
+  codeBox.placeholder = UI.codePrompt;
+  const swatches = COLOURS.map((c, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch';
+    b.style.background = '#' + c.toString(16).padStart(6, '0');
+    b.setAttribute('aria-label', `${UI.colour} ${i + 1}`);
+    b.addEventListener('click', () => pick(i));
+    $('swatches').append(b);
+    return b;
+  });
+  const pick = i => { profile.colour = i; swatches.forEach((b, n) => b.setAttribute('aria-pressed', n === i)); };
+  pick(profile.colour);
+
+  let net = null, room = null, status = '';
+
+  function panel() {
+    $('room').hidden = !room;
+    if (!room) return;
+    $('roomcode').textContent = `${UI.room} ${room}`;
+    $('roomstatus').textContent = UI.status[status] || '';
+    const me = { name: profile.name, colour: profile.colour, you: true };
+    const rows = [me, ...share.peers.values()].map(p => {
+      const li = document.createElement('li');
+      li.style.setProperty('--colour', '#' + COLOURS[cleanColour(p.colour)].toString(16).padStart(6, '0'));
+      li.textContent = (p.name || UI.someone) + (p.you ? ` (${UI.you})` : '');
+      return li;
+    });
+    $('players').replaceChildren(...rows);
+  }
+
+  function leave() {
+    net?.close();
+    net = null;
+    room = null;
+    share.stop();
+    store.set('room', null);
+    setUrl(null);
+    panel();
+  }
+
+  function join(code) {
+    if (!validCode(code)) { codeBox.focus(); return; }
+    profile.name = cleanName(nameBox.value);
+    store.set('profile', profile);
+    net?.close();
+    share.stop();
+    room = code;
+    store.set('room', { code, at: Date.now() });
+    setUrl(code);
+    net = connect(code, profile, {
+      text(m) { share.message(m, performance.now()); panel(); },
+      binary(b) { share.binary(b, performance.now()); },
+      status(s) {
+        status = s;
+        if (s !== 'on' && s !== 'joining') share.stop();
+        if (s === 'full' || s === 'old' || s === 'newer') { store.set('room', null); setUrl(null); }
+        panel();
+      },
+    });
+    panel();
+    play();
+  }
+
+  // a link, or the room you were in before closing the page
+  const linked = cleanCode(new URLSearchParams(location.search).get('room'));
+  const saved = store.get('room');
+  const offer = validCode(linked) ? linked : saved && Date.now() - saved.at < REMEMBER ? saved.code : null;
+  if (offer) {
+    $('rejoin').textContent = `${offer === linked ? UI.join : UI.rejoin} ${offer}`;
+    $('rejoin').hidden = false;
+    $('rejoin').addEventListener('click', () => join(offer));
+    $('play').textContent = UI.alone;
+    $('play').classList.add('second');
+  }
+
+  $('friends').addEventListener('click', () => { $('lobby').hidden = !$('lobby').hidden; });
+  $('create').addEventListener('click', () => join(makeCode(Math.random)));
+  $('joinform').addEventListener('submit', e => { e.preventDefault(); join(cleanCode(codeBox.value)); });
+  codeBox.addEventListener('input', () => { codeBox.value = cleanCode(codeBox.value); });
+  $('play').addEventListener('click', () => { if (offer && !room) { store.set('room', null); setUrl(null); } });
+
+  $('leave').addEventListener('click', leave);
+  $('copylink').addEventListener('click', async () => {
+    const url = new URL(location.origin + location.pathname);
+    url.searchParams.set('room', room);
+    try {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ url: url.href });
+      else { await navigator.clipboard.writeText(url.href); $('copylink').textContent = UI.copied; setTimeout(() => { $('copylink').textContent = UI.copyLink; }, 2000); }
+    } catch { /* closed the share sheet */ }
+  });
+
+  return {
+    send: data => net?.send(data),
+    refresh: panel,
+    get offered() { return offer ? $('rejoin') : null; },
+  };
+}

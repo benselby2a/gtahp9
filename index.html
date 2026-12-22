@@ -17,6 +17,11 @@
   <div id="stick"><div id="knob"></div></div>
   <canvas id="mini" data-tap="map" role="button" aria-label="Map"></canvas>
   <div id="street" hidden></div>
+  <div id="room" hidden>
+    <div class="row"><b id="roomcode"></b><button id="copylink" data-text="copyLink"></button><button id="leave" data-text="leave"></button></div>
+    <p id="roomstatus"></p>
+    <ul id="players"></ul>
+  </div>
   <div id="fps" hidden></div>
   <button id="getin" data-tap="getin" hidden></button>
   <div id="pedals">
@@ -37,12 +42,24 @@
     <h1 data-text="name"></h1>
     <p data-text="tagline"></p>
     <p id="loading"></p>
+    <button id="rejoin" hidden></button>
     <button id="play" data-text="start" hidden></button>
+    <button id="friends" class="second" data-text="friends" hidden></button>
+    <div id="lobby" hidden>
+      <input id="name" maxlength="12" autocomplete="nickname" enterkeyhint="done">
+      <div id="swatches"></div>
+      <button id="create" data-text="create"></button>
+      <form id="joinform">
+        <input id="code" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go">
+        <button data-text="joinCode"></button>
+      </form>
+    </div>
     <p class="help keys" data-text="keys"></p>
     <p class="help thumbs" data-text="touch"></p>
   </div>
 </div>
 
+<div id="version"></div>
 <footer><a href="https://www.openstreetmap.org/copyright" data-text="credit">Map data © OpenStreetMap contributors</a></footer>
 <script src="map.js"></script>
 <script type="module" src="js/main.js"></script>

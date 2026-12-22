@@ -157,3 +157,24 @@ export function debris(scene) {
     },
   };
 }
+
+/** A player's name, always facing the screen. Drawn as text, so it can only ever be text. */
+export function nameTag(name, colour) {
+  const canvas = document.createElement('canvas'), c = canvas.getContext('2d');
+  const font = "700 40px 'Trebuchet MS', system-ui, sans-serif";
+  c.font = font;
+  canvas.width = Math.ceil(c.measureText(name).width) + 36;
+  canvas.height = 56;
+  c.font = font;
+  c.fillStyle = '#' + colour.toString(16).padStart(6, '0');
+  c.beginPath(); c.roundRect(2, 2, canvas.width - 4, 52, 26); c.fill();
+  c.lineWidth = 4; c.strokeStyle = '#fff'; c.stroke();
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(name, canvas.width / 2, 30);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false }));
+  sprite.renderOrder = 6;
+  sprite.userData.aspect = canvas.width / canvas.height;
+  return sprite;
+}

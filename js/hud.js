@@ -1,5 +1,6 @@
 // What sits on top of the game: minimap, big map, street name, buttons and frame counter.
 import { UI } from './text.js';
+import { COLOURS, cleanColour } from './protocol.js';
 import { streetAt, DRIVE } from './world.js';
 import { carInReach } from './game.js';
 
@@ -45,6 +46,13 @@ export function createHud(game, fps) {
     c.restore();
   }
 
+  function dot(c, x, y, colour, r) {
+    c.beginPath(); c.arc(x, y, r, 0, 7);
+    c.fillStyle = '#' + COLOURS[cleanColour(colour)].toString(16).padStart(6, '0');
+    c.strokeStyle = '#fff'; c.lineWidth = r * 0.35; c.fill(); c.stroke();
+  }
+  const others = () => [...(game.share?.peers.values() || [])].filter(p => p.shown);
+
   function drawMini() {
     const me = game.car || game.person, ratio = Math.min(devicePixelRatio || 1, 2), size = mini.clientWidth * ratio;
     if (mini.width !== size) mini.width = mini.height = size;
@@ -57,6 +65,14 @@ export function createHud(game, fps) {
     c.translate(size / 2, size / 2); c.rotate(turn);
     c.drawImage(picture.canvas, sx - span * (over - 1) / 2, sy - span * (over - 1) / 2, span * over, span * over, -size * over / 2, -size * over / 2, size * over, size * over);
     c.restore();
+    // friends, held at the rim when they are a long way off
+    for (const p of others()) {
+      const k = size / span * SCALE;
+      let dx = (p.person.x - me.x) * k, dy = (p.person.y - me.y) * k;
+      const d = Math.hypot(dx, dy), rim = size / 2 - size * 0.09;
+      if (d > rim) { dx *= rim / d; dy *= rim / d; }
+      dot(c, size / 2 + dx * Math.cos(turn) - dy * Math.sin(turn), size / 2 + dx * Math.sin(turn) + dy * Math.cos(turn), p.colour, size * 0.055);
+    }
     arrow(c, size / 2, size / 2, me.a + turn, size * 0.09);
   }
 
@@ -99,6 +115,10 @@ export function createHud(game, fps) {
         c.lineWidth = 3 * ratio / s; c.strokeStyle = '#fff'; c.strokeText(p.n, 0, -6 * ratio / s); c.fillText(p.n, 0, -6 * ratio / s);
       }
       c.restore();
+    }
+    for (const p of others()) {
+      const [x, y] = at(p.person.x, p.person.y);
+      dot(c, x, y, p.colour, 7 * ratio / s);
     }
     arrow(c, ...at(me.x, me.y), me.a, 11 * ratio / s);
   }

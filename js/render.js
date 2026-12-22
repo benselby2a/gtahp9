@@ -117,7 +117,8 @@ export function createRenderer(canvas, game) {
       setBroken(town, e.solid.id, true);
       bits.burst(e.x, e.y, e.solid.kind === 'fence' ? 0x9c7a52 : 0x47833d, 10);
       if (mine) view.shake = Math.max(view.shake, 0.5);
-    } else if (e.type === 'repair') setBroken(town, e.solid.id, false);
+    } else if (e.type === 'broken') setBroken(town, e.solid.id, true);
+    else if (e.type === 'repair') setBroken(town, e.solid.id, false);
     else if (e.type === 'crash') {
       bits.burst(e.x, e.y, 0xffd84a, Math.min(14, Math.round(e.speed)), 0.22);
       if (mine || e.other === game.car) view.shake = Math.max(view.shake, clamp(e.speed * 0.09, 0, 2.2));
@@ -125,7 +126,7 @@ export function createRenderer(canvas, game) {
   }
 
   setQuality(0);
-  return { renderer, draw, resize, setQuality, effect, view, jolt: () => { view.shake = Math.max(view.shake, 0.35); } };
+  return { renderer, scene, draw, resize, setQuality, effect, view, jolt: () => { view.shake = Math.max(view.shake, 0.35); } };
 }
 
 // ---------------------------------------------------------------- where the writing goes

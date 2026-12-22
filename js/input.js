@@ -17,7 +17,7 @@ export function createInput(root) {
   use(used);
 
   addEventListener('keydown', e => {
-    if (e.repeat) return;
+    if (e.repeat || e.target.tagName === 'INPUT') return;
     const k = e.code;
     if (/^(Arrow|Space)/.test(k)) e.preventDefault();
     keys.add(k);

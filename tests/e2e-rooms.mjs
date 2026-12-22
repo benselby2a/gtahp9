@@ -1,0 +1,158 @@
+// Four browsers in a room, on the Worker run locally. Slow, so not part of run.js:
+//   (cd server && npm install) && node tests/e2e-rooms.mjs [screenshot folder]
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const root = new URL('..', import.meta.url).pathname, shots = process.argv[2];
+const types = { js: 'text/javascript', html: 'text/html', css: 'text/css', json: 'application/json', webmanifest: 'application/json', png: 'image/png', svg: 'image/svg+xml' };
+const site = createServer(async (req, res) => {
+  const path = new URL(req.url, 'http://x').pathname.replace(/\/$/, '/index.html');
+  try {
+    const body = await readFile(root + path.slice(1));
+    res.writeHead(200, { 'content-type': types[path.split('.').pop()] || 'text/plain' }).end(body);
+  } catch { res.writeHead(404).end(); }
+});
+await new Promise(r => site.listen(8123, r));
+
+const worker = spawn(root + 'server/node_modules/.bin/wrangler', ['dev', '--port', '8787', '--var', 'ALLOW_LOCAL:1'], { cwd: root + 'server', detached: true,
+  env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } });
+let log = '';
+for (const s of [worker.stdout, worker.stderr]) s.on('data', d => { log += d; });
+const stopWorker = () => { try { process.kill(-worker.pid); } catch { /* gone */ } };
+for (let n = 0; !(await fetch('http://localhost:8787').then(() => true, () => false)); n++) {
+  if (n > 300) { console.log(log); stopWorker(); process.exit(1); }
+  await new Promise(r => setTimeout(r, 100));
+}
+
+const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const errors = [];
+const base = 'http://localhost:8123/';
+const wait = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 20000, polling: 100 });
+
+// Software 3D is most of the run time and nobody is looking, so the graphics calls do nothing until a picture is wanted.
+function noDrawing() {
+  const gl = window.WebGL2RenderingContext.prototype;
+  for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+    const real = gl[name];
+    gl[name] = function (...args) { if (window.draw) real.apply(this, args); };
+  }
+}
+const ready = page => page.waitForSelector('#play:not([hidden])', { timeout: 60000 });
+async function shoot(page, file) {
+  if (!shots) return;
+  await page.evaluate(() => { window.draw = true; });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${shots}/${file}` });
+  await page.evaluate(() => { window.draw = false; });
+}
+async function player(name, url = base + '?lag=150&jitter=50', options = {}) {
+  const context = await browser.newContext({ viewport: { width: 640, height: 400 }, ...options });
+  await context.addInitScript(noDrawing);
+  const page = await context.newPage();
+  page.on('pageerror', e => errors.push(`${name}: ${e.message}`));
+  await page.goto(url);
+  await ready(page);
+  return page;
+}
+async function friends(page, name, code) {
+  await page.click('#friends');
+  await page.fill('#name', name);
+  if (code) { await page.fill('#code', code); await page.click('#joinform button'); }
+  else await page.click('#create');
+}
+const inRoom = (page, n) => wait(page, n => window.bucks.game.share.peers.size === n - 1 && window.bucks.game.share.id > 0, n);
+
+try {
+  // wrong site and no origin are turned away
+  const refused = await new Promise(done => {
+    const ws = new WebSocket('ws://localhost:8787/room/ABCDE');
+    ws.onopen = () => done(false);
+    ws.onerror = () => done(true);
+  });
+  assert.ok(refused, 'a connection from nowhere is refused');
+
+  const a = await player('Ann');
+  await friends(a, 'Ann');
+  await inRoom(a, 1);
+  const code = new URL(a.url()).searchParams.get('room');
+  const [b, c, d, e] = await Promise.all([player('Bob'), player('<img src=x>'), player('Dee', `${base}?lag=150&jitter=50&room=${code}`), player('Eve')]);
+  await friends(b, 'Bob', code);
+  await friends(c, '<img src=x>', code);
+  await d.click('#friends');
+  await d.fill('#name', 'Dee');
+  await d.click('#rejoin');
+  const all = [a, b, c, d];
+  for (const p of all) await inRoom(p, 4);
+  assert.equal(await c.evaluate(() => document.querySelectorAll('#players img').length), 0, 'names are only text');
+
+  await friends(e, 'Eve', code);
+  await wait(e, () => document.querySelector('#roomstatus').textContent.includes('full'));
+  await inRoom(a, 4);
+
+  // two reach for the same car
+  await Promise.all([a.keyboard.press('e'), b.keyboard.press('e')]);
+  await wait(a, () => !!window.bucks.game.car || window.bucks.game.cars[0].driver === 'peer');
+  await wait(b, () => !!window.bucks.game.car || window.bucks.game.cars[0].driver === 'peer');
+  const drivers = await Promise.all([a, b].map(p => p.evaluate(() => !!window.bucks.game.car)));
+  assert.equal(drivers.filter(Boolean).length, 1, `one driver, got ${drivers}`);
+  const driver = drivers[0] ? a : b;
+  await driver.keyboard.down('w');
+  await driver.waitForTimeout(1200);
+  await shoot(c, 'driving.png');
+  await driver.keyboard.up('w');
+  await driver.keyboard.down('s');
+  await wait(driver, () => { const c = window.bucks.game.cars[0]; return c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a) < 0.5; });
+  await driver.keyboard.up('s');
+  // until it has rolled to a stop and everyone has heard
+  await wait(driver, () => Math.hypot(window.bucks.game.cars[0].vx, window.bucks.game.cars[0].vy) < 0.05);
+  const where = p => p.evaluate(() => { const c = window.bucks.game.cars[0]; return [c.x, c.y]; });
+  const truth = await where(driver), start = await c.evaluate(() => [window.bucks.game.start.car.x, window.bucks.game.start.car.y]);
+  assert.ok(Math.hypot(truth[0] - start[0], truth[1] - start[1]) > 4, 'the car moved');
+  const there = p => wait(p, ([x, y]) => Math.hypot(window.bucks.game.cars[0].x - x, window.bucks.game.cars[0].y - y) < 1, truth)
+    .catch(async () => assert.fail(`cars apart: ${await where(p)} and ${truth}`));
+  await Promise.all(all.map(there));
+
+  // closing and opening the page again rejoins the same room
+  const context = d.context();
+  await d.close();
+  await inRoom(a, 3);
+  const again = await context.newPage();
+  again.on('pageerror', e => errors.push(`again: ${e.message}`));
+  await again.goto(base);
+  await ready(again);
+  assert.ok((await again.textContent('#rejoin')).includes(code));
+  await again.click('#rejoin');
+  await inRoom(again, 4);
+  await inRoom(a, 4);
+  // and finds the moved car where it now is
+  await there(again);
+
+  // a phone on its side, to look at
+  const phone = await player('Pat', base, { viewport: { width: 390, height: 740 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+  await shoot(phone, 'title.png');
+  await phone.click('#friends');
+  await shoot(phone, 'lobby.png');
+
+  // the server vanishes: play carries on, alone
+  stopWorker();
+  await wait(a, () => document.querySelector('#roomstatus').textContent.includes('Lost'));
+  const solo = await player('Solo', base);
+  await solo.click('#play');
+  await solo.keyboard.press('e');
+  await wait(solo, () => !!window.bucks.game.car);
+  await friends(await player('Lone', base), 'Lone');
+
+  assert.deepEqual(errors, []);
+  console.log('ok rooms in browsers');
+} catch (error) {
+  console.log(`FAIL rooms in browsers\n  ${error.message}\n  ${errors.join('\n  ')}`);
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+  stopWorker();
+  site.close();
+}

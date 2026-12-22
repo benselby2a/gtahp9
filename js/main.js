@@ -6,6 +6,10 @@ import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { createQuality } from './quality.js';
 import { unlock, horn, thud, alarm } from './audio.js';
+import { createShare } from './share.js';
+import { createLobby } from './lobby.js';
+import { createFriends } from './friends.js';
+import { VERSION, BUILD } from './version.js';
 
 const STEP = 1 / 60;
 const $ = id => document.getElementById(id);
@@ -19,6 +23,7 @@ addEventListener('error', e => broke(e.error || e.message));
 addEventListener('unhandledrejection', e => broke(e.reason));
 
 for (const el of document.querySelectorAll('[data-text]')) el.textContent = el.dataset.text === 'name' ? NAME : UI[el.dataset.text];
+$('version').textContent = `v${VERSION} · ${new Date(BUILD).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
 $('loading').textContent = LOADING[Math.floor(Math.random() * LOADING.length)];
 
 // let the loading line appear before the heavy work
@@ -35,23 +40,31 @@ function start() {
   let playing = false, last = performance.now(), owed = 0;
   addEventListener('resize', () => { view.resize(); hud.resize(); });
 
-  const play = $('play');
-  play.hidden = false;
-  play.focus();
-  $('loading').textContent = '';
-  play.addEventListener('click', () => {
+  function begin() {
     unlock();
     playing = true;
     $('title').hidden = true;
     document.body.classList.add('playing');
     input.actions.length = 0;
-  });
+  }
+  let lobby = null;
+  game.share = createShare(game, data => lobby.send(data));
+  const drawFriends = createFriends(view, game);
+  let spread = false;
+  lobby = createLobby(game.share, () => { begin(); });
+
+  const play = $('play');
+  play.hidden = false;
+  $('friends').hidden = false;
+  (lobby.offered || play).focus();
+  $('loading').textContent = '';
+  play.addEventListener('click', begin);
 
   function act(action) {
     if (action === 'getin') getInOrOut(game);
     else if (action === 'map') hud.toggleMap();
     else if (action === 'closemap') hud.toggleMap(false);
-    else if (action === 'horn' && game.car) horn();
+    else if (action === 'horn' && game.car) { horn(); game.share.horn(); }
   }
 
   function frame(now) {
@@ -71,7 +84,23 @@ function start() {
         if (e.type === 'crash' && (e.car === game.car || e.other === game.car)) thud(e.speed);
         if (e.type === 'alarm') alarm();
       }
+      for (const e of game.share.step(now - owed * 1000, game.events)) {
+        if (e.type === 'horn') {
+          const me = game.car || game.person;
+          if (Math.hypot(e.x - me.x, e.y - me.y) < 80) horn(0.5);
+        } else view.effect(e);
+      }
+      // so that four people don't start out standing inside each other
+      if (!spread && game.share.id) {
+        spread = true;
+        if (!game.car && Math.hypot(game.person.x - game.start.person.x, game.person.y - game.start.person.y) < 1) {
+          const a = game.start.car.a, d = (game.share.id - 1) * 1.3;
+          game.person.x = game.person.px = game.person.x + Math.cos(a) * d;
+          game.person.y = game.person.py = game.person.y + Math.sin(a) * d;
+        }
+      }
     }
+    drawFriends(owed / STEP);
     view.draw(owed / STEP, dt);
     hud.update(dt);
     hud.frame(ms, view.view.level);

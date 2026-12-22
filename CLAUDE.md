@@ -3,6 +3,7 @@
 Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or online rooms of up to 4.
 
 ## Starting a session
+0. Run `git config core.hooksPath tools/hooks` so each commit stamps `js/version.js` (the version shown bottom left).
 1. Read `PROGRESS.md`. It says which stage is next.
 2. Read that stage's brief, `docs/stage-N.md` (stage 3 is two briefs, 3a then 3b). It names any other doc sections it needs.
 3. Don't read the other stage briefs or re-plan. Decisions in `PLAN.md` are settled.
@@ -27,6 +28,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 - **Never open or print `map.js`, `tools/osm/` or `lib/`.** Query the map with a short Node script that prints a few lines.
 - Search for what you need instead of reading whole files.
 - Tests print one line when they pass and only the failure when they don't.
+- Keep tests quick: no fixed sleeps where you can wait for a condition, and no drawing that nobody looks at.
 - Take screenshots only when the look has changed, at low resolution.
 - Don't start helper agents.
 
@@ -43,11 +45,15 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/hud.js`, `js/quality.js` | minimap, big map, buttons; automatic detail levels |
 | `js/audio.js`, `js/text.js`, `js/util.js` | sound; words; maths and seeded random |
 | `js/traffic.js`, `js/police.js`, `js/missions.js` | planned: stages 3a, 4, 5 |
-| `js/net.js`, `server/` | planned: rooms on the client; Cloudflare Worker |
+| `js/protocol.js` | what client and server share: codes, names, limits, binary update |
+| `js/net.js`, `js/share.js`, `js/smooth.js` | socket and reconnecting; shared-town rules; smoothing |
+| `js/lobby.js`, `js/friends.js` | title screen choices and room panel; other players on screen |
+| `js/version.js`, `tools/hooks/` | version and commit time, written by the hook |
+| `server/` | Cloudflare Worker, one Durable Object per room (deploys from `main`) |
 | `wrangler.jsonc`, `.assetsignore` | Cloudflare hosting of the site (separate from `server/`) |
 | `icons/`, `manifest.webmanifest` | browser and home screen icons |
 | `tools/` | map download and build (Python) |
-| `tests/` | automated checks: `node tests/run.js` |
+| `tests/` | `node tests/run.js` (quick); `node tests/e2e-rooms.mjs` (browsers and local Worker, after `npm install` in `server/`) |
 
 Update this table when files are added or change job.
 

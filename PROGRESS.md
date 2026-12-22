@@ -1,28 +1,27 @@
 # Progress
 
-**Stage 1 (driving) is built and waiting for playtesting.** Next: the user's feedback, then stage 2 (`docs/stage-2.md`).
+**Stage 2 (rooms) is built and waiting for the server to be linked and tried on real devices.** Next: the user's feedback, then stage 3a (`docs/stage-3a.md`).
 
 ## Works
-- Playtest change: drag left and right to steer, and the view turns so the car faces up.
-- Wider map (origin Vinny & Ted, M40 along the south), start outside the pub.
-- Walking; hatchback, 4x4, sports car, van; 90 parked cars; crashes, smashed hedges, fences and saplings.
-- Two road levels, closed roads, shop signs, joke boards, minimap and draggable full map.
-- Touch, keyboard and gamepad; automatic quality; `?fps` shows the frame rate.
-- `node tests/run.js`: crash rules, bridges, ten minutes of test driving.
-
-## Not yet confirmed
-- **Smooth and fun on a real phone.** Only tested in headless Chromium. Settle this before stage 2.
-- Gamepad never tried with a real pad.
+- Walking and driving the wider town; drag to steer with the car facing up; 90 parked cars; crashes and smashing; two road levels; minimap and full map.
+- Rooms of 4 by code or link; names and shirt colours; friends on both maps; shared cars, bumps, shoved parked cars, broken hedges and horn.
+- Rejoins after a reload or a dropped line. Solo play needs no server.
+- Version and commit time bottom left. A room only takes players on the same build.
+- Tests: `node tests/run.js` (~2 s); `node tests/e2e-rooms.mjs` (~25 s, local Worker, 150 ms lag and jitter).
 
 ## Waiting on the user
-- Turn on GitHub Pages if it is not on: Settings, Pages, branch `main`, folder `/ (root)`.
-- Before stage 2 can go live: link this repo in the Cloudflare dashboard. Stage 2 supplies the steps.
+- Cloudflare: a second Worker `gtahp9-rooms`, root directory `server`, deploy `npx wrangler deploy`.
+- Stage 2 "done" needs a drive with a second device on the live site, including switching apps on an iPhone.
+
+## Not yet confirmed
+- Smooth on a real phone. Rooms only tried against the local Worker. Gamepad never tried with a real pad.
 
 ## Known oddities
 - Only two road bridges are true decks (Amersham Road, Station Road); car park decks are flat.
 - M40 bridges are cut off at the barrier.
 - Walkers pass slowly through hedges but not fences.
 - Sound is only horn, bump and alarm until stage 6.
+- Friends' cars are shown slightly in the past, so a hard bump can look a little different on each screen.
 
 ## Also in place
 - `tools/route-5k.json`: the 5K race route, for stage 5.

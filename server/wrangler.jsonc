@@ -1,0 +1,10 @@
+{
+  "name": "gtahp9-rooms",
+  "main": "worker.js",
+  "send_metrics": false,
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // the only sites allowed to use the rooms (localhost too with --var ALLOW_LOCAL:1)
+  "vars": { "ORIGINS": "https://gtahp9.benselby2a.workers.dev,https://benselby2a.github.io" }
+}
