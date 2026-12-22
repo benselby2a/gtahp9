@@ -1,3 +1,4 @@
+import { createGame } from '../js/game.js';
 // A test driver goes between random points on the main roads for ten simulated minutes.
 import { test, run, assert, DT, MAP } from './helpers.js';
 import { createWorld, route, buildingAt, insideMap, MAIN } from '../js/world.js';
@@ -88,6 +89,21 @@ test('every road bridge takes you over and back down', () => {
     assert.ok(up, `never got onto ${where}`);
     assert.ok(arrived && !car.rescued, `did not get across ${where}: ${car.x},${car.y}`);
   }
+});
+
+test('steering help eases a player along the road, and leaves a turn alone', () => {
+  const g = createGame(MAP), car = g.cars[0];
+  const road = g.world.roads.near(car.x, car.y, 30);
+  const s = [...road].filter(o => !o.lv && Math.hypot(o.bx - o.ax, o.by - o.ay) > 15)[0];
+  const along = Math.atan2(s.by - s.ay, s.bx - s.ax);
+  const go = (assist, steer) => {
+    Object.assign(car, { x: s.ax, y: s.ay, a: along + 0.2, vx: Math.cos(along + 0.2) * 10, vy: Math.sin(along + 0.2) * 10, w: 0, driver: 'player', lv: 0 });
+    for (let i = 0; i < 30; i++) stepCars(g.world, [car], () => ({ throttle: 0.5, steer, assist }), DT);
+    return wrap(car.a - along);
+  };
+  assert.ok(Math.abs(go(false, 0) - 0.2) < 0.02, 'no help: carries straight on');
+  assert.ok(Math.abs(go(true, 0)) < 0.1, 'help: lines up');
+  assert.ok(go(true, 1) > 0.5, 'steering wins');
 });
 
 await run('drive');

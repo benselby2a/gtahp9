@@ -72,6 +72,7 @@ export function createSettingsView(game) {
     card.append(el('h2', '', T.title),
       slider(T.sound, 'sound'), 
       choice(T.steering, T.wheel, T.buttons, settings.steering === 'wheel', wheel => { settings.steering = wheel ? 'wheel' : 'buttons'; }),
+      toggle(T.help, settings.help, () => { settings.help = !settings.help; }),
       toggle(T.lefty, settings.lefty, () => { settings.lefty = !settings.lefty; }),
       toggle(T.still, settings.still, () => { settings.still = !settings.still; }),
       toggle(T.safe, settings.safe, () => { settings.safe = !settings.safe; }),

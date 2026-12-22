@@ -12,8 +12,8 @@ export function createInput(root) {
   const RADIUS = 56;
   // how quickly the steering answers
   const STEER = {
-    lock: 110,       // drag this far sideways for full steering
-    curve: 1.6,      // above 1, small drags and small stick movements steer gently
+    lock: 90,        // drag this far sideways for full steering
+    curve: 1.3,      // above 1, small drags and small stick movements steer gently
     keyStart: 0.25,  // share of full lock the moment a key goes down
     keyFull: 0.4,    // seconds of holding it to reach full lock
   };

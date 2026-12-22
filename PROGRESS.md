@@ -6,8 +6,7 @@
 - Real business names on shopfronts, small ones included, several to a long building; home-run ones are not named (`tools/build_map.py`).
 - Sound (generated): engines, skids, crashes, horns, sirens. No radio (user: only worth it with a real station).
 - Pedestrians are only created or removed beyond what you can see (further when driving), and keep mostly to side streets.
-- Cloud shadows, chimney smoke, leaves that fly up behind cars; Christmas lights and trees (1 Dec to 6 Jan).
-- A solo game starts at the real time of day (a game day is an hour). Settings, Sky: Clock, Day or Night.
+- Cloud shadows, smoke, leaves; Christmas lights and trees (1 Dec to 6 Jan). A solo game starts at the real time of day (a game day is an hour). Settings, Sky: Clock, Day or Night.
 - Trains keep left: westbound on the southern track, south platform.
 - Landmarks: church tower and graveyard, station canopies and footbridge, Town Hall, Bekonscot, film school, Vinny & Ted.
 - Jokes to the humour guide's amounts (radio items dropped).
@@ -18,10 +17,11 @@
 - A loading screen (in `index.html`) from the first moment, with a progress bar and Try again. No parish notices (removed at the user's ask).
 - Screen: road name under the minimap; health and money side by side top right; job bar beside the map on phones.
 - A failed mission offers Try again (back beside its giver). Settings has a Mission log. A ! marks who has a job.
+- Player steering is eased (`HANDLING` in `js/vehicles.js`); Settings, Steering help straightens you along the road.
 - Driving jobs, races and cops and robbers fail (or put you out) if your car is destroyed.
 - Shops are real businesses (`js/places.js`): Tesco Express, Waitrose and Sainsbury’s Local (food), Nuts About Bolts (tools, repair kit), Jolly Good Sport (ball, bat). A made-up stall near the start clears the wanted level.
 - Speedometer and car damage bar; a real car servicing business in each area repairs your car (R or the button).
-- Stages 1-5 (driving to rooms of 4). Tests: `node tests/run.js` (about 2 minutes); `node tests/e2e-rooms.mjs` (local Worker).
+- Stages 1-5 (driving to rooms of 4). Tests: `node tests/run.js`, `node tests/e2e-rooms.mjs`.
 
 ## Waiting on the user
 - Playtest on a real iPhone: frame rate, sound, the new controls. No performance work has been measured on a phone.
@@ -37,4 +37,4 @@
 - Computer racers drive through traffic. Weapons are not saved. People pick paths simply.
 - Each device runs its own police, rescue, computer dodgems, followers and spilled food.
 
-Also: Cloudflare builds `gtahp9` (rooms only) from `main`; `js/route5k.js` comes from `tools/route-5k.json`.
+Cloudflare builds `gtahp9` (rooms only) from `main`; `js/route5k.js` comes from `tools/route-5k.json`.

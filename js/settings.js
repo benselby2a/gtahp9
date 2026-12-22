@@ -15,6 +15,7 @@ export const RESERVED = /^(Escape|Enter|Tab|Arrow|Digit|F\d)/;
 export const fresh = still => ({
   lefty: false,
   steering: 'wheel',      // or 'buttons'
+  help: true,             // steering help: the car eases along the road
   sound: 0.8,
   still: !!still,         // reduced motion
   safe: false,            // colour-safe markers
@@ -25,7 +26,7 @@ export const fresh = still => ({
 export function clean(data, still) {
   const out = fresh(still);
   if (!data || typeof data !== 'object') return out;
-  for (const k of ['lefty', 'still', 'safe']) if (typeof data[k] === 'boolean') out[k] = data[k];
+  for (const k of ['lefty', 'still', 'safe', 'help']) if (typeof data[k] === 'boolean') out[k] = data[k];
   if (data.steering === 'buttons') out.steering = 'buttons';
   if (data.sky === 'day' || data.sky === 'night') out.sky = data.sky;
   if (Number.isFinite(data.sound)) out.sound = Math.max(0, Math.min(1, data.sound));

@@ -1,5 +1,5 @@
 // How cars drive and crash. Arcade physics: quick, forgiving, easy to drift. No drawing here.
-import { clamp, wrap } from './util.js';
+import { clamp, wrap, nearSeg } from './util.js';
 import { levelFor, surfaceAt, buildingAt, insideMap, SAPLING } from './world.js';
 
 // The one table to tune. Speeds in metres a second, mass in tonnes.
@@ -28,6 +28,28 @@ export const CRASH = {
   prop: 0.85,
   breakSpeed: 3,
 };
+// what a player gets that the computer doesn't, to make steering easier
+export const HANDLING = {
+  grip: 1.3, turn: 1.12,      // times the car's own
+  bite: 5,                    // m/s for full steering (7 for the computer)
+  // steering help: with the wheel let be, ease onto the line of the road you are nearly on
+  dead: 0.08, speed: 4, within: 0.4, rate: 0.9, reach: 7,      // steer, m/s, radians, rad/s, metres
+};
+
+/** How fast to turn (rad/s) to run along the road under you, or 0 if you aren't nearly doing so. */
+function followRoad(world, c) {
+  let best = null, least = HANDLING.reach;
+  for (const s of world.roads.near(c.x, c.y, HANDLING.reach)) {
+    if (s.lv) continue;
+    const n = nearSeg(c.x, c.y, s.ax, s.ay, s.bx, s.by);
+    if (n.d >= least) continue;
+    let off = wrap(Math.atan2(s.by - s.ay, s.bx - s.ax) - c.a);
+    if (Math.abs(off) > Math.PI / 2) off = wrap(off + Math.PI);
+    if (Math.abs(off) < HANDLING.within) { least = n.d; best = off; }
+  }
+  return best === null ? 0 : clamp(best * 3, -1, 1) * HANDLING.rate;
+}
+
 const STEP = 0.3;              // furthest anything moves between collision checks
 
 export function createCar(type, x, y, a, colour = 0) {
@@ -71,7 +93,8 @@ function drive(world, c, control, dt) {
   if (f > top) f = Math.max(top, f - 12 * dt);
   if (control.handbrake) f -= Math.sign(f) * Math.min(Math.abs(f), 7 * dt);
 
-  const grip = control.handbrake ? s.slide : c.driver ? s.grip * (c.grip || 1) * (soft ? 0.6 : 1) : 4;
+  const mine = c.driver === 'player';
+  const grip = control.handbrake ? s.slide : c.driver ? s.grip * (c.grip || 1) * (soft ? 0.6 : 1) * (mine ? HANDLING.grip : 1) : 4;
   side *= Math.exp(-grip * dt);
 
   let steer = control.steer || 0;
@@ -79,8 +102,9 @@ function drive(world, c, control, dt) {
     const off = wrap(control.aim - c.a);
     steer = clamp(off * 2.5, -1, 1) * (f < -0.5 ? -1 : 1);
   }
-  const bite = clamp(f / 7, -1, 1) * (1 - 0.35 * clamp(Math.abs(f) / s.top, 0, 1));
-  const want = c.driver ? steer * s.turn * bite * (control.handbrake ? 1.35 : 1) : 0;
+  const bite = clamp(f / (mine ? HANDLING.bite : 7), -1, 1) * (1 - 0.35 * clamp(Math.abs(f) / s.top, 0, 1));
+  let want = c.driver ? steer * s.turn * bite * (control.handbrake ? 1.35 : 1) * (mine ? HANDLING.turn : 1) : 0;
+  if (mine && control.assist && control.aim == null && !control.handbrake && !c.lv && f > HANDLING.speed && Math.abs(steer) < HANDLING.dead) want += followRoad(world, c);
   c.w += (want - c.w) * (1 - Math.exp(-(c.driver ? (control.handbrake ? 5 : 9) : 3) * dt));
 
   c.vx = cos * f - sin * side;

@@ -8,6 +8,7 @@ import { createQuality } from './quality.js';
 import { unlock, hush, horn, crash, splash, alarm, beep, bark, siren, whoosh, smack, boom, fanfare } from './audio.js';
 import { createEngines } from './engines.js';
 import { createSettingsView } from './settingsview.js';
+import { settings } from './settings.js';
 import { createShopHud } from './shophud.js';
 import { createCharScreen } from './charscreen.js';
 import { atShop, repairCar, repairCost } from './shop.js';
@@ -187,6 +188,7 @@ async function start() {
       return;
     }
     if (!playing || hud.mapOpen || trouble.open || tales.open || sport.open || prefs.isOpen || shop.isOpen) { controls = {}; swing = false; }
+    controls.assist = settings.help;
     // on the grid: no jumping the start
     if (game.modes.held) controls = {};
     const aim = controls.aimAt && view.groundAt(controls.aimAt.x, controls.aimAt.y), me = game.person;

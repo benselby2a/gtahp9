@@ -4,7 +4,7 @@ export const SETTINGS_UI = {
   title: 'Settings', done: 'Done', back: 'Back', on: 'On', off: 'Off',
   sound: 'Sound', steering: 'Steering', wheel: 'Wheel', buttons: 'Buttons',
   sky: 'Sky', skies: { clock: 'Clock', day: 'Day', night: 'Night' },
-  lefty: 'Left-handed', still: 'Reduced motion', safe: 'Colour-safe markers',
+  help: 'Steering help', lefty: 'Left-handed', still: 'Reduced motion', safe: 'Colour-safe markers',
   keys: 'Keys', keysAbout: 'Tap one, then press the new key. Arrows, Enter and Escape always work.', press: 'Press a key…', resetKeys: 'Put the keys back',
   actions: {
     up: 'Forward', down: 'Back', left: 'Left', right: 'Right', handbrake: 'Handbrake', sprint: 'Run', getin: 'Get in or out',
