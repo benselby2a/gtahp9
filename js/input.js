@@ -140,7 +140,7 @@ export function createInput(root) {
       out.throttle = clamp((-ky > 0 ? 1 : 0) - (ky > 0 ? 1 : 0) + (held.has('go') ? 1 : 0) - (held.has('brake') ? 1 : 0) + (g ? g.go - g.stop : 0), -1, 1);
       const s = touch.stick;
       out.steer = clamp(keySteer + (g ? curved(g.x) : 0) + (s ? curved(s.dx) : 0), -1, 1);
-      out.handbrake = has('Space') || held.has('handbrake') || !!g?.a;
+      out.handbrake = has('Space') || !!g?.a;
     } else {
       const s = touch.stick;
       out.mx = kx + (g ? g.x : 0) + (s ? s.dx : 0);

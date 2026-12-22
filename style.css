@@ -34,7 +34,8 @@ body:not(.touch).driving #getin { left: auto; right: 16px; transform: none; bott
 #go { height: 92px; background: #2f8f55dd !important; font-size: 20px !important; }
 #brake { height: 76px; background: #b8473cdd !important; }
 #go.down, #brake.down { filter: brightness(1.35); }
-#horn, #handbrake { height: 56px; }
+#horn { height: 56px; }
+#brake { grid-column: 1; }       /* under the horn, beside GO */
 
 #bigmap { position: absolute; inset: 0; background: #2b2233ee; z-index: 3; }
 #bigcanvas { width: 100%; height: 100%; touch-action: none; }
