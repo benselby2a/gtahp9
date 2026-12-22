@@ -3,7 +3,7 @@
 **Stage 3a (on the road) is built and waiting for a playtest.** Next: the user's feedback, then stage 3b.
 
 ## Works
-- Walking and driving the wider town; drag to steer with the car facing up; crashes and smashing; two road levels; minimap and full map.
+- Walking and driving the wider town; drag to steer; a chase camera leans back behind the car; crashes and smashing; two road levels; minimap and full map.
 - Traffic (about 20 near each player, 12–16 on slow phones): keeps left, queues, gives way, passes obstacles; drivers honk, shout, get out. Delivery vans stop and drop parcels, and spill when hit.
 - 90 parked cars plus taxi, float, tractor, bus and a Vinny & Ted van near the start, and 4x4s across two spaces.
 - Street furniture breaks off (for everyone); trains through the station; one-hour day with lights. Solo starts at 10:00; rooms use the server's clock. `?hour=22` to look at night.

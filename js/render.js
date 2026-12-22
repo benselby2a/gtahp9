@@ -18,6 +18,8 @@ import { roadAt, buildingAt, MAIN } from './world.js';
 import { BUSINESSES, MADE_UP, SIGNS, ROAD_CLOSED, SHOUTS, ARGUE } from './text.js';
 
 const FOV = 40, TAN = Math.tan(FOV * Math.PI / 360);
+// how the camera rides behind a car: leant back from straight down, with the car low on screen
+const CHASE = { tilt: 0.6, low: 0.19, lead: 0.25 };
 const SIGN_NEAR = 95, SIGN_FAR = 140;
 export const LEVELS = [
   { ratio: 2, shadows: true, windows: true, trees: 1, detail: 2, wheels: true, traffic: 20 },
@@ -42,7 +44,7 @@ export function createRenderer(canvas, game) {
   const signs = makeSigns(game.world);
   const traffic = createTrafficView(scene, game), street = createStreet(scene, town, game), drawTrains = createTrainView(scene, game);
   const night = createNight(scene, camera, town, game), bubbles = createBubbles(document.getElementById('bubbles'), camera);
-  const view = { span: 40, x: game.person.x, y: game.person.y, shake: 0, level: 0, yaw: 0 };
+  const view = { span: 40, x: game.person.x, y: game.person.y, shake: 0, level: 0, yaw: 0, tilt: 0 };
 
   function resize() {
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LEVELS[view.level].ratio));
@@ -102,10 +104,10 @@ export function createRenderer(canvas, game) {
     ring.visible = !car || game.world.trees.some(t => Math.abs(t.x - x) < t.crown && Math.abs(t.y - y) < t.crown);
 
     const speed = car ? speedOf(car) : 0, portrait = camera.aspect < 1;
-    const span = car ? 29 + Math.min(speed, 40) * 0.95 : 22;
+    const span = car ? 26 + Math.min(speed, 40) * 0.85 : 22;
     view.span += (span * (portrait ? 1.05 : 1.12) - view.span) * Math.min(1, dt * 1.6);
     const height = view.span / (2 * TAN * Math.min(1, camera.aspect));
-    const lead = 0.45, k = Math.min(1, dt * 4);
+    const lead = CHASE.lead, k = Math.min(1, dt * 4);
     view.lx = lerp(view.lx || 0, car ? car.vx * lead : 0, k);
     view.ly = lerp(view.ly || 0, car ? car.vy * lead : 0, k);
     view.shake *= Math.exp(-dt * 6);
@@ -114,10 +116,14 @@ export function createRenderer(canvas, game) {
     const heading = car ? car.pa + wrap(car.a - car.pa) * blend : -Math.PI / 2;
     view.yaw = wrap(view.yaw + wrap(Math.atan2(-Math.cos(heading), -Math.sin(heading)) - view.yaw) * Math.min(1, dt * 7));
     camera.rotation.y = view.yaw;
-    // sit the car low to show the road ahead, and keep the walker above the thumbs
-    const below = 2 * height * TAN * (car ? 0.12 : portrait ? 0.11 : 0);
-    camera.position.set(view.x + Math.sin(view.yaw) * below + (Math.random() - 0.5) * view.shake, height,
-      view.y + Math.cos(view.yaw) * below + (Math.random() - 0.5) * view.shake);
+    // behind the wheel the camera leans back to look up the road; on foot it looks straight down
+    view.tilt += ((car ? CHASE.tilt : 0) - view.tilt) * Math.min(1, dt * 3);
+    camera.rotation.x = view.tilt - Math.PI / 2;
+    // aim ahead of a car so that it sits low on screen; keep the walker above the thumbs
+    const below = 2 * height * TAN * (car ? -CHASE.low : portrait ? 0.11 : 0);
+    const back = below + height * Math.sin(view.tilt);
+    camera.position.set(view.x + Math.sin(view.yaw) * back + (Math.random() - 0.5) * view.shake, height * Math.cos(view.tilt),
+      view.y + Math.cos(view.yaw) * back + (Math.random() - 0.5) * view.shake);
 
     for (const d of town.decks) {
       const under = !me.lv && underDeck(d, x, y);
