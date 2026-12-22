@@ -6,7 +6,7 @@ import { shapes, material } from './shapes.js';
 import { sirenOn, WATER } from './units.js';
 import { healthOf, DAMAGE } from './damage.js';
 import { DOWN } from './reactions.js';
-import { WEAPONS } from './weapons.js';
+import { WEAPONS, WEAPON } from './weapons.js';
 import { weaponGeometry } from './weaponmodels.js';
 import { UNIT_LINES } from './text.js';
 import { DECK_Y } from './town.js';
@@ -93,7 +93,29 @@ export function createTroubleView(scene, game) {
   arc.visible = false;
   scene.add(arc);
   let arcFor = -1;
+  // bare hands are small, so a punch gets a cartoon fist and a burst at the end of it
+  const fist = mesh(new THREE.IcosahedronGeometry(0.34, 1), plain(0xf2c39a));
+  const burst = mesh(new THREE.CircleGeometry(0.85, 16).rotateX(-Math.PI / 2), see(0xffe14a, 0.95));
+  const points = burst.geometry.attributes.position;
+  for (let i = 1; i < points.count; i++) if (i % 2) points.setXYZ(i, points.getX(i) * 0.45, 0, points.getZ(i) * 0.45);
+  fist.visible = burst.visible = false;
+  scene.add(fist, burst);
+  function punched(t) {
+    const { swing, choice } = t.weapons.state, p = game.person;
+    fist.visible = swing > 0 && !game.car && choice === WEAPON.fist;
+    // out fast and back again over the quarter second
+    const out = fist.visible ? Math.sin(Math.PI * Math.min(1, 1 - swing / 0.25)) : 0;
+    burst.visible = out > 0.7;
+    if (!fist.visible) return;
+    const at = d => [p.x + Math.cos(p.a) * d, p.y + Math.sin(p.a) * d];
+    const [x, z] = at(0.6 + out * 1.1), [bx, bz] = at(2.25);
+    fist.position.set(x, 1.5, z);
+    fist.scale.setScalar(0.8 + out * 0.5);
+    burst.position.set(bx, 1.3, bz);
+    burst.scale.setScalar(out);
+  }
   function swung(t) {
+    punched(t);
     const { swing, choice } = t.weapons.state, w = WEAPONS[choice], p = game.person;
     arc.visible = swing > 0 && !game.car && !!w.reach;
     if (!arc.visible) return;

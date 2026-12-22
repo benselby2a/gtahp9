@@ -5,7 +5,7 @@ import { createRenderer, LEVELS } from './render.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { createQuality } from './quality.js';
-import { unlock, horn, thud, alarm, beep, bark, siren, whoosh, smack, boom, fanfare } from './audio.js';
+import { unlock, hush, horn, thud, alarm, beep, bark, siren, whoosh, smack, boom, fanfare } from './audio.js';
 import { createTroubleHud } from './troublehud.js';
 import { sirenOn } from './units.js';
 import { createShare } from './share.js';
@@ -69,6 +69,15 @@ function start() {
     document.body.classList.add('playing');
     input.actions.length = 0;
   }
+  // Hidden or minimised, the game stops. In a room the others carry on, so there is no card.
+  let paused = false;
+  document.addEventListener('visibilitychange', () => {
+    if (!playing || !document.hidden) return;
+    hush();
+    if (!game.share.id) { paused = true; $('paused').hidden = false; }
+  });
+  $('resume').addEventListener('click', () => { paused = false; $('paused').hidden = true; input.actions.length = 0; unlock(); });
+
   let lobby = null;
   game.share = createShare(game, data => lobby.send(data));
   const drawFriends = createFriends(view, game);
@@ -108,6 +117,12 @@ function start() {
     let controls = input.read(!!game.car);
     if (playing) for (const a of input.actions.splice(0)) act(a);
     else input.actions.length = 0;
+    if (paused) {
+      input.actions.length = 0;
+      view.draw(owed / STEP, 0);
+      requestAnimationFrame(frame);
+      return;
+    }
     if (!playing || hud.mapOpen || trouble.open) { controls = {}; swing = false; }
     const aim = controls.aimAt && view.groundAt(controls.aimAt.x, controls.aimAt.y), me = game.person;
     game.trouble.aimAt = aim ? Math.atan2(aim.y - me.y, aim.x - me.x) : null;

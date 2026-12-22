@@ -119,7 +119,10 @@ export function createRenderer(canvas, game) {
     if (!car) walk(person, p.stride, Math.hypot(p.vx, p.vy));
     // held out in front, where it can be seen
     if (!car && choice !== WEAPON.fist) person.userData.arms[1].rotation.z = 0.9;
-    if (!car && swing > 0) person.userData.arms[1].rotation.z = 0.4 + swing * 9;
+    const punching = !car && swing > 0 && choice === WEAPON.fist;
+    person.userData.arms[1].scale.y = punching ? 1.4 : 1;
+    // a punch goes straight out; anything held comes down from overhead
+    if (!car && swing > 0) person.userData.arms[1].rotation.z = punching ? Math.PI / 2 : 0.4 + swing * 9;
     const me = car || p;
     const x = lerp(me.px, me.x, blend), y = lerp(me.py, me.y, blend);
     ring.position.set(x, (me.lv ? DECK_Y : 0) + 0.1, y);

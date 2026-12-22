@@ -9,6 +9,9 @@ export function unlock() {
   } catch { ctx = null; }
 }
 
+/** Silence while nobody is playing; unlock() brings it back. */
+export const hush = () => { ctx?.suspend().catch(() => {}); };
+
 function tone(freq, start, length, volume, type = 'square', to = freq) {
   if (!ctx) return;
   const osc = ctx.createOscillator(), gain = ctx.createGain(), t = ctx.currentTime + start;
