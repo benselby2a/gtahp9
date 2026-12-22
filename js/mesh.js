@@ -61,6 +61,27 @@ export function ribbon(t, p, width, y, colour, offset = 0, round = true) {
   if (round && !offset) disc(t, p[0], p[1], h, y, colour, 8);
 }
 
+/** An end rounded enough that no corners show, even on a wide road. */
+const cap = (t, x, z, r, y, colour) => disc(t, x, z, r, y, colour, r > 2 ? 24 : 8);
+
+/**
+ * The stretch of a road from point i of its line, joined smoothly to the next one.
+ * Each stretch can go in its own tile.
+ */
+export function piece(t, p, i, width, y, colour) {
+  if (!t) return;
+  const h = width / 2, [ax, az, bx, bz, cx, cz] = p.slice(i, i + 6);
+  ribbon(t, [ax, az, bx, bz], width, y, colour, 0, false);
+  if (!i) cap(t, ax, az, h, y, colour);
+  if (cx === undefined) return cap(t, bx, bz, h, y, colour);
+  // fill the wedge left open on the outside of the bend
+  const u = Math.atan2(bz - az, bx - ax), v = Math.atan2(cz - bz, cx - bx);
+  const turn = Math.atan2(Math.sin(v - u), Math.cos(v - u));
+  const from = u - Math.sign(turn) * Math.PI / 2, n = Math.ceil(Math.abs(turn) / 0.15);
+  const at = k => [bx + Math.cos(from + turn * k / n) * h, y, bz + Math.sin(from + turn * k / n) * h];
+  for (let k = 0; k < n; k++) tri(t, [bx, y, bz], at(k), at(k + 1), colour);
+}
+
 export function dashes(t, p, width, y, colour, on, off) {
   if (!t) return;
   let d = 0;

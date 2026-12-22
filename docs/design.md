@@ -7,7 +7,7 @@ What the game is. Build order is in the stage briefs; lines of dialogue are in `
 - **Extent:** about 3.6 km west to east and 2 km north to south. West edge past Holtspur, east edge past the London End roundabout, north edge past Bekonscot, south edge the M40.
 - **Edges:** crash barrier and embankment along the M40. The other sides get roadworks on roads ("Road closed. We don't know why either") and thick hedges elsewhere. Road bridges over the M40 are closed.
 - **Levels:** ground and bridge deck, so cars pass over and under each other at the railway.
-- **Buildings:** real footprints and heights, pitched roofs on houses, varied brick, render and tile. Shops get parody signs. Vinny & Ted keeps its real name. Landmarks get hand-made detail: the church tower, station, Town Hall, Bekonscot, film studios.
+- **Buildings:** real footprints and heights, pitched roofs on houses, varied brick, render and tile. Shops get signs with their real names. Landmarks get hand-made detail: the church tower, station, Town Hall, Bekonscot, film studios.
 - **Ground:** roads with pavements and markings, drives, car parks, woods, pitches, pools, hedges.
 - **Generated extras:** garden trees, parked cars, wheelie bins, post boxes, benches. They come from a fixed seed, so every player sees the same ones without sending any data.
 - **Landmark safety:** schools and nurseries are plain buildings with no name, missions or pedestrians.
@@ -100,15 +100,15 @@ Arcade physics, not a simulation: no realistic crumpling, no demolished building
   - Drivers react too: they honk, then shout, then get out to argue. Feisty ones chase you, or take their car back.
   - People who have been knocked out remember it, and run or grumble when they next see you.
 - **Dogs:** some pedestrians walk one on a lead (Labradors, spaniels, cockapoos, furious terriers). They bark, chase cars and pull owners off course. Loose dogs run in woods and parks with an owner shouting behind.
-- **Delivery vans** in shop colours drive between their shop and residential streets, stop on the pavement with hazards on, and a driver carries a parcel to a door. All use the parody names, except Vinny & Ted's beer van.
+- **Delivery vans** in shop colours drive between their shop and residential streets, stop on the pavement with hazards on, and a driver carries a parcel to a door. All use the names on the shop signs.
 
 | Van | Slogan | Spills |
 |---|---|---|
-| Waitless | "Your substitutions have been judged" | Quinoa, avocados |
-| Painsbury's | "Something was missing. It still is" | Oranges |
-| Wobblies Garden Centre | "We know where your gnome lives" | Compost, gnomes |
-| Dregs | "Still warm, legally" | Sausage rolls, which every dog in range chases |
-| The Old Town Liar | "Freshly caught, we're told" | Fish and chips, which attract Gerald |
+| Waitrose | "Your substitutions have been judged" | Quinoa, avocados |
+| Sainsbury's | "Something was missing. It still is" | Oranges |
+| Dobbies Garden Centre | "We know where your gnome lives" | Compost, gnomes |
+| Greggs | "Still warm, legally" | Sausage rolls, which every dog in range chases |
+| The Old Town Friar | "Freshly caught, we're told" | Fish and chips, which attract Gerald |
 | Vinny & Ted | Name only | Barrels that roll downhill |
 
 - **Cats** sit on walls, bins and warm car bonnets, ignore everyone, and stroll across the road at the worst moment. Some ride on a parked car until you drive off, then step down in disgust.
@@ -161,7 +161,7 @@ Arcade physics, not a simulation: no realistic crumpling, no demolished building
 - **Emergency jobs:** ambulance runs, car fires, and getting cats out of trees with the fire engine. The cat is always back up the tree next time.
 - **Delivery rounds:** drive a shop's van and make its drops against the clock without spilling the load.
 - **Side jobs:** taxi fares, 25 hidden gnomes, stunt course at the film studios.
-- **Shop names:** parody names are listed in `names.md`. No real business appears in a crime storyline.
+- **Shop names:** real, as set out in `names.md`. No real business appears in a crime storyline.
 - **Running jokes:** growing potholes, tickets after 30 seconds of parking, 4x4s across two spaces, a librarian who only says "Ook", trains "delayed: leaves on a different line".
 
 ## Multiplayer

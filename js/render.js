@@ -10,7 +10,7 @@ import { isVinny } from './buildings.js';
 import { speedOf } from './vehicles.js';
 import { rng, SEED, lerp, wrap, clamp, inPoly, nearSeg } from './util.js';
 import { roadAt, buildingAt, MAIN } from './world.js';
-import { SHOPS, MADE_UP, SIGNS, ROAD_CLOSED } from './text.js';
+import { BUSINESSES, MADE_UP, SIGNS, ROAD_CLOSED } from './text.js';
 
 const FOV = 40, TAN = Math.tan(FOV * Math.PI / 360);
 const SIGN_NEAR = 95, SIGN_FAR = 140;
@@ -143,9 +143,9 @@ export function createRenderer(canvas, game) {
 function makeSigns(world) {
   const map = world.map, out = [], random = rng(SEED + 5);
   map.buildings.forEach((b, i) => {
-    if (!b.s) return;
-    const [name, type] = b.s, list = MADE_UP[type] || MADE_UP.other;
-    const text = SHOPS[name] || list[i % list.length];
+    if (!b.s && !BUSINESSES.includes(b.n)) return;
+    const [shop, type] = b.s || [], name = shop || b.n, list = MADE_UP[type] || MADE_UP.other;
+    const text = name || list[i % list.length];
     // on the wall that faces the nearest road
     let best = null;
     for (let k = 0, j = b.p.length - 2; k < b.p.length; j = k, k += 2) {

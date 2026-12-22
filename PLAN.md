@@ -14,7 +14,7 @@ A top-down cartoon crime caper set in the real streets of Beaconsfield.
 | Handling | Arcade: quick, forgiving, easy to drift |
 | Devices | One page for phone and desktop |
 | Map | Holtspur, Old Town and New Town, including Bekonscot. Nothing south of the M40 |
-| Names | Real streets and landmarks, parody names for businesses, except Vinny & Ted |
+| Names | Real streets, landmarks and businesses; made-up names only for unnamed shops |
 | Player | Choose from a few invented characters |
 | Multiplayer | Rooms of up to 4 on Cloudflare: free roam, races, cops and robbers, co-op missions. Players can always attack each other |
 | Hosting | Game on GitHub Pages from `main`; rooms on Cloudflare, deployed by linking this repo |
@@ -54,6 +54,6 @@ Each stage ends on `main`, live on the site, with a list of things to try.
 
 ## More detail
 - `docs/design.md`: how everything in the game works
-- `docs/names.md`: parody names for shops, pubs and restaurants
+- `docs/names.md`: rules for business names
 - `docs/humour.md`: tone, cast and sample lines
 - `docs/research.md`: test results, limits and sources

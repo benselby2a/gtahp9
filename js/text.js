@@ -87,49 +87,13 @@ export const SIGNS = [
   'Please do not lean on the historic wall. It leans enough.',
 ];
 
-// Name in the map data → name on the shop. Vinny & Ted is the only real one.
-export const SHOPS = {
-  'Vinny & Ted': 'Vinny & Ted',
-  'Royal Saracens Head': 'The Royal Sausage Head',
-  'The Greyhound': 'The Overweight Labrador',
-  'The Greyhound Beaconsfield': 'The Overweight Labrador',
-  'The Old Town Friar': 'The Old Town Liar',
-  'Old Town Friar': 'The Old Town Liar',
-  'Tesco Express': 'Tedious Express',
-  'Crazy Bear Beaconsfield': 'Mildly Annoyed Bear',
-  'Giggling Squid': 'Sniggering Prawn',
-  'The White Horse': 'The Off-White Horse',
-  'PizzaExpress': 'Pizza Eventually',
-  'Zizzi': 'Dizzi',
-  'Brasserie Blanc Beaconsfield': 'Brasserie Blank',
-  'Travelodge Beaconsfield Central': 'Travelbodge',
-  'Waitrose': 'Waitless',
-  'Sainsbury\'s': 'Painsbury’s',
-  'Boots': 'Wellies',
-  'Boots Opticians': 'Wellies',
-  'Majestic': 'Majestipsy',
-  'Majestic Wine Beaconsfield': 'Majestipsy',
-  'M&S Simply Food': 'M&Yes Simply Expensive',
-  'GAIL\'s Bakery Beaconsfield': 'GALE’s: Blows your budget',
-  'Costa Coffee': 'Costa Fortune',
-  'White Stuff': 'Beige Stuff',
-  'White Stuff Beaconsfield': 'Beige Stuff',
-  'Sweaty Betty': 'Slightly Damp Betty',
-  'Toni & Guy': 'Tony & Some Guy',
-  'Toni and Guy': 'Tony & Some Guy',
-  'Clarks': 'Larks',
-  'The Entertainer': 'The Overstimulator',
-  'Greggs': 'Dregs',
-  'Dobbies': 'Wobblies Garden Centre',
-  'Dobbie\'s Garden Centre': 'Wobblies Garden Centre',
-  'Subway': 'Underpass',
-  'Londis': 'Blondis',
-  'Londis MAYFLOWER NEWS': 'Blondis',
-  'Asda Express': 'Asdarn It Express',
-  'Miller & Carter': 'Killer & Starter',
-  'Miller and Carter': 'Killer & Starter',
-};
-
+/** Businesses the map names only on the building: they get a sign with that name too. */
+export const BUSINESSES = [
+  'Pyramid Pharmacy', 'Boots Opticians', 'Signature House', 'Beaconsfield Carpets and Flooring', 'Waiting Room',
+  'The Frost Partnership', 'Reloved Boutique', 'The Curzon Centre', 'Old Town Koko’S', 'The Old Bengal', 'Londis',
+  'Inland Homes', 'Revolution', 'Beaconsfield Dental Practice',
+];
+// for shops the map has no name for
 const OTHER = ['Closed Wednesdays', 'Back in Five Minutes', 'Formerly a Bank'];
 export const MADE_UP = {
   hair: ['Fringe Benefits', 'The Mane Complaint', 'Short Notice'],

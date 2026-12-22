@@ -2,7 +2,7 @@
 // (kerbs, paving, markings, crossings, driveways, flowerbeds and tufts).
 import { inPoly, rng, SEED } from './util.js';
 import { DRIVE, roadAt, buildingAt } from './world.js';
-import { TILE, quad, fill, disc, ribbon, dashes, box, shaded } from './mesh.js';
+import { TILE, quad, fill, disc, ribbon, piece, dashes, box, shaded } from './mesh.js';
 import { frontWall, areaOf, isVinny } from './buildings.js';
 
 export const COLOURS = {
@@ -32,17 +32,17 @@ export function groundBase(tiles, map) {
     // split long roads so that each piece lands in the right tile
     for (let i = 0; i + 3 < e.p.length; i += 2) {
       const p = e.p.slice(i, i + 4), t = l => tiles.get(p[0], p[1], l);
-      if (!DRIVE.has(e.t) && e.t !== 'motorway') { ribbon(t(L.path), p, e.w, 0, 0xd6c6a2); continue; }
+      if (!DRIVE.has(e.t) && e.t !== 'motorway') { piece(t(L.path), e.p, i, e.w, 0, 0xd6c6a2); continue; }
       if (e.t === 'motorway') {
-        ribbon(t(L.pave), p, e.w + 3, 0, 0x8d9096);
-        ribbon(t(L.road), p, e.w, 0, 0x55565f);
+        piece(t(L.pave), e.p, i, e.w + 3, 0, 0x8d9096);
+        piece(t(L.road), e.p, i, e.w, 0, 0x55565f);
         dashes(t(L.mark), p, 0.25, 0, 0xf2f2f2, 4, 6);
         for (const side of [1, -1]) ribbon(t(L.mark), p, 0.2, 0, 0xf2f2f2, side * (e.w / 2 - 0.5), false);
         continue;
       }
-      if (e.t === 'track') { ribbon(t(L.path), p, e.w, 0, 0xb8a37c); continue; }
-      if (!e.d) ribbon(t(L.pave), p, e.w + 4, 0, 0xc4bfb6);
-      ribbon(t(L.road), p, e.w, 0, e.d ? 0x87848c : 0x62626c);
+      if (e.t === 'track') { piece(t(L.path), e.p, i, e.w, 0, 0xb8a37c); continue; }
+      if (!e.d) piece(t(L.pave), e.p, i, e.w + 4, 0, 0xc4bfb6);
+      piece(t(L.road), e.p, i, e.w, 0, e.d ? 0x87848c : 0x62626c);
       if (!e.d && !e.o && e.w >= 6.5) dashes(t(L.mark), p, 0.18, 0, 0xeeeade, e.w > 7 ? 4 : 2, e.w > 7 ? 3 : 5);
     }
   }
@@ -71,7 +71,7 @@ export function groundIndex(world) {
   };
   for (const e of map.edges) {
     if (!paved(e)) continue;
-    for (let i = 0; i + 3 < e.p.length; i += 2) at(e.p[i], e.p[i + 1]).segments.push({ e, p: e.p.slice(i, i + 4) });
+    for (let i = 0; i + 3 < e.p.length; i += 2) at(e.p[i], e.p[i + 1]).segments.push({ e, i });
   }
   for (const a of map.areas) {
     const xs = a.p.filter((_, i) => !(i % 2)), ys = a.p.filter((_, i) => i % 2);
@@ -188,8 +188,9 @@ function crossing(out, x, y, ux, uy, w) {
 
 function roadDetail(out, world, items) {
   const crossings = [];
-  for (const { e, p } of items.segments) {
-    ribbon(out.kerb, p, e.w + 0.5, 0, 0xe6e2d8);
+  for (const { e, i } of items.segments) {
+    const p = e.p.slice(i, i + 4);
+    piece(out.kerb, e.p, i, e.w + 0.5, 0, 0xe6e2d8);
     if (!e.d) dashes(out.slab, p, e.w + 3.8, 0, 0xaca69c, 0.09, 1.5);
     const [ax, ay, bx, by] = p, len = Math.hypot(bx - ax, by - ay);
     if (len < 6) continue;
