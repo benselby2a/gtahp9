@@ -1,5 +1,12 @@
+// The multiplayer rooms, on the Cloudflare Worker `gtahp9`. The website is GitHub Pages, not this.
+// Deploys from `main` with `npx wrangler deploy` at the top level.
 {
   "name": "gtahp9",
+  "main": "server/worker.js",
+  "send_metrics": false,
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "." }
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // the only site allowed to use the rooms (localhost too with --var ALLOW_LOCAL:1)
+  "vars": { "ORIGINS": "https://benselby2a.github.io" }
 }

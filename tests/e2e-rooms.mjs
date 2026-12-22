@@ -18,7 +18,7 @@ const site = createServer(async (req, res) => {
 });
 await new Promise(r => site.listen(8123, r));
 
-const worker = spawn(root + 'server/node_modules/.bin/wrangler', ['dev', '--port', '8787', '--var', 'ALLOW_LOCAL:1'], { cwd: root + 'server', detached: true,
+const worker = spawn(root + 'server/node_modules/.bin/wrangler', ['dev', '-c', root + 'wrangler.jsonc', '--port', '8787', '--var', 'ALLOW_LOCAL:1'], { cwd: root + 'server', detached: true,
   env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } });
 let log = '';
 for (const s of [worker.stdout, worker.stderr]) s.on('data', d => { log += d; });

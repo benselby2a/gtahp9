@@ -2,7 +2,7 @@
 import { CLOSE } from './protocol.js';
 import { BUILD } from './version.js';
 
-const LIVE = 'wss://gtahp9-rooms.benselby2a.workers.dev';
+const LIVE = 'wss://gtahp9.benselby2a.workers.dev';
 const PING = 4000, SILENT = 12000;
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const params = new URLSearchParams(location.search);

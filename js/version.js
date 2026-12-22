@@ -1,3 +1,3 @@
 // Written by tools/hooks/pre-commit. Don't edit by hand.
 export const VERSION = '0.2';
-export const BUILD = '2026-12-22T11:57:31Z';
+export const BUILD = '2026-12-22T12:01:59Z';

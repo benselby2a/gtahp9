@@ -10,7 +10,7 @@ Also read: `docs/design.md` section "Multiplayer"; `docs/research.md` sections "
 3. **Shared cars:** getting in goes through the room in order, so two people can't take one car.
 4. **Bumping:** each device works out its own car's collisions against where it sees the others.
 5. **Player names and colours,** shown as text only, never as page markup.
-6. **Dashboard steps** for the user: link this repo, root directory `server`, deploy command `npx wrangler deploy`. The Worker's name must match its config file. Check the current Cloudflare docs first; planning could only read them through search extracts.
+6. **Dashboard steps** for the user: link this repo, leave the root directory at the top, deploy command `npx wrangler deploy` (the Worker `gtahp9`, rooms only). The Worker's name must match its config file. Check the current Cloudflare docs first; planning could only read them through search extracts.
 
 ## Prototype that worked locally
 ```js

@@ -1,6 +1,6 @@
 {
   "private": true,
   "type": "module",
-  "scripts": { "dev": "wrangler dev --var ALLOW_LOCAL:1", "deploy": "wrangler deploy" },
+  "scripts": { "dev": "wrangler dev -c ../wrangler.jsonc --var ALLOW_LOCAL:1", "deploy": "wrangler deploy -c ../wrangler.jsonc" },
   "devDependencies": { "wrangler": "4.176.2" }
 }

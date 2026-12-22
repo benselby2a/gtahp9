@@ -53,8 +53,8 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/net.js`, `js/share.js`, `js/smooth.js` | socket and reconnecting; shared-town rules; smoothing |
 | `js/lobby.js`, `js/friends.js` | title screen choices and room panel; other players on screen |
 | `js/version.js`, `tools/hooks/` | version and commit time, written by the hook |
-| `server/` | Cloudflare Worker, one Durable Object per room (deploys from `main`) |
-| `wrangler.jsonc`, `.assetsignore` | Cloudflare hosting of the site (separate from `server/`) |
+| `server/` | the rooms: one Durable Object per room |
+| `wrangler.jsonc` | the Cloudflare Worker `gtahp9`: rooms only, not the website |
 | `icons/`, `manifest.webmanifest` | browser and home screen icons |
 | `tools/` | map download and build (Python) |
 | `tests/` | `node tests/run.js` (quick); `node tests/e2e-rooms.mjs` (browsers and local Worker, after `npm install` in `server/`) |
