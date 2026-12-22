@@ -8,7 +8,7 @@ Also read: `docs/design.md` sections "Characters, missions and jokes" and "Multi
 1. **Character choice:** Nigel, Barbara, Tarquin, Dot, each with one perk.
 2. **Mission system:** missions written as data (steps such as go to, collect, deliver, escape, race), not one-off code.
 3. **Six missions,** for 1 to 4 players. Briefings come from the parish council cast.
-4. **Side jobs:** taxi fares, 25 gnomes, film studio stunt course, ambulance runs, car fires, cats up trees.
+4. **Side jobs:** taxi fares, 25 gnomes, film studio stunt course, delivery rounds, ambulance runs, car fires, cats up trees.
 5. **The cast around town:** each at their usual haunt, with their own lines, and giving out missions in person.
 6. **Dogs:** lost-dog jobs, and adopting one that rides along with its head out of the window. The adopted dog is saved.
 7. **Charter Fair** in the Old Town every seventh game day, with dodgems.

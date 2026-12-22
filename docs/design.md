@@ -43,6 +43,7 @@ What the game is. Build order is in the stage briefs; lines of dialogue are in `
 | 4x4 | Heavy, goes anywhere, parks badly |
 | Sports car | Fastest, slides, fragile |
 | Van | Slow to stop, smashes through things |
+| Delivery van | A van in a shop's colours; spills its load when hit |
 | Taxi | Starts fare jobs |
 | Bus | Enormous, unstoppable, turns like a bus |
 | Milk float | 15 mph, almost indestructible |
@@ -59,6 +60,17 @@ All values live in one table so they can be tuned after each playtest.
 - **Traffic** keeps left, follows the road network, slows for bends, queues, gives way and honks. About 20 cars near each player.
 - **Pedestrians** use pavements, jump clear and complain. About 25 near each player.
 - **Dogs:** some pedestrians walk one on a lead (Labradors, spaniels, cockapoos, furious terriers). They bark, chase cars and pull owners off course. Loose dogs run in woods and parks with an owner shouting behind.
+- **Delivery vans** in shop colours drive between their shop and residential streets, stop on the pavement with hazards on, and a driver carries a parcel to a door. All use the parody names, except Vinny & Ted's beer van.
+
+| Van | Slogan | Spills |
+|---|---|---|
+| Waitless | "Your substitutions have been judged" | Quinoa, avocados |
+| Painsbury's | "Something was missing. It still is" | Oranges |
+| Wobblies Garden Centre | "We know where your gnome lives" | Compost, gnomes |
+| Dregs | "Still warm, legally" | Sausage rolls, which every dog in range chases |
+| The Old Town Liar | "Freshly caught, we're told" | Fish and chips, which attract Gerald |
+| Vinny & Ted | Name only | Barrels that roll downhill |
+
 - **Cats** sit on walls, bins and warm car bonnets, ignore everyone, and stroll across the road at the worst moment. Some ride on a parked car until you drive off, then step down in disgust.
 - **Dogs and cats can't be hurt.** They always leap clear, whatever hits or is thrown at them. From stage 4, trying earns a star at once.
 - **The cast** (see `humour.md`) wander about as people you can meet, each with a usual haunt and their own lines: Marjorie at the Town Hall, Clive two steps behind her, Reverend Pippa and Desmond at the church, Joan by her tea urn, Old Walter on his tractor, PC Dabney near the police car. One of each, shared by everyone in a room.
@@ -107,6 +119,7 @@ All values live in one table so they can be tuned after each playtest.
 - **Co-op:** all six work with 1 to 4 players. Money is shared, deliveries can be split up, and a mission fails only if everyone is out.
 - **Dog jobs:** return lost dogs to their owners. Adopt one and it rides along with its head out of the window.
 - **Emergency jobs:** ambulance runs, car fires, and getting cats out of trees with the fire engine. The cat is always back up the tree next time.
+- **Delivery rounds:** drive a shop's van and make its drops against the clock without spilling the load.
 - **Side jobs:** taxi fares, 25 hidden gnomes, stunt course at the film studios.
 - **Parody shops (first draft):** Waitless, Painsbury's, Tedious Express, Wellies, Dregs, Majestipsy, Wobblies Garden Centre, The Royal Sausage Head, The Old Town Liar, The Overweight Labrador. No real business appears in a crime storyline.
 - **Running jokes:** growing potholes, tickets after 30 seconds of parking, 4x4s across two spaces, a librarian who only says "Ook", trains "delayed: leaves on a different line".
