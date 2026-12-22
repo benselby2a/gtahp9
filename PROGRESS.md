@@ -1,6 +1,6 @@
 # Progress
 
-**Stage 2b (graphics) is built and waiting for a try on a real phone with `?fps`.** Stage 2 (rooms) still needs the server linked and tried. Next: the user's feedback, then stage 3a.
+**Stage 2b (graphics) is built and waiting for a try on a real phone with `?fps`.** Rooms are live on the Worker `gtahp9` and tested with two browsers; not yet with two real devices. Next: the user's feedback, then stage 3a.
 
 ## Works
 - Walking and driving the wider town; drag to steer with the car facing up; 90 parked cars; crashes and smashing; two road levels; minimap and full map.
@@ -13,7 +13,6 @@
 - Tests: `node tests/run.js` (~2 s); `node tests/e2e-rooms.mjs` (~25 s, local Worker, 150 ms lag and jitter).
 
 ## Waiting on the user
-- Cloudflare: the Worker `gtahp9` runs the rooms only. Build settings: production branch `main`, deploy `npx wrangler deploy`, no other branches.
 - Stage 2b: happy with the look and frame rate on their phone.
 - Stage 2 "done" needs a drive with a second device on the live site, including switching apps on an iPhone.
 
@@ -31,4 +30,5 @@
 - Friends' cars are shown slightly in the past, so a hard bump can look a little different on each screen.
 
 ## Also in place
+- Cloudflare builds `gtahp9` from `main`: deploy `npx wrangler deploy`, rooms only.
 - `tools/route-5k.json`: the 5K race route, for stage 5.
