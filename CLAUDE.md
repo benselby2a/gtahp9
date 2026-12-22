@@ -17,7 +17,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 - All player-facing words live in `js/text.js`. The game's name is set once there and once in `index.html`.
 - Handling and tuning numbers live in one table per system.
 - Anything random that players must agree on comes from the shared seed, never `Math.random()`.
-- Real street and landmark names; parody business names, except Vinny & Ted. No real business in a crime storyline.
+- Real street and landmark names; parody business names from `docs/names.md`, except Vinny & Ted. No real business in a crime storyline.
 - Schools and nurseries: plain unnamed buildings, no pedestrians, no missions.
 - Cartoon violence only: people are knocked out and get up again.
 - Don't write anyone's home address or postcode into the repo.

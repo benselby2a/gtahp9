@@ -160,7 +160,7 @@ Arcade physics, not a simulation: no realistic crumpling, no demolished building
 - **Emergency jobs:** ambulance runs, car fires, and getting cats out of trees with the fire engine. The cat is always back up the tree next time.
 - **Delivery rounds:** drive a shop's van and make its drops against the clock without spilling the load.
 - **Side jobs:** taxi fares, 25 hidden gnomes, stunt course at the film studios.
-- **Parody shops (first draft):** Waitless, Painsbury's, Tedious Express, Wellies, Dregs, Majestipsy, Wobblies Garden Centre, The Royal Sausage Head, The Old Town Liar, The Overweight Labrador. No real business appears in a crime storyline.
+- **Shop names:** parody names are listed in `names.md`. No real business appears in a crime storyline.
 - **Running jokes:** growing potholes, tickets after 30 seconds of parking, 4x4s across two spaces, a librarian who only says "Ook", trains "delayed: leaves on a different line".
 
 ## Multiplayer

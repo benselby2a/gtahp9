@@ -18,7 +18,7 @@ Also read: `docs/design.md` sections "The map", "Controls", "Driving and walking
 5. **Controls** (`js/input.js`): touch, keyboard and mouse, gamepad.
 6. **Display** (`js/hud.js`): minimap, full map, street name, get-in button, title screen.
 7. **Quality levels:** measure frame time and reduce resolution, trees and shadows automatically. Show a frame counter with `?fps`.
-8. **First jokes** (`js/text.js`): title screen, loading lines, road-closed signs, about 20 signs. See `docs/humour.md`.
+8. **First jokes** (`js/text.js`): title screen, loading lines, road-closed signs, about 20 signs, plus shop names on buildings from `docs/names.md`. See `docs/humour.md`.
 
 ## Start of the game
 The player stands outside **Vinny & Ted**, 10-12 The Broadway, Old Town. Its sign uses the real name. A hatchback is parked nearby. Place both on real pavement and road, not inside a building.

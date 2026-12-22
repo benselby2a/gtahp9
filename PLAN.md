@@ -53,5 +53,6 @@ Each stage ends on `main`, live on the site, with a list of things to try.
 
 ## More detail
 - `docs/design.md`: how everything in the game works
+- `docs/names.md`: parody names for shops, pubs and restaurants
 - `docs/humour.md`: tone, cast and sample lines
 - `docs/research.md`: test results, limits and sources
