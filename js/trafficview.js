@@ -14,6 +14,7 @@ export function createTrafficView(scene, game) {
   const amber = new THREE.MeshBasicMaterial({ color: 0xffb02e }), lamp = new THREE.BoxGeometry(0.3, 0.2, 0.3);
   const box = new THREE.BoxGeometry(0.45, 0.35, 0.45), card = new THREE.MeshBasicMaterial({ color: 0xc29a62 });
   const flashes = new Map();       // parked cars with their alarm going
+  const thrown = [];               // drivers who have just lost their cars
   let time = 0;
 
   function lights(model, spec) {
@@ -66,6 +67,16 @@ export function createTrafficView(scene, game) {
     /** Where the driver is standing, for their speech bubble. */
     driverAt(c) { const s = slots.get(c.slot); return s?.driver?.visible ? s.driver.position : null; },
     alarm(car) { flashes.set(car, 4); },
+    /** The driver is out on the road, waving, while somebody else has the wheel. */
+    jacked(c) {
+      const model = personModel(lookFor(c.slot * 31 + 5)), side = c.spec.wid / 2 + 1.1;
+      model.position.set(c.x - Math.sin(c.a) * side, c.lv ? DECK_Y : 0, c.y + Math.cos(c.a) * side);
+      model.rotation.y = -(c.a - Math.PI / 2);
+      scene.add(model);
+      thrown.push({ model, left: 7, line: c.slot + c.colour });
+      if (thrown.length > 4) scene.remove(thrown.shift().model);
+    },
+    thrown: () => thrown.map(t => ({ x: t.model.position.x, y: t.model.position.y, z: t.model.position.z, line: t.line })),
     draw(blend, dt, centre, wheels) {
       time += dt;
       const blink = time % 0.8 < 0.4, used = new Set();
@@ -78,7 +89,7 @@ export function createTrafficView(scene, game) {
         s.car.position.set(x, c.lv ? DECK_Y + 0.05 : 0, y);
         s.car.rotation.y = -a;
         animateCar(s.car, c, dt, wheels && Math.abs(x - centre.x) < 40 && Math.abs(y - centre.y) < 40);
-        const flashing = c.ai.drop > 0 || !c.rail;
+        const flashing = c.ai.drop > 0 || (!c.rail && !c.ai.taken);
         if (flashing && !s.hazards) s.hazards = lights(s.car, c.spec);
         if (s.hazards) s.hazards.visible = flashing && blink;
         const e = errand(c);
@@ -97,6 +108,12 @@ export function createTrafficView(scene, game) {
         if (s.car) s.car.visible = false;
         if (s.driver) { scene.remove(s.driver); dropPerson(s.driver); s.driver = null; }
       }
+      for (let i = thrown.length - 1; i >= 0; i--) {
+        const t = thrown[i];
+        t.left -= dt;
+        t.model.userData.arms.forEach((arm, n) => { arm.rotation.z = 2.2 + Math.sin(time * 11 + n * 2) * 0.5; });
+        if (t.left <= 0) { scene.remove(t.model); dropPerson(t.model); thrown.splice(i, 1); }
+      }
       for (const [car, left] of flashes) {
         const s = car.flash ||= (() => {
           const g = new THREE.Group();
@@ -113,7 +130,7 @@ export function createTrafficView(scene, game) {
     /** Models of cars with somebody in, for their headlights. */
     driven() {
       const out = [];
-      for (const c of game.traffic.cars) if (!c.off && slots.get(c.slot)?.car?.visible) out.push([slots.get(c.slot).car, c]);
+      for (const c of game.traffic.cars) if (!c.off && c.driver && slots.get(c.slot)?.car?.visible) out.push([slots.get(c.slot).car, c]);
       return out;
     },
   };

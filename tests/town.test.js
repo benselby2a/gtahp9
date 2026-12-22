@@ -1,5 +1,5 @@
 import { MAP, assert, test, run, DT, flatWorld } from './helpers.js';
-import { createGame, stepGame, startTraffic } from '../js/game.js';
+import { createGame, stepGame, startTraffic, getInOrOut } from '../js/game.js';
 import { createShare } from '../js/share.js';
 import { pack, unpack } from '../js/protocol.js';
 import { createWorld } from '../js/world.js';
@@ -136,6 +136,24 @@ test('it starts in daylight and gets dark at night', () => {
   assert.equal(darkness(hourAt(SOLO_START)), 0);
   assert.equal(darkness(1), 1);
   assert.ok(darkness(19) > 0 && darkness(19) < 1);
+});
+
+test('you can take a car from the traffic, and the others see you in it', () => {
+  const house = room(2), { players, play, move } = house;
+  const [a, b] = players;
+  play(2);
+  const car = a.game.traffic.active().find(c => !c.remote && c.ai.link.len - c.ai.s > 30);
+  car.ai.v = 0; car.vx = car.vy = 0;
+  move(a, car.x - Math.sin(car.a) * 1.8, car.y + Math.cos(car.a) * 1.8);
+  a.game.all = [car];
+  assert.ok(getInOrOut(a.game) && a.game.car === car, 'could not get in');
+  play(1.5);
+  const theirs = b.game.traffic.cars[car.slot];
+  assert.ok(!theirs.off && theirs.driver === 'peer' && theirs.owner === 1, `they see ${theirs.driver} ${theirs.owner}`);
+  assert.ok(getInOrOut(a.game) && !a.game.car, 'could not get out');
+  play(1.5);
+  assert.ok(!theirs.off && !theirs.driver, 'still driven on their screen');
+  assert.equal(muddle(players).length, 0);
 });
 
 await run('town');

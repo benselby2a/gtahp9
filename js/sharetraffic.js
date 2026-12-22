@@ -12,7 +12,7 @@ export function shareTraffic(game) {
   let out = [], events = [], checked = 0;
 
   const record = c => ({
-    slot: c.slot, owner: c.owner, epoch: c.epoch, gone: c.off, rail: c.rail, spilled: !!c.ai?.spilled,
+    slot: c.slot, owner: c.owner, epoch: c.epoch, gone: c.off, rail: c.rail, spilled: !!c.ai?.spilled, taken: !!c.ai?.taken, driven: c.driver === 'player',
     type: KINDS.indexOf(c.type), colour: c.colour, x: c.x, y: c.y, a: c.a, vx: c.vx, vy: c.vy,
     link: c.ai?.link.i || 0, s: c.ai?.s || 0, lat: c.ai?.lat || 0, serial: c.ai?.serial || 0, mood: c.ai?.mood || 0, line: c.ai?.line || 0, drop: c.ai?.drop || 0,
   });
@@ -23,6 +23,15 @@ export function shareTraffic(game) {
     if (!c.rail) c.ai.knocked = 0.1;
     else c.ai.v = Math.hypot(c.vx, c.vy);
     c.ai.wait = 0;
+    if (c.ai.taken && c !== game.car) c.driver = null;
+  }
+
+  // somebody else has the car we thought we were in
+  function eject(c) {
+    if (game.car !== c) return;
+    game.car = null;
+    c.driver = null;
+    Object.assign(game.person, { x: c.x, y: c.y, px: c.x, py: c.y });
   }
 
   /** From another player: from is who sent it, time is their clock. */
@@ -35,6 +44,7 @@ export function shareTraffic(game) {
         if (!current) continue;
       }
       if (r.gone) {
+        eject(c);
         if (!c.off) traffic.remove(c);
         c.epoch = r.epoch;
         continue;
@@ -45,6 +55,10 @@ export function shareTraffic(game) {
         Object.assign(c, { x: r.x, y: r.y, a: r.a, px: r.x, py: r.y, pa: r.a, lv: c.ai.link.lv, safe: { x: r.x, y: r.y, a: r.a } });
       }
       const ai = c.ai;
+      if (r.owner !== me) eject(c);
+      if (r.taken && !ai.taken && !fresh) events.push({ type: 'jacked', car: c });
+      ai.taken = r.taken;
+      c.driver = !r.taken ? 'ai' : r.driven && r.owner !== me ? 'peer' : game.car === c ? 'player' : null;
       if (r.spilled && !ai.spilled && !fresh) events.push({ type: 'spill', car: c });
       if (r.mood && r.mood !== ai.mood && r.mood < 3) events.push({ type: 'honk', x: r.x, y: r.y });
       if (ai.link.i !== r.link || ai.serial !== r.serial) {
@@ -88,7 +102,7 @@ export function shareTraffic(game) {
     const others = [...peers.values()].filter(p => p.shown);
     const self = game.car || game.person;
     for (const c of traffic.cars) {
-      if (c.off || c.remote) continue;
+      if (c.off || c.remote || c === game.car) continue;
       // one device looks after a whole pile-up: the lower number
       if (!c.rail) {
         const other = traffic.cars.find(o => !o.off && o.remote && !o.rail && o.owner < me && peers.has(o.owner) && Math.hypot(o.x - c.x, o.y - c.y) < HANDOVER.pile);
@@ -139,7 +153,16 @@ export function shareTraffic(game) {
       return list;
     },
     /** Joining somebody else's town: their traffic is the real one. */
-    reset() { traffic.clear(); for (const c of traffic.cars) { c.epoch = 0; c.gone = false; c.tracked = null; c.heard = null; } out = []; },
+    reset(me) {
+      // the car we are sitting in comes with us
+      const ours = game.car?.ai ? game.car : null;
+      for (const c of traffic.cars) {
+        if (c === ours) { c.owner = me; c.epoch = (c.epoch + 1) & 255; continue; }
+        if (!c.off) traffic.remove(c);
+        c.epoch = 0; c.gone = false; c.tracked = null; c.heard = null;
+      }
+      out = [];
+    },
     /** Alone again: everything left is ours. */
     keep() { for (const c of traffic.cars) if (!c.off) mine(c, 1); out = []; },
   };

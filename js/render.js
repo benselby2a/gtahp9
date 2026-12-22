@@ -15,7 +15,7 @@ import { createNight } from './night.js';
 import { createBubbles } from './bubbles.js';
 import { rng, SEED, lerp, wrap, clamp, inPoly, nearSeg } from './util.js';
 import { roadAt, buildingAt, MAIN } from './world.js';
-import { BUSINESSES, MADE_UP, SIGNS, ROAD_CLOSED, SHOUTS, ARGUE } from './text.js';
+import { BUSINESSES, MADE_UP, SIGNS, ROAD_CLOSED, SHOUTS, ARGUE, JACKED } from './text.js';
 
 const FOV = 40, TAN = Math.tan(FOV * Math.PI / 360);
 // how the camera rides behind a car: leant back from straight down, with the car low on screen
@@ -153,6 +153,7 @@ export function createRenderer(canvas, game) {
       out.push({ text: lines[c.ai.line % lines.length], x: on ? on.x : c.x, y: (c.lv ? DECK_Y : 0) + (on ? 2.2 : 1.6), z: on ? on.z : c.y,
         r: on ? 1 : c.spec.len / 2 });
     }
+    for (const t of traffic.thrown()) out.push({ text: JACKED[t.line % JACKED.length], x: t.x, y: t.y + 2.2, z: t.z, r: 1 });
     return out;
   }
 
@@ -174,6 +175,7 @@ export function createRenderer(canvas, game) {
       else bits.burst(e.x, e.y, e.solid.kind === 'fence' ? 0x9c7a52 : 0x47833d, 10);
       if (mine) view.shake = Math.max(view.shake, 0.5);
     } else if (e.type === 'alarm') traffic.alarm(e.car);
+    else if (e.type === 'jacked') traffic.jacked(e.car);
     else if (e.type === 'spilled') bits.burst(e.x, e.y, 0xc29a62, 8, 0.3); else if (e.type === 'broken') setBroken(town, e.solid.id, true);
     else if (e.type === 'repair') setBroken(town, e.solid.id, false);
     else if (e.type === 'crash') {

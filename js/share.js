@@ -70,13 +70,13 @@ export function createShare(game, send) {
       me = m.id;
       mySeq = Infinity;
       peers.clear();
-      if (m.peers.length) { reset(); traffic?.reset(); joined = now; }       // their town is the real one
+      if (m.peers.length) { reset(); traffic?.reset(me); joined = now; }       // their town is the real one
       else for (const i of [...tracks.keys()]) settle(i);
       // the room's clock, so that everyone has the same time of day and the same trains
       if (m.now) game.clockOffset = m.now - Date.now();
       for (const c of game.cars) if (c.driver === 'peer') Object.assign(c, { driver: null, remote: false });
       for (const p of m.peers) newPeer(p);
-      if (game.car) say({ t: 'claim', car: game.cars.indexOf(game.car) });
+      if (game.car && !game.car.ai) say({ t: 'claim', car: game.cars.indexOf(game.car) });
       sent = 0;
       lastKey = '';
     } else if (m.t === 'join') {
@@ -170,14 +170,14 @@ export function createShare(game, send) {
   function sendState(now) {
     if (now - sent < SEND) return;
     const moving = [];
-    if (game.car) moving.push(game.cars.indexOf(game.car));
+    if (game.car && !game.car.ai) moving.push(game.cars.indexOf(game.car));
     const rollers = new Set();
     game.cars.forEach((c, i) => { if (!c.driver && !c.remote && rolling(c)) rollers.add(i); });
     // one last message for anything that has just stopped
     for (const i of new Set([...rollers, ...loose])) if (!game.cars[i].driver && !game.cars[i].remote) moving.push(i);
     const s = self(now), list = moving.slice(0, 30).map(describe), theirs = traffic?.records(me) || [];
     const key = JSON.stringify([s.foot, s.x.toFixed(1), s.y.toFixed(1), s.a.toFixed(2), list.map(c => [c.i, c.x.toFixed(1), c.y.toFixed(1), c.a.toFixed(2)]),
-      theirs.map(t => [t.slot, t.owner, t.gone, t.mood, t.x.toFixed(1), t.y.toFixed(1)])]);
+      theirs.map(t => [t.slot, t.owner, t.gone, t.driven, t.mood, t.x.toFixed(1), t.y.toFixed(1)])]);
     if (key === lastKey && !horn && !smashed.length && now - sent < IDLE) return;
     send(pack({ ...s, kind: STATE, horn, cars: list, smashed, traffic: theirs }));
     loose = rollers;

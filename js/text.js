@@ -138,3 +138,13 @@ export const ARGUE = [
   'We’ll see what the committee says.',
   'I was in a perfectly good mood.',
 ];
+
+// From a driver whose car you have just taken.
+export const JACKED = [
+  'That’s my car! I’ve only just hoovered it!',
+  'Bring it back by six. I’ve got choir.',
+  'You could have asked!',
+  'The seat’s set just how I like it!',
+  'I’m telling Marjorie!',
+  'Mind the clutch. It’s shy.',
+];

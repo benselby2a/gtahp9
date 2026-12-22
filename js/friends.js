@@ -29,7 +29,7 @@ export function createFriends(view, game) {
         view.scene.add(m.person, m.tag);
         models.set(p.id, m);
       }
-      const car = game.cars.find(c => c.owner === p.id && c.driver === 'peer');
+      const car = game.all.find(c => !c.off && c.owner === p.id && c.driver === 'peer');
       const o = car || p.person;
       const x = lerp(o.px, o.x, blend), z = lerp(o.py, o.y, blend), y = o.lv ? DECK_Y + 0.05 : 0;
       m.person.visible = p.shown && !car && p.foot;

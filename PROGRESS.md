@@ -4,7 +4,7 @@
 
 ## Works
 - Walking and driving the wider town; drag to steer; a chase camera leans back behind the car; crashes and smashing; two road levels; minimap and full map.
-- Traffic (about 20 near each player, 12–16 on slow phones): keeps left, queues, gives way, passes obstacles; drivers honk, shout, get out. Delivery vans stop and drop parcels, and spill when hit.
+- Traffic (about 20 near each player, 12–16 on slow phones): keeps left, queues, gives way, passes obstacles; drivers honk, shout, get out. Delivery vans stop and drop parcels, and spill when hit. You can take any of their cars once it is slow.
 - 90 parked cars plus taxi, float, tractor, bus and a Vinny & Ted van near the start, and 4x4s across two spaces.
 - Street furniture breaks off (for everyone); trains through the station; one-hour day with lights. Solo starts at 10:00; rooms use the server's clock. `?hour=22` to look at night.
 - Rooms of 4 by code or link; names and shirt colours; friends on both maps; shared cars, bumps, shoved parked cars, broken hedges and horn.
@@ -25,7 +25,6 @@
 ## Known oddities
 - Busy spots are now about 90–120 draw calls and up to 195k triangles.
 - Traffic in a real knot can squeeze through itself after ~20 s rather than jam for good.
-- Only hatchbacks etc. that are parked can be got into: not traffic.
 - A train hit is harder on cars than people, who are just shoved aside.
 - Zebra crossings and give-way lines are placed by rule, not from the map.
 - Making a tile of detail takes ~15 ms on a desktop (worst 30), so a slow phone may hitch once when driving into a new area.

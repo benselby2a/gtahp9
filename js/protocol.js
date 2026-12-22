@@ -24,7 +24,7 @@ const unpackId = n => n >= 0x80000000 ? 't' + (n - 0x80000000) : n >= 0x40000000
 
 /**
  * { kind, to, time, foot, horn, x, y, a, lv, cars: [{ i, x, y, a, vx, vy, w, lv }], smashed: [id],
- *   traffic: [{ slot, owner, epoch, gone, rail, drop, spilled, type, colour, x, y, a, vx, vy, link, s, lat, serial, mood, line }] }
+ *   traffic: [{ slot, owner, epoch, gone, rail, drop, spilled, taken, driven, type, colour, x, y, a, vx, vy, link, s, lat, serial, mood, line }] }
  * Byte 0 is left for the server to write the sender's number into.
  */
 export function pack(m) {
@@ -54,7 +54,7 @@ export function pack(m) {
   view.setUint8(at++, traffic.length);
   for (const t of traffic) {
     view.setUint8(at, t.slot); view.setUint8(at + 1, t.owner); view.setUint8(at + 2, t.epoch);
-    view.setUint8(at + 3, (t.gone ? 1 : 0) | (t.rail ? 2 : 0) | (t.spilled ? 4 : 0));
+    view.setUint8(at + 3, (t.gone ? 1 : 0) | (t.rail ? 2 : 0) | (t.spilled ? 4 : 0) | (t.taken ? 8 : 0) | (t.driven ? 16 : 0));
     view.setUint8(at + 4, t.type); view.setUint8(at + 5, t.colour);
     view.setFloat32(at + 6, t.x); view.setFloat32(at + 10, t.y);
     view.setInt16(at + 14, angle(t.a));
@@ -86,7 +86,7 @@ export function unpack(buffer) {
     for (at += 2; count > 0; count--, at += 4) m.smashed.push(unpackId(view.getUint32(at)));
     for (let n = view.getUint8(at++); n > 0; n--, at += TRAFFIC) {
       const f = view.getUint8(at + 3);
-      const t = { slot: view.getUint8(at), owner: view.getUint8(at + 1), epoch: view.getUint8(at + 2), gone: !!(f & 1), rail: !!(f & 2), spilled: !!(f & 4),
+      const t = { slot: view.getUint8(at), owner: view.getUint8(at + 1), epoch: view.getUint8(at + 2), gone: !!(f & 1), rail: !!(f & 2), spilled: !!(f & 4), taken: !!(f & 8), driven: !!(f & 16),
         type: view.getUint8(at + 4), colour: view.getUint8(at + 5), x: view.getFloat32(at + 6), y: view.getFloat32(at + 10), a: view.getInt16(at + 14) / 10000,
         vx: view.getInt16(at + 16) / 100, vy: view.getInt16(at + 18) / 100, link: view.getUint16(at + 20), s: view.getUint16(at + 22) / 16,
         lat: view.getInt8(at + 24) / 10, serial: view.getUint8(at + 25), mood: view.getUint8(at + 26), line: view.getUint8(at + 27), drop: view.getUint8(at + 28) / 10 };

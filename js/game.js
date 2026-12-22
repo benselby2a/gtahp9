@@ -22,7 +22,7 @@ export function createGame(map) {
   const cars = [createCar('hatch', start.car.x, start.car.y, start.car.a, 0)];
   parkCars(world, cars, start);
   const game = { world, start, person, cars, car: null, time: 0, repairs: [], events: [], all: cars,
-    traffic: createTraffic(world), trains: createTrains(map), carriages: [], loose: createLoose(), clock: SOLO_START, clockOffset: null, want: undefined };
+    traffic: createTraffic(world), trains: createTrains(map), carriages: [], queue: [], loose: createLoose(), clock: SOLO_START, clockOffset: null, want: undefined };
   return game;
 }
 
@@ -130,8 +130,9 @@ export function carInReach(game) {
   if (game.car) return null;
   const p = game.person;
   let best = null, bestD = 1.8;
-  for (const c of game.cars) {
-    if (c.driver || c.lv !== p.lv || Math.abs(c.x - p.x) > 8 || Math.abs(c.y - p.y) > 8 || speedOf(c) > 4) continue;
+  // parked cars, and anybody else's once it is going slowly enough
+  for (const c of game.all) {
+    if (c.off || (c.driver && c.driver !== 'ai') || c.lv !== p.lv || Math.abs(c.x - p.x) > 8 || Math.abs(c.y - p.y) > 8 || speedOf(c) > 4) continue;
     const pts = corners(c);
     const d = Math.min(...pts.map((a, i) => nearSeg(p.x, p.y, ...a, ...pts[(i + 1) % 4]).d));
     if (d < bestD) { best = c; bestD = d; }
@@ -143,6 +144,7 @@ export function getInOrOut(game) {
   if (game.car) return getOut(game);
   const c = carInReach(game);
   if (!c) return false;
+  if (c.ai) { takeTraffic(game, c); return true; }
   // in a room, ask first: two people can't have one car
   if (game.share?.id) { game.share.getIn(c); return true; }
   enterCar(game, c);
@@ -153,6 +155,17 @@ export function enterCar(game, c) {
   c.driver = 'player';
   c.owner = null;
   c.remote = false;
+  game.car = c;
+}
+
+/** Help yourself to a car from the traffic. It stays a traffic slot, so the others still see it. */
+function takeTraffic(game, c) {
+  if (c.driver === 'ai') game.queue.push({ type: 'jacked', car: c });
+  Object.assign(c.ai, { taken: true, mood: 0, drop: 0, blocker: null });
+  Object.assign(c, { rail: false, control: null, remote: false, tracked: null, bumped: false });
+  c.owner = game.share?.id || 1;
+  c.epoch = (c.epoch + 1) & 255;
+  c.driver = 'player';
   game.car = c;
 }
 
@@ -168,7 +181,7 @@ function getOut(game) {
     Object.assign(p, { x, y, px: x, py: y, vx: 0, vy: 0, lv: c.lv, a: c.a, pa: c.a });
     c.driver = null;
     game.car = null;
-    if (game.share?.id) game.share.getOut(c);
+    if (game.share?.id && !c.ai) game.share.getOut(c);
     return true;
   }
   return false;
@@ -178,11 +191,12 @@ function getOut(game) {
 export function stepGame(game, input, dt) {
   game.time += dt;
   game.events.length = 0;
+  game.events.push(...game.queue.splice(0));
   game.clock = game.clockOffset === null ? game.clock + dt : (Date.now() + game.clockOffset) / 1000;
   game.all = everything(game);
   game.traffic.step(trafficContext(game, performance.now()), dt, game.events);
   game.all = game.all.filter(c => !c.off);
-  stepCars(game.world, game.all, c => c.ai ? c.control : input, dt, game.events);
+  stepCars(game.world, game.all, c => c.driver === 'player' ? input : c.control, dt, game.events);
   game.carriages = game.trains.carriages(game.clock);
   game.trains.hit(game.carriages, game.all, game.car ? null : game.person, game.events);
   if (game.car) {

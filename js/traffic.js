@@ -128,7 +128,7 @@ export function createTraffic(world, seed = SEED + 7) {
       if (o === car || o.off || o.lv !== car.lv) continue;
       const d = Math.hypot(o.x - nx, o.y - ny);
       if (d > 30) continue;
-      const theirs = o.ai, moving = speedOf(o) > 0.7;
+      const theirs = o.ai && !o.ai.taken ? o.ai : null, moving = speedOf(o) > 0.7;
       const coming = theirs && theirs.link.to === link.to, theirLeft = coming ? theirs.link.len - theirs.s : 0;
       // one at a time in the middle
       const exit = theirs && theirs.link === ai.next;
@@ -208,8 +208,9 @@ export function createTraffic(world, seed = SEED + 7) {
 
     // get round what isn't going to move; a queue is just waited in
     if (block && block.speed < 0.5 && block.gap < 14 && block.o.spec) {
-      const o = block.o, stuck = !o.driver || (o.ai && (o.ai.drop > 0 || o.ai.mood === 3 || !o.rail));
-      if (stuck || (!o.ai && ai.wait > 6) || (ai.wait > 15 && Math.cos(o.a - car.a) < 0.3)) {
+      const o = block.o, theirs = o.ai && !o.ai.taken;
+      const stuck = !o.driver || (theirs && (o.ai.drop > 0 || o.ai.mood === 3 || !o.rail));
+      if (stuck || (!theirs && ai.wait > 6) || (ai.wait > 15 && Math.cos(o.a - car.a) < 0.3)) {
         const round = wayRound(car, ctx, block);
         if (round !== null) {
           ai.latWant = round;
@@ -302,6 +303,11 @@ export function createTraffic(world, seed = SEED + 7) {
     for (const car of cars) {
       if (car.off || car.remote) continue;
       const ai = car.ai;
+      // taken by a player: nothing to think about, and it goes once left far behind
+      if (ai.taken) {
+        if (!car.driver && nearestPlayer(car, ctx.players) > TRAFFIC.gone) { car.gone = true; remove(car); }
+        continue;
+      }
       if (car.bumped && car.rail === false && !ai.knocked) ai.knocked = 0.01;
       if (car.rail) cruise(car, ctx, dt, events);
       else recover(car, ctx, dt, events);
@@ -309,7 +315,7 @@ export function createTraffic(world, seed = SEED + 7) {
       if (d > TRAFFIC.gone || (ai.wait > 18 && d > TRAFFIC.unseen)) { car.gone = true; remove(car); continue; }
       if (ai.wait > 25 && car.rail && !ai.mood) turnRound(car);
     }
-    const near = cars.filter(c => !c.off && Math.hypot(c.x - ctx.me.x, c.y - ctx.me.y) < TRAFFIC.near).length;
+    const near = cars.filter(c => !c.off && !c.ai.taken && Math.hypot(c.x - ctx.me.x, c.y - ctx.me.y) < TRAFFIC.near).length;
     if (near < (ctx.want ?? TRAFFIC.want) && ctx.spawning !== false) spawn(ctx);
   }
 
