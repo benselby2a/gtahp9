@@ -17,7 +17,7 @@
 - Stage 2 "done" needs a drive with a second device on the live site, including switching apps on an iPhone.
 
 ## Not yet confirmed
-- Smooth on a real phone. Rooms only tried against the local Worker. Gamepad never tried with a real pad.
+- Smooth on a real phone. Rooms on the live Worker only tried from two browsers on one machine. Gamepad never tried with a real pad.
 
 ## Known oddities
 - Busiest spot went from 54 to 82 draw calls and 49k to 132k triangles (up to 170k by Vinny & Ted).
