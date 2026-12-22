@@ -1,6 +1,6 @@
 # Progress
 
-**Stage 2 (rooms) is built and waiting for the server to be linked and tried on real devices.** Next: the user's feedback, then stage 3a (`docs/stage-3a.md`).
+**Stage 2 (rooms) is built and waiting for the server to be linked and tried on real devices.** Next: the user's feedback, then stage 2b, graphics (`docs/stage-2b.md`), before 3a.
 
 ## Works
 - Walking and driving the wider town; drag to steer with the car facing up; 90 parked cars; crashes and smashing; two road levels; minimap and full map.

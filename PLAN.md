@@ -28,6 +28,7 @@ Each stage ends on `main`, live on the site, with a list of things to try.
 |---|---|---|
 | 1. Driving | Walk and drive around the whole town, phone and desktop | `docs/stage-1.md` |
 | 2. Rooms | Up to 4 people driving together | `docs/stage-2.md` |
+| 2b. Graphics | Better buildings, ground, cars and people | `docs/stage-2b.md` |
 | 3a. On the road | Traffic, delivery vans, parked cars, breakable street furniture, trains, day and night | `docs/stage-3a.md` |
 | 3b. On the pavement | Pedestrians who talk and react, dogs, cats, Gerald the goose | `docs/stage-3b.md` |
 | 4. Trouble | Weapons, damage, wanted levels, police, ambulance, fire engine | `docs/stage-4.md` |
