@@ -1,0 +1,118 @@
+// Every word the player sees. The game's name is set here (and once in index.html).
+export const NAME = 'GTA:Bucks';
+
+export const UI = {
+  tagline: 'A village crime caper. Mostly parking.',
+  start: 'Start',
+  loading: 'Loading',
+  getIn: 'Get in',
+  getOut: 'Get out',
+  go: 'GO',
+  brake: 'BRAKE',
+  handbrake: 'DRIFT',
+  horn: 'HORN',
+  close: 'Close',
+  mapTitle: 'Beaconsfield',
+  credit: 'Map data © OpenStreetMap contributors',
+  keys: 'WASD or arrows to move · E get in or out · Space handbrake · Shift run · H horn · M map',
+  touch: 'Left thumb to walk and steer · pedals on the right · tap the little map for the big one',
+  broke: 'Something has gone wrong. The parish council has been informed.',
+};
+
+export const LOADING = [
+  'Straightening the hanging baskets…',
+  'Convening a sub-committee…',
+  'Counting wheelie bins. Twice.',
+  'Waking the goose. Regrettably.',
+  'Laying out very small cones…',
+  'Apologising to the road surface…',
+  'Reading last year’s minutes…',
+];
+
+export const ROAD_CLOSED = [
+  'Road closed. We don’t know why either.',
+  'Road closed until further notice. This is the further notice.',
+  'No through road. No through anything.',
+  'Roadworks. No works.',
+  'Closed pending a meeting about the meeting.',
+  'Diversion ahead. Behind you, really.',
+];
+
+export const SIGNS = [
+  'Polite notice: this is the second notice.',
+  'Free range eggs. The hens have been told.',
+  'Lost: one tortoise. Last seen Tuesday, so can’t be far.',
+  'Please drive slowly. Marjorie is writing it down.',
+  'Church fête Saturday. Bring a chair. Not ours.',
+  'No ball games. No games. No.',
+  'Best Kept Verge 1987. Never forget.',
+  'Slow: ducks with strong opinions.',
+  'Neighbourhood Watch. We are, constantly.',
+  'Do not feed the goose. He will take it anyway.',
+  'Parking for residents, their guests and nobody else’s guests.',
+  'Jumble sale: all jumble must be of a high standard.',
+  'Cake stall closed. Joan has been baking.',
+  'Speed bumps cancelled after speed bump meeting.',
+  'Yoga moved to the hall. The hall has not been told.',
+  'Would the owner of the gazebo please explain.',
+  'Allotment waiting list: 14 years. Be brave.',
+  'Quiet please: committee sulking.',
+  'Ramblers meet Thursdays. Or wander off.',
+  'Vote YES to the new bench. Or NO. Just vote.',
+  'Danger: low-flying cricket balls.',
+  'Please do not lean on the historic wall. It leans enough.',
+];
+
+// Name in the map data → name on the shop. Vinny & Ted is the only real one.
+export const SHOPS = {
+  'Vinny & Ted': 'Vinny & Ted',
+  'Royal Saracens Head': 'The Royal Sausage Head',
+  'The Greyhound': 'The Overweight Labrador',
+  'The Greyhound Beaconsfield': 'The Overweight Labrador',
+  'The Old Town Friar': 'The Old Town Liar',
+  'Old Town Friar': 'The Old Town Liar',
+  'Tesco Express': 'Tedious Express',
+  'Crazy Bear Beaconsfield': 'Mildly Annoyed Bear',
+  'Giggling Squid': 'Sniggering Prawn',
+  'The White Horse': 'The Off-White Horse',
+  'PizzaExpress': 'Pizza Eventually',
+  'Zizzi': 'Dizzi',
+  'Brasserie Blanc Beaconsfield': 'Brasserie Blank',
+  'Travelodge Beaconsfield Central': 'Travelbodge',
+  'Waitrose': 'Waitless',
+  'Sainsbury\'s': 'Painsbury’s',
+  'Boots': 'Wellies',
+  'Boots Opticians': 'Wellies',
+  'Majestic': 'Majestipsy',
+  'Majestic Wine Beaconsfield': 'Majestipsy',
+  'M&S Simply Food': 'M&Yes Simply Expensive',
+  'GAIL\'s Bakery Beaconsfield': 'GALE’s: Blows your budget',
+  'Costa Coffee': 'Costa Fortune',
+  'White Stuff': 'Beige Stuff',
+  'White Stuff Beaconsfield': 'Beige Stuff',
+  'Sweaty Betty': 'Slightly Damp Betty',
+  'Toni & Guy': 'Tony & Some Guy',
+  'Toni and Guy': 'Tony & Some Guy',
+  'Clarks': 'Larks',
+  'The Entertainer': 'The Overstimulator',
+  'Greggs': 'Dregs',
+  'Dobbies': 'Wobblies Garden Centre',
+  'Dobbie\'s Garden Centre': 'Wobblies Garden Centre',
+  'Subway': 'Underpass',
+  'Londis': 'Blondis',
+  'Londis MAYFLOWER NEWS': 'Blondis',
+  'Asda Express': 'Asdarn It Express',
+  'Miller & Carter': 'Killer & Starter',
+  'Miller and Carter': 'Killer & Starter',
+};
+
+const OTHER = ['Closed Wednesdays', 'Back in Five Minutes', 'Formerly a Bank'];
+export const MADE_UP = {
+  hair: ['Fringe Benefits', 'The Mane Complaint', 'Short Notice'],
+  gift: ['Sorry Darling', 'Petal to the Metal', 'Thoughtful-ish'],
+  clothes: ['Gilets & Sons', 'Mostly Navy', 'The Linen Incident'],
+  food: ['The Reluctant Scone', 'Brunch by Appointment', 'Curry Favour'],
+  home: ['Fifty Shades of Taupe', 'Cushions Etc. Etc.', 'The Kitchen Island Nation'],
+  property: ['Offers In Excess', 'Deceptively Spacious'],
+  other: OTHER,
+};

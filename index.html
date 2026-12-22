@@ -1,35 +1,44 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2b2233">
 <title>GTA:Bucks</title>
-<style>
-body{margin:0;background:#7fb35b;font:700 16px/1.4 'Trebuchet MS',system-ui,sans-serif;color:#fff;overflow:hidden}
-canvas{position:fixed;inset:0;width:100%;height:100%}
-header{position:fixed;left:16px;top:16px;background:#2b2233;padding:12px 18px;border-radius:12px}
-h1{margin:0;font-size:32px;line-height:1.1}p{margin:4px 0 0}
-footer{position:fixed;right:8px;bottom:8px;background:#2b2233;padding:3px 8px;border-radius:6px;font-size:12px}a{color:#fff}
-</style>
-<canvas id="c" role="img" aria-label="Map of Beaconsfield"></canvas>
-<header><h1>GTA:Bucks</h1><p>Coming soon to Beaconsfield</p></header>
-<footer>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></footer>
+<link rel="stylesheet" href="style.css">
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div id="stickzone"></div>
+  <div id="stick"><div id="knob"></div></div>
+  <canvas id="mini" data-tap="map" role="button" aria-label="Map"></canvas>
+  <div id="street" hidden></div>
+  <div id="fps" hidden></div>
+  <button id="getin" data-tap="getin" hidden></button>
+  <div id="pedals">
+    <button id="horn" data-tap="horn" data-text="horn"></button>
+    <button id="handbrake" data-hold="handbrake" data-text="handbrake"></button>
+    <button id="brake" data-hold="brake" data-text="brake"></button>
+    <button id="go" data-hold="go" data-text="go"></button>
+  </div>
+  <div id="bigmap" hidden>
+    <canvas id="bigcanvas"></canvas>
+    <h2 data-text="mapTitle"></h2>
+    <button id="closemap" data-tap="closemap" data-text="close"></button>
+  </div>
+</div>
+
+<div id="title">
+  <div class="card">
+    <h1 data-text="name"></h1>
+    <p data-text="tagline"></p>
+    <p id="loading"></p>
+    <button id="play" data-text="start" hidden></button>
+    <p class="help keys" data-text="keys"></p>
+    <p class="help thumbs" data-text="touch"></p>
+  </div>
+</div>
+
+<footer><a href="https://www.openstreetmap.org/copyright" data-text="credit">Map data © OpenStreetMap contributors</a></footer>
 <script src="map.js"></script>
-<script>
-const M = window.MAP, c = document.getElementById('c'), x = c.getContext('2d');
-const LAND = {wood:'#3f7d46', scrub:'#5c9450', farm:'#d9c274', pitch:'#8fca66', sport:'#8fca66', com:'#cfc8bd', res:'#93c46c',
-  park:'#86c260', water:'#58a9d8', pool:'#4cc3ea', park_lot:'#a9a6ad', yard:'#c9b48c', dirt:'#c9b48c'};
-function path(p, close) { x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); if (close) x.closePath(); }
-function draw() {
-  const d = Math.min(devicePixelRatio || 1, 2), w = c.width = innerWidth * d, h = c.height = innerHeight * d;
-  const s = Math.max(w, h) / (M.R * 2.05);
-  x.setTransform(s, 0, 0, s, w / 2, h * .5 + (h > w ? 0 : M.R * .28 * s));
-  x.lineCap = x.lineJoin = 'round';
-  for (const a of M.areas) if (LAND[a.k]) { path(a.p, 1); x.fillStyle = LAND[a.k]; x.fill(); }
-  const roads = M.edges.filter(e => e.s && !e.d);
-  for (const [extra, col] of [[7, '#2b2233'], [2, 0]]) for (const e of roads) {
-    path(e.p); x.lineWidth = e.w + extra; x.strokeStyle = col || (e.t === 'motorway' ? '#5fa8e0' : e.w > 7 ? '#ffd45c' : '#fff'); x.stroke();
-  }
-  for (const b of M.buildings) { path(b.p, 1); x.fillStyle = b.k === 'r' ? '#e06a4e' : '#a8503f'; x.fill(); }
-}
-addEventListener('resize', draw); draw();
-</script>
+<script type="module" src="js/main.js"></script>

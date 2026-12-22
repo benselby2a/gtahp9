@@ -1,16 +1,27 @@
 # Progress
 
-**Next: stage 1, driving** (`docs/stage-1.md`). No game code exists yet.
+**Stage 1 (driving) is built and waiting for playtesting.** Next: the user's feedback, then stage 2 (`docs/stage-2.md`).
 
-## In place
-- `index.html`: holding page that draws the map.
-- `map.js`: first version, a one-mile circle. Stage 1 replaces it with the wider map.
-- `tools/`: map download and build scripts, both working.
-- `tools/route-5k.json`: the 5K race route as [longitude, latitude] pairs, for stage 5.
+## Works
+- Wider map (origin Vinny & Ted, M40 along the south), start outside the pub.
+- Walking; hatchback, 4x4, sports car, van; 90 parked cars; crashes, smashed hedges, fences and saplings.
+- Two road levels, closed roads, shop signs, joke boards, minimap and draggable full map.
+- Touch, keyboard and gamepad; automatic quality; `?fps` shows the frame rate.
+- `node tests/run.js`: crash rules, bridges, ten minutes of test driving.
+
+## Not yet confirmed
+- **Smooth and fun on a real phone.** Only tested in headless Chromium. Settle this before stage 2.
+- Gamepad never tried with a real pad.
 
 ## Waiting on the user
-- Turn on GitHub Pages: Settings, Pages, deploy from branch `main`, folder `/ (root)`.
+- Turn on GitHub Pages if it is not on: Settings, Pages, branch `main`, folder `/ (root)`.
 - Before stage 2 can go live: link this repo in the Cloudflare dashboard. Stage 2 supplies the steps.
 
 ## Known oddities
-None yet.
+- Only two road bridges are true decks (Amersham Road, Station Road); car park decks are flat.
+- M40 bridges are cut off at the barrier.
+- Walkers pass slowly through hedges but not fences.
+- Sound is only horn, bump and alarm until stage 6.
+
+## Also in place
+- `tools/route-5k.json`: the 5K race route, for stage 5.

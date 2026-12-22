@@ -1,0 +1,174 @@
+// The scene and the camera: looks straight down, zooms out with speed, and draws what moves.
+import * as THREE from '../lib/three.module.min.js';
+import { buildTown, setBroken, underDeck, DECK_Y, COLOURS } from './town.js';
+import { carModel, personModel, walk, marker, signModel, debris } from './art.js';
+import { speedOf } from './vehicles.js';
+import { rng, SEED, lerp, wrap, clamp, inPoly, nearSeg } from './util.js';
+import { roadAt, buildingAt, MAIN } from './world.js';
+import { SHOPS, MADE_UP, SIGNS, ROAD_CLOSED } from './text.js';
+
+const FOV = 40, TAN = Math.tan(FOV * Math.PI / 360);
+const SIGN_NEAR = 95, SIGN_FAR = 140;
+export const LEVELS = [
+  { ratio: 2, shadows: true, windows: true, trees: 1 },
+  { ratio: 1.5, shadows: true, windows: true, trees: 1 },
+  { ratio: 1.25, shadows: true, windows: true, trees: 0.6 },
+  { ratio: 1, shadows: false, windows: false, trees: 0.4 },
+];
+
+export function createRenderer(canvas, game) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(COLOURS.grass);
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 5, 800);
+  camera.rotation.x = -Math.PI / 2;
+  const town = buildTown(game.world);
+  scene.add(town.group);
+
+  const cars = game.cars.map(c => { const m = carModel(c.type, c.spec, c.colour); scene.add(m); return m; });
+  const person = personModel(), ring = marker(), bits = debris(scene);
+  scene.add(person, ring);
+  const signs = makeSigns(game.world);
+  const view = { span: 40, x: game.person.x, y: game.person.y, shake: 0, level: 0 };
+
+  function resize() {
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LEVELS[view.level].ratio));
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+  }
+
+  function setQuality(level) {
+    view.level = level;
+    const q = LEVELS[level];
+    for (const m of town.shadows) m.visible = q.shadows;
+    for (const m of town.windows) m.visible = q.windows;
+    for (const m of town.trees) m.count = Math.ceil(m.instanceMatrix.count * q.trees);
+    resize();
+  }
+
+  function updateSigns(x, y) {
+    let made = 0;
+    for (const s of signs) {
+      const d = Math.hypot(s.x - x, s.y - y);
+      if (!s.mesh && d < SIGN_NEAR && made < 2) {
+        made++;
+        s.mesh = signModel(s.text, s.width, s.style);
+        s.mesh.position.set(s.x, s.h, s.y);
+        s.mesh.rotation.z = -s.turn;
+        scene.add(s.mesh);
+      } else if (s.mesh && d > SIGN_FAR) {
+        scene.remove(s.mesh);
+        s.mesh.material.map.dispose(); s.mesh.material.dispose(); s.mesh.geometry.dispose();
+        s.mesh = null;
+      }
+    }
+  }
+
+  /** blend: how far we are between the last two fixed steps. */
+  function draw(blend, dt) {
+    const place = (m, o) => {
+      m.position.set(lerp(o.px, o.x, blend), o.lv ? DECK_Y + 0.05 : 0, lerp(o.py, o.y, blend));
+      m.rotation.y = -(o.pa + wrap(o.a - o.pa) * blend);
+    };
+    game.cars.forEach((c, i) => place(cars[i], c));
+    const car = game.car, p = game.person;
+    person.visible = !car;
+    place(person, p);
+    if (!car) walk(person, p.stride, Math.hypot(p.vx, p.vy));
+    const me = car || p;
+    const x = lerp(me.px, me.x, blend), y = lerp(me.py, me.y, blend);
+    ring.position.set(x, (me.lv ? DECK_Y : 0) + 0.1, y);
+    ring.scale.setScalar(car ? car.spec.len * 0.55 : 1);
+    // the ring also finds your car under a tree
+    ring.visible = !car || game.world.trees.some(t => Math.abs(t.x - x) < t.crown && Math.abs(t.y - y) < t.crown);
+
+    const speed = car ? speedOf(car) : 0, portrait = camera.aspect < 1;
+    const span = car ? 36 + Math.min(speed, 40) * 1.05 : 27;
+    view.span += (span * (portrait ? 1.05 : 1.12) - view.span) * Math.min(1, dt * 1.6);
+    const height = view.span / (2 * TAN * Math.min(1, camera.aspect));
+    const lead = 0.45, k = Math.min(1, dt * 4);
+    view.lx = lerp(view.lx || 0, car ? car.vx * lead : 0, k);
+    view.ly = lerp(view.ly || 0, car ? car.vy * lead : 0, k);
+    view.shake *= Math.exp(-dt * 6);
+    view.x = x + view.lx; view.y = y + view.ly;
+    // in portrait, keep the action above the thumbs
+    const below = portrait ? height * TAN * 0.22 : 0;
+    camera.position.set(view.x + (Math.random() - 0.5) * view.shake, height, view.y + below + (Math.random() - 0.5) * view.shake);
+
+    for (const d of town.decks) {
+      const under = !me.lv && underDeck(d, x, y);
+      d.mesh.material.opacity = lerp(d.mesh.material.opacity, under ? 0.35 : 1, Math.min(1, dt * 8));
+    }
+    updateSigns(view.x, view.y);
+    bits.update(dt);
+    renderer.render(scene, camera);
+  }
+
+  function effect(e) {
+    const mine = e.car && e.car === game.car;
+    if (e.type === 'smash') {
+      setBroken(town, e.solid.id, true);
+      bits.burst(e.x, e.y, e.solid.kind === 'fence' ? 0x9c7a52 : 0x47833d, 10);
+      if (mine) view.shake = Math.max(view.shake, 0.5);
+    } else if (e.type === 'repair') setBroken(town, e.solid.id, false);
+    else if (e.type === 'crash') {
+      bits.burst(e.x, e.y, 0xffd84a, Math.min(14, Math.round(e.speed)), 0.22);
+      if (mine || e.other === game.car) view.shake = Math.max(view.shake, clamp(e.speed * 0.09, 0, 2.2));
+    }
+  }
+
+  setQuality(0);
+  return { renderer, draw, resize, setQuality, effect, view, jolt: () => { view.shake = Math.max(view.shake, 0.35); } };
+}
+
+// ---------------------------------------------------------------- where the writing goes
+function readable(angle) {        // never upside down
+  let a = wrap(angle);
+  if (a > Math.PI / 2) a -= Math.PI;
+  if (a < -Math.PI / 2) a += Math.PI;
+  return a;
+}
+
+function makeSigns(world) {
+  const map = world.map, out = [], random = rng(SEED + 5);
+  map.buildings.forEach((b, i) => {
+    if (!b.s) return;
+    const [name, type] = b.s, list = MADE_UP[type] || MADE_UP.other;
+    const text = SHOPS[name] || list[i % list.length];
+    // on the wall that faces the nearest road
+    let best = null;
+    for (let k = 0, j = b.p.length - 2; k < b.p.length; j = k, k += 2) {
+      const len = Math.hypot(b.p[k] - b.p[j], b.p[k + 1] - b.p[j + 1]);
+      if (len < 3) continue;
+      const x = (b.p[k] + b.p[j]) / 2, y = (b.p[k + 1] + b.p[j + 1]) / 2;
+      let near = 40;
+      for (const s of world.roads.near(x, y, 20)) near = Math.min(near, nearSeg(x, y, s.ax, s.ay, s.bx, s.by).d);
+      const score = near - Math.min(len, 12) * 0.5;
+      if (!best || score < best.score) best = { score, x, y, len, turn: Math.atan2(b.p[k + 1] - b.p[j + 1], b.p[k] - b.p[j]) };
+    }
+    if (!best) return;
+    const width = clamp(text.length * 0.55, 5, 11);
+    out.push({ text, x: best.x, y: best.y, h: b.h + 2, width, turn: readable(best.turn), style: name === 'Vinny & Ted' ? 'vinny' : 'shop' });
+  });
+  map.closures.forEach(([x, y, a], i) => {
+    out.push({ text: ROAD_CLOSED[i % ROAD_CLOSED.length], x: x - Math.cos(a) * 6, y: y - Math.sin(a) * 6, h: 2.2, width: 7, turn: 0, style: 'closed' });
+  });
+  // joke boards on verges: the first few near Vinny & Ted so you meet them early
+  const roads = map.edges.filter(e => e.n && !e.l && (MAIN.has(e.t) || e.t === 'residential'));
+  const nearby = roads.filter(e => Math.hypot(e.p[0], e.p[1]) < 250);
+  const placed = [];
+  for (let tries = 0; placed.length < 70 && tries < 3000; tries++) {
+    const from = placed.length < 6 && nearby.length ? nearby : roads;
+    const e = from[Math.floor(random() * from.length)];
+    const i = 2 * Math.floor(random() * (e.p.length / 2 - 1));
+    const [ax, ay, bx, by] = e.p.slice(i, i + 4), len = Math.hypot(bx - ax, by - ay);
+    if (len < 8) continue;
+    const side = random() < 0.5 ? 1 : -1, off = e.w / 2 + 3.4;
+    const x = (ax + bx) / 2 - (by - ay) / len * side * off, y = (ay + by) / 2 + (bx - ax) / len * side * off;
+    if (buildingAt(world, x, y) || roadAt(world, x, y, 0, 1.5) || !inPoly(world.bound, x, y)) continue;
+    if (placed.some(q => Math.hypot(q.x - x, q.y - y) < 90)) continue;
+    placed.push({ text: SIGNS[placed.length % SIGNS.length], x, y, h: 1.4, width: 6, turn: readable(Math.atan2(by - ay, bx - ax)), style: 'road' });
+  }
+  return out.concat(placed);
+}

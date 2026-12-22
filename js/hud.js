@@ -1,0 +1,127 @@
+// What sits on top of the game: minimap, big map, street name, buttons and frame counter.
+import { UI } from './text.js';
+import { streetAt, DRIVE } from './world.js';
+import { carInReach } from './game.js';
+
+const SCALE = 0.4;      // map picture pixels per metre
+const $ = id => document.getElementById(id);
+
+function drawMap(map) {
+  const xs = map.bound.filter((_, i) => !(i % 2)), ys = map.bound.filter((_, i) => i % 2);
+  const x0 = Math.min(...xs) - 20, y0 = Math.min(...ys) - 20, w = Math.max(...xs) - x0 + 20, h = Math.max(...ys) - y0 + 20;
+  const canvas = document.createElement('canvas');
+  canvas.width = w * SCALE; canvas.height = h * SCALE;
+  const c = canvas.getContext('2d');
+  c.scale(SCALE, SCALE); c.translate(-x0, -y0);
+  c.lineCap = c.lineJoin = 'round';
+  const path = (p, close) => { c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); if (close) c.closePath(); };
+  path(map.bound, true); c.fillStyle = '#8fbf68'; c.fill();
+  const LAND = { wood: '#4f8a45', scrub: '#6b9d4e', farm: '#d8c172', water: '#58a9d8', park_lot: '#a9a6ad', com: '#c9c2b5' };
+  for (const a of map.areas) if (LAND[a.k]) { path(a.p, true); c.fillStyle = LAND[a.k]; c.fill(); }
+  c.fillStyle = '#a8705f';
+  for (const b of map.buildings) { path(b.p, true); c.fill(); }
+  const roads = map.edges.filter(e => (DRIVE.has(e.t) || e.t === 'motorway') && !e.d);
+  for (const [extra, colour] of [[6, '#2b2233'], [2, null]]) {
+    for (const e of roads) {
+      path(e.p); c.lineWidth = e.w + extra;
+      c.strokeStyle = colour || (e.t === 'motorway' ? '#5fa8e0' : e.w > 7 ? '#ffd45c' : '#fff');
+      c.stroke();
+    }
+  }
+  c.strokeStyle = '#4a4a52'; c.lineWidth = 4; c.setLineDash([12, 8]);
+  for (const r of map.rails) { path(r.p); c.stroke(); }
+  return { canvas, x0, y0 };
+}
+
+export function createHud(game, fps) {
+  const picture = drawMap(game.world.map);
+  const mini = $('mini'), big = $('bigmap'), bigCanvas = $('bigcanvas'), street = $('street'), button = $('getin');
+  let lastStreet = null, timer = 0;
+
+  function arrow(c, x, y, a, size) {
+    c.save(); c.translate(x, y); c.rotate(a);
+    c.beginPath(); c.moveTo(size, 0); c.lineTo(-size * 0.7, size * 0.7); c.lineTo(-size * 0.35, 0); c.lineTo(-size * 0.7, -size * 0.7); c.closePath();
+    c.fillStyle = '#e8403a'; c.strokeStyle = '#fff'; c.lineWidth = 2; c.fill(); c.stroke();
+    c.restore();
+  }
+
+  function drawMini() {
+    const me = game.car || game.person, ratio = Math.min(devicePixelRatio || 1, 2), size = mini.clientWidth * ratio;
+    if (mini.width !== size) mini.width = mini.height = size;
+    const c = mini.getContext('2d'), span = 260 * SCALE, sx = (me.x - picture.x0) * SCALE - span / 2, sy = (me.y - picture.y0) * SCALE - span / 2;
+    c.fillStyle = '#5c8a46';
+    c.fillRect(0, 0, size, size);
+    c.drawImage(picture.canvas, sx, sy, span, span, 0, 0, size, size);
+    arrow(c, size / 2, size / 2, me.a, size * 0.09);
+  }
+
+  let pan = null, drag = null;     // how far the big map has been dragged, in screen pixels
+  bigCanvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; bigCanvas.setPointerCapture(e.pointerId); });
+  bigCanvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const ratio = bigCanvas.width / innerWidth;
+    pan.x += (e.clientX - drag[0]) * ratio; pan.y += (e.clientY - drag[1]) * ratio;
+    drag = [e.clientX, e.clientY];
+    drawBig();
+  });
+  for (const type of ['pointerup', 'pointercancel']) bigCanvas.addEventListener(type, () => { drag = null; });
+
+  function drawBig() {
+    const ratio = Math.min(devicePixelRatio || 1, 2), w = innerWidth * ratio, h = innerHeight * ratio;
+    bigCanvas.width = w; bigCanvas.height = h;
+    const c = bigCanvas.getContext('2d'), me = game.car || game.person;
+    const pw = picture.canvas.width, ph = picture.canvas.height;
+    // north is always up: on a tall screen the map fills the height and drags sideways
+    const s = h > w ? h * 0.7 / ph : Math.min(w / pw, h / ph) * 0.94;
+    const limit = (v, size, screen) => size * s <= screen ? (screen - size * s) / 2 : Math.min(0, Math.max(screen - size * s, v));
+    pan ||= { x: w / 2 - (me.x - picture.x0) * SCALE * s, y: h / 2 - (me.y - picture.y0) * SCALE * s };
+    pan.x = limit(pan.x, pw, w); pan.y = limit(pan.y, ph, h);
+    c.setTransform(s, 0, 0, s, pan.x, pan.y);
+    c.drawImage(picture.canvas, 0, 0);
+    const at = (x, y) => [(x - picture.x0) * SCALE, (y - picture.y0) * SCALE];
+    c.font = `700 ${12 * ratio / s}px 'Trebuchet MS', system-ui`;
+    c.textAlign = 'center';
+    const labels = [];
+    for (const key of ['station', 'bekonscot', 'townhall', 'church', 'nfts', 'waitrose', 'holtspur', 'dobbies', 'curzon', 'rugby', 'walkwood', 'hogback']) {
+      const p = game.world.map.pois[key];
+      if (!p) continue;
+      const [x, y] = at(p.x, p.y);
+      c.save(); c.translate(x, y);
+      const [lx, ly] = [x * s, y * s];
+      c.fillStyle = '#2b2233'; c.beginPath(); c.arc(0, 0, 3 * ratio / s, 0, 7); c.fill();
+      if (!labels.some(([a, b]) => Math.abs(a - lx) < 70 * ratio && Math.abs(b - ly) < 18 * ratio)) {
+        labels.push([lx, ly]);
+        c.lineWidth = 3 * ratio / s; c.strokeStyle = '#fff'; c.strokeText(p.n, 0, -6 * ratio / s); c.fillText(p.n, 0, -6 * ratio / s);
+      }
+      c.restore();
+    }
+    arrow(c, ...at(me.x, me.y), me.a, 11 * ratio / s);
+  }
+
+  return {
+    get mapOpen() { return !big.hidden; },
+    toggleMap(open = big.hidden) { big.hidden = !open; pan = null; if (open) drawBig(); },
+    resize() { pan = null; if (!big.hidden) drawBig(); },
+    update(dt) {
+      document.body.classList.toggle('driving', !!game.car);
+      const can = game.car || carInReach(game);
+      button.hidden = !can;
+      if (can) button.textContent = game.car ? UI.getOut : UI.getIn;
+      timer -= dt;
+      if (timer <= 0) {
+        timer = 0.1;
+        drawMini();
+        const me = game.car || game.person, name = streetAt(game.world, me.x, me.y, me.lv);
+        if (name !== lastStreet) { lastStreet = name; street.textContent = name; street.hidden = !name; }
+      }
+    },
+    frame(ms, level) {
+      if (!fps) return;
+      fps.t = (fps.t || 0) + ms; fps.n = (fps.n || 0) + 1; fps.worst = Math.max(fps.worst || 0, ms);
+      if (fps.t >= 500) {
+        $('fps').textContent = `${Math.round(1000 * fps.n / fps.t)} fps · worst ${Math.round(fps.worst)} ms · quality ${level}`;
+        fps.t = fps.n = fps.worst = 0;
+      }
+    },
+  };
+}

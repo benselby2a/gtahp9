@@ -1,0 +1,83 @@
+// Start-up and the fixed 60-steps-a-second loop.
+import { NAME, UI, LOADING } from './text.js';
+import { createGame, stepGame, getInOrOut } from './game.js';
+import { createRenderer, LEVELS } from './render.js';
+import { createInput } from './input.js';
+import { createHud } from './hud.js';
+import { createQuality } from './quality.js';
+import { unlock, horn, thud, alarm } from './audio.js';
+
+const STEP = 1 / 60;
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+
+function broke(e) {
+  $('title').hidden = false;
+  $('loading').textContent = `${UI.broke} (${e?.message || e})`;
+}
+addEventListener('error', e => broke(e.error || e.message));
+addEventListener('unhandledrejection', e => broke(e.reason));
+
+for (const el of document.querySelectorAll('[data-text]')) el.textContent = el.dataset.text === 'name' ? NAME : UI[el.dataset.text];
+$('loading').textContent = LOADING[Math.floor(Math.random() * LOADING.length)];
+
+// let the loading line appear before the heavy work
+requestAnimationFrame(() => setTimeout(start, 30));
+
+function start() {
+  const game = createGame(window.MAP);
+  const view = createRenderer($('game'), game);
+  const input = createInput(document.body);
+  const hud = createHud(game, params.has('fps') ? {} : null);
+  const quality = createQuality(LEVELS.length, view.setQuality);
+  if (params.has('fps')) $('fps').hidden = false;
+
+  let playing = false, last = performance.now(), owed = 0;
+  addEventListener('resize', () => { view.resize(); hud.resize(); });
+
+  const play = $('play');
+  play.hidden = false;
+  play.focus();
+  $('loading').textContent = '';
+  play.addEventListener('click', () => {
+    unlock();
+    playing = true;
+    $('title').hidden = true;
+    document.body.classList.add('playing');
+    input.actions.length = 0;
+  });
+
+  function act(action) {
+    if (action === 'getin') getInOrOut(game);
+    else if (action === 'map') hud.toggleMap();
+    else if (action === 'closemap') hud.toggleMap(false);
+    else if (action === 'horn' && game.car) horn();
+  }
+
+  function frame(now) {
+    const ms = Math.max(0, now - last), dt = Math.min(ms / 1000, 0.1);
+    last = now;
+    let controls = input.read(!!game.car);
+    if (playing) for (const a of input.actions.splice(0)) act(a);
+    else input.actions.length = 0;
+    if (!playing || hud.mapOpen) controls = {};
+    owed = Math.min(owed + dt, 5 * STEP);
+    while (owed >= STEP) {
+      owed -= STEP;
+      stepGame(game, controls, STEP);
+      if (game.car?.jolt) { game.car.jolt = 0; view.jolt(); }
+      for (const e of game.events) {
+        view.effect(e);
+        if (e.type === 'crash' && (e.car === game.car || e.other === game.car)) thud(e.speed);
+        if (e.type === 'alarm') alarm();
+      }
+    }
+    view.draw(owed / STEP, dt);
+    hud.update(dt);
+    hud.frame(ms, view.view.level);
+    quality.frame(ms);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  window.bucks = { game, view };      // handy when testing
+}

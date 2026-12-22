@@ -1,6 +1,6 @@
 """Compile osm/*.json (from fetch_overture.py) into ../map.js for the game.
 
-Metres, x east, y south, origin at the map centre. Two road levels: 0 = ground (or underpass), 1 = on a bridge deck.
+Metres, x east, y south, origin at Vinny & Ted. The map outline is the download box with the M40 as its southern edge. Two road levels: 0 = ground (or underpass), 1 = on a bridge deck.
 """
 import json, math, os, re, collections
 from shapely.geometry import shape, LineString, Point, Polygon, MultiPolygon
@@ -8,13 +8,29 @@ from shapely.ops import transform, substring, unary_union, linemerge
 from shapely.strtree import STRtree
 
 H = os.path.dirname(os.path.abspath(__file__))
-LAT, LON, R = 51.59945, -0.65386, 1609.344
+LAT, LON = 51.60142, -0.63700
+WEST, EAST, NORTH = -2900, 750, -1750
 KX, KY = 111320 * math.cos(math.radians(LAT)), 111250
 load = lambda n: json.load(open(f'{H}/osm/{n}.json'))
 proj = lambda g: transform(lambda x, y, z=None: ((x - LON) * KX, (LAT - y) * KY), g)
 geo = lambda r: proj(shape(r['g']))
 name = lambda r: (r.get('names') or {}).get('primary') or ''
-AREA = Point(0, 0).buffer(R + 90, 64)
+
+
+def outline():
+    """The playable polygon, and the wider one that is drawn (it takes in the motorway)."""
+    ways = [geo(s) for s in load('segment') if s.get('class') == 'motorway']
+    pts = [g.interpolate(d) for g in ways for d in range(0, int(g.length) + 1, 4)]
+    south = []
+    for x in [WEST] + list(range(WEST + 50, EAST, 50)) + [EAST]:
+        ys = [p.y for p in pts if abs(p.x - x) <= 40]
+        south.append((x, min(ys) - 14))
+    bound = Polygon([(WEST, NORTH), (EAST, NORTH)] + south[::-1]).buffer(0)
+    scenery = unary_union([g.buffer(45) for g in ways]).intersection(Polygon([(WEST, NORTH), (EAST, NORTH), (EAST, 1300), (WEST, 1300)]))
+    return bound, unary_union([bound, scenery]).buffer(0)
+
+
+BOUND, AREA = outline()
 r1 = lambda v: round(v, 1)
 flat = lambda cs: [r1(v) for c in cs for v in c[:2]]
 
@@ -31,7 +47,7 @@ def ruled(rules, a, b):
 
 
 # ---------------------------------------------------------------- roads and rail
-nodes, nid, edges, rails = [], {}, [], []
+nodes, nid, edges, rails, closures = [], {}, [], [], []
 
 
 def node(key, p):
@@ -88,7 +104,15 @@ for ka, kb, g, p in raw:
 for ka, kb, g, p in out:
     if not g.intersects(AREA): continue
     p['l'] = 1 if p['l'] > 0 else 0
-    c = g.intersection(AREA)
+    clip = AREA if p['t'] == 'motorway' or p['k'] == 'rail' else BOUND
+    if p['k'] == 'road' and p['t'] in DRIVE and p['t'] != 'motorway' and g.crosses(BOUND.exterior):
+        x = g.intersection(BOUND.exterior)
+        for q in getattr(x, 'geoms', [x]):
+            d = g.project(q.centroid)
+            u, v = g.interpolate(max(0, d - 2)), g.interpolate(min(g.length, d + 2))
+            if not BOUND.contains(u): u, v = v, u
+            closures.append([r1(q.centroid.x), r1(q.centroid.y), round(math.atan2(v.y - u.y, v.x - u.x), 2), WIDTH[p['t']]])
+    c = g.intersection(clip)
     parts = [c] if c.geom_type == 'LineString' else [x for x in getattr(c, 'geoms', []) if x.geom_type == 'LineString']
     for i, q in enumerate(parts):
         if q.length < .3: continue
@@ -106,7 +130,8 @@ for ka, kb, g, p in out:
             if p['t'] in ('trunk', 'primary', 'secondary', 'tertiary'): e['w'] = 7
             elif p['t'] == 'residential': e['w'] = 5
         if p['n']: e['n'] = p['n']
-        if p['l']: e['l'] = 1
+        # bridges over the M40 are closed: the stub inside the map is just road
+        if p['l'] and not e.get('d') and q.distance(BOUND.exterior) > 4: e['l'] = 1
         if p['t'] in DRIVE: e['s'] = p['s'] or MPH.get(p['t'], 30)
         edges.append(e)
 deg = collections.Counter(n for e in edges for n in (e['a'], e['b']))
@@ -119,12 +144,16 @@ track = flat(main[0].coords) if main else []
 # ---------------------------------------------------------------- buildings
 road_core = unary_union([LineString(list(zip(e['p'][::2], e['p'][1::2]))).buffer(e['w'] / 2 - .6) for e in edges
                          if e['t'] in DRIVE and not e.get('d') and e['t'] not in ('track',) and not e.get('l')])
-buildings = []; cut = 0
-DULL = re.compile(r'school|nursery|childcare|solicit|hospice|funeral|st thomas', re.I)
+buildings = []; shapes = []; cut = 0
+DULL = re.compile(r'school(?! of)|nursery|childcare|solicit|hospice|funeral|st thomas', re.I)
+SCHOOLS = [geo(r).buffer(8) for r in load('land_use') if r.get('class') in ('school', 'kindergarten', 'schoolyard') and 'Polygon' in r['g']['type']]
+CHILD = {'preschool', 'elementary_school', 'high_school', 'middle_school', 'school', 'family_service', 'education'}
+SCHOOL_PTS = [geo(r) for r in load('place') if r.get('basic_category') in CHILD - {'family_service', 'education'} or re.search(r'nursery|pre-?school|montessori|day care', name(r), re.I) and 'garden' not in name(r).lower()]
+in_school = lambda g: any(s.intersects(g.centroid) for s in SCHOOLS) or any(g.distance(q) < 6 for q in SCHOOL_PTS)
 for b in load('building'):
     if b.get('is_underground') or (b.get('level') or 0) > 0: continue
     g = geo(b)
-    if not g.intersects(AREA) or g.area < 9: continue
+    if not BOUND.contains(g.centroid) or g.area < 9: continue
     k = b.get('class') or ''
     open_ = k in ('roof', 'shelter')
     if not open_ and g.intersects(road_core):
@@ -143,8 +172,32 @@ for b in load('building'):
             'garage': 'g', 'garages': 'g', 'shed': 'g', 'apartments': 'a', 'roof': 'o', 'shelter': 'o'}.get(k)
     if not kind and k: kind = 'a'
     if kind: o['k'] = kind
-    if name(b) and not DULL.search(name(b)): o['n'] = name(b)
-    buildings.append(o)
+    if in_school(g) or DULL.search(name(b)) or b.get('class') in ('school', 'kindergarten'): o['q'] = 1     # quiet: no name, sign or people
+    elif name(b): o['n'] = name(b)
+    buildings.append(o); shapes.append(g)
+
+# ---------------------------------------------------------------- shop signs
+SHOP = {}
+for t, cs in {'hair': 'personal_or_beauty_service personal_care_and_beauty_store', 'gift': 'flowers_and_gifts_store arts_crafts_and_hobby_store toys_and_games_store books_music_and_video_store art_gallery',
+              'clothes': 'fashion_and_apparel_store second_hand_store sporting_goods_store department_store',
+              'food': 'restaurant bar casual_eatery cafe coffee_shop fast_food_restaurant food_and_beverage_store convenience_store smoothie_juice_bar',
+              'home': 'hardware_home_and_garden_store electronics_store', 'property': 'real_estate_service',
+              'other': 'shopping specialty_store animal_and_pet_store pharmacy_and_drug_store laundry_service lodging inn hotel'}.items():
+    for k in cs.split(): SHOP[k] = t
+CHAINS = re.compile(r"^(Vinny & Ted|Royal Saracens Head|The Greyhound( Beaconsfield)?|(The )?Old Town Friar|Tesco Express|Crazy Bear Beaconsfield|Giggling Squid|The White Horse|PizzaExpress|Zizzi|Brasserie Blanc Beaconsfield|Travelodge Beaconsfield Central|Waitrose|Sainsbury's|Boots( Opticians)?|Majestic( Wine Beaconsfield)?|M&S Simply Food|GAIL's Bakery Beaconsfield|Costa Coffee|White Stuff( Beaconsfield)?|Sweaty Betty|Toni (&|and) Guy|Clarks|The Entertainer|Greggs|Dobbies|Dobbie's Garden Centre|Subway|Londis( MAYFLOWER NEWS)?|Asda Express|Miller (&|and) Carter)$")
+tree = STRtree(shapes)
+places = [r for r in load('place') if name(r) and (CHAINS.match(name(r)) or r.get('basic_category') in SHOP)]
+places.sort(key=lambda r: (not CHAINS.match(name(r)), -(r.get('confidence') or 0)))
+for r in places:
+    g = geo(r)
+    if not BOUND.contains(g): continue
+    chain = bool(CHAINS.match(name(r)))
+    near = sorted((shapes[i].distance(g), int(i)) for i in tree.query(g.buffer(14)))
+    for d, i in near:
+        o = buildings[i]
+        if d > 14 or o.get('q') or o.get('s') or o.get('k') in ('g', 'o', 'c') or (o.get('k') == 'h' and not chain): continue
+        o['s'] = [name(r) if chain else '', SHOP.get(r.get('basic_category'), 'other')]
+        break
 
 # ---------------------------------------------------------------- land cover
 KIND = {}
@@ -171,15 +224,16 @@ for f in ('land_use', 'land', 'water', 'infrastructure'):
                 o = dict(k=k, z=round(q.area), p=flat(list(q.exterior.coords)[:-1]))
                 inn = [flat(list(i.coords)[:-1]) for i in q.interiors if Polygon(i).area > 25]
                 if inn: o['i'] = inn
-                if name(r) and q.area > 500: o['n'] = name(r)
+                if c in ('school', 'kindergarten', 'schoolyard', 'playground'): o['q'] = 1
+                elif name(r) and q.area > 500 and not DULL.search(name(r)) and not any(s.intersects(q.representative_point()) for s in SCHOOLS): o['n'] = name(r)
                 areas.append(o)
         elif t == 'Point':
             k = {'tree': 't', 'bench': 'b', 'post_box': 'p', 'bus_stop': 's', 'traffic_signals': 'l', 'crossing': 'z', 'waste_basket': 'w'}.get(c)
             g = geo(r)
-            if k and g.within(AREA): points.append([k, r1(g.x), r1(g.y)])
+            if k and g.within(BOUND): points.append([k, r1(g.x), r1(g.y)])
         elif t == 'LineString':
             k = {'hedge': 'h', 'fence': 'f', 'wall': 'w', 'tree_row': 't', 'platform': 'p', 'stream': 'r', 'river': 'r'}.get(c)
-            g = geo(r).intersection(AREA)
+            g = geo(r).intersection(BOUND)
             if k:
                 for q in getattr(g, 'geoms', [g]):
                     if q.geom_type == 'LineString' and q.length > 1: lines.append(dict(k=k, p=flat(q.simplify(.3).coords)))
@@ -203,13 +257,14 @@ for f in ('building', 'land_use', 'land', 'infrastructure', 'place'):
         for k, (n, label) in want.items():
             if k not in pois and name(r) == n:
                 g = geo(r); q = g.representative_point()
-                if math.hypot(q.x, q.y) < R + 60: pois[k] = dict(n=label, x=r1(q.x), y=r1(q.y))
+                if BOUND.contains(q): pois[k] = dict(n=label, x=r1(q.x), y=r1(q.y))
 print('missing pois:', set(want) - set(pois))
 
-M = dict(R=round(R), lat=LAT, lon=LON, kx=KX, ky=KY, nodes=nodes, edges=edges, rails=rails, track=track, buildings=buildings, areas=areas, points=points, lines=lines, pois=pois)
+ring = lambda g: flat(list(g.exterior.coords)[:-1])
+M = dict(lat=LAT, lon=LON, kx=KX, ky=KY, bound=ring(BOUND.simplify(1)), closures=closures, nodes=nodes, edges=edges, rails=rails, track=track, buildings=buildings, areas=areas, points=points, lines=lines, pois=pois)
 s = json.dumps(M, separators=(',', ':'), ensure_ascii=False)
 s = re.sub(r'(\d)\.0(?=[,\]}])', r'\1', s)
 open(H + '/../map.js', 'w').write('// Generated by tools/build_map.py. Map data (c) OpenStreetMap contributors, ODbL, via Overture Maps.\nwindow.MAP=' + s + ';\n')
-print(f'{len(nodes)} nodes, {len(edges)} edges, {len(buildings)} buildings ({cut} trimmed off roads), {len(areas)} areas, {len(points)} points, {len(lines)} lines, rails {len(rails)}, track {len(track)//2} pts {main[0].length if main else 0:.0f} m, map.js {len(s)//1024} KB')
+print(f'{len(nodes)} nodes, {len(edges)} edges, {len(buildings)} buildings ({cut} trimmed off roads), {len(areas)} areas, {len(points)} points, {len(lines)} lines, {sum("s" in b for b in buildings)} shops, {len(closures)} closures, rails {len(rails)}, track {len(track)//2} pts {main[0].length if main else 0:.0f} m, map.js {len(s)//1024} KB')
 print(collections.Counter(e['t'] for e in edges), 'decks', [(e.get('n'), e['t']) for e in edges if e.get('l')])
 print({k: (v['x'], v['y']) for k, v in pois.items()})

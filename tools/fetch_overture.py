@@ -4,13 +4,11 @@ Reads only the parquet row groups whose bounding boxes touch the game area.
 Usage: pip install pyarrow s3fs shapely && python3 fetch_overture.py [release]
 Writes osm/<type>.json next to this script.
 """
-import json, math, os, sys
+import json, os, sys
 from concurrent.futures import ThreadPoolExecutor
 import pyarrow.parquet as pq, s3fs, shapely
 
-LAT, LON, R = 51.59945, -0.65386, 1750      # map centre, one mile plus a margin
-dy = R / 111250; dx = R / (111320 * math.cos(math.radians(LAT)))
-BOX = (LON - dx, LAT - dy, LON + dx, LAT + dy)
+BOX = (-0.6793, 51.5926, -0.6227, 51.6189)   # west, south, east, north
 BUCKET = 'overturemaps-us-west-2/release/'
 HERE = os.path.dirname(os.path.abspath(__file__))
 TYPES = {

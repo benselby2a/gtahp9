@@ -1,0 +1,51 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #86bd5a; color: #fff;
+  font: 700 16px/1.35 'Trebuchet MS', system-ui, sans-serif;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+[hidden] { display: none !important; }
+button { font: inherit; color: #fff; background: #2b2233; border: 3px solid #fff; border-radius: 999px; min-width: 56px; min-height: 48px; padding: 6px 16px; cursor: pointer; }
+button.down { background: #f2a93c; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#hud > *, #pedals > * { pointer-events: auto; }
+body:not(.playing) #hud { visibility: hidden; }
+
+#stickzone { position: absolute; left: 0; bottom: 0; width: 50%; height: 70%; display: none; }
+#stick { position: fixed; width: 132px; height: 132px; margin: -66px; border-radius: 50%; background: #2b223355; border: 3px solid #ffffffaa; display: none; pointer-events: none !important; }
+#knob { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; border-radius: 50%; background: #ffffffdd; transform: translate(-50%, -50%); }
+#stick.on { display: block; }
+.touch #stickzone { display: block; }
+
+#mini { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); width: clamp(104px, 24vmin, 180px); height: clamp(104px, 24vmin, 180px); border-radius: 50%; border: 4px solid #2b2233; cursor: pointer; }
+#street { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: #fffdf2; color: #2b2233; border: 3px solid #2b2233; border-radius: 8px; padding: 3px 12px; white-space: nowrap; pointer-events: none !important; max-width: calc(100% - 290px); overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 620px) {
+  #street { left: auto; right: calc(10px + env(safe-area-inset-right)); transform: none; max-width: calc(100% - 150px); }
+}
+#fps { position: absolute; right: calc(8px + env(safe-area-inset-right)); top: calc(56px + env(safe-area-inset-top)); background: #000a; padding: 2px 8px; border-radius: 6px; font: 12px monospace; }
+
+#getin { position: absolute; right: calc(14px + env(safe-area-inset-right)); bottom: calc(190px + env(safe-area-inset-bottom)); background: #2f8f55; }
+body:not(.touch) #getin { left: 50%; right: auto; transform: translateX(-50%); bottom: 40px; }
+#pedals { position: absolute; right: calc(12px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); display: none; grid-template-columns: repeat(2, 76px); gap: 12px; justify-items: center; align-items: end; pointer-events: none !important; }
+.touch.driving #pedals { display: grid; }
+#pedals button { width: 76px; padding: 0; font-size: 14px; background: #2b2233cc; touch-action: none; }
+#go { height: 92px; background: #2f8f55dd !important; font-size: 20px !important; }
+#brake { height: 76px; background: #b8473cdd !important; }
+#go.down, #brake.down { filter: brightness(1.35); }
+#horn, #handbrake { height: 56px; }
+
+#bigmap { position: absolute; inset: 0; background: #2b2233ee; z-index: 3; }
+#bigcanvas { width: 100%; height: 100%; touch-action: none; }
+#bigmap h2 { position: absolute; margin: 0; left: calc(14px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); }
+#closemap { position: absolute; right: calc(12px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); }
+
+#title { position: fixed; inset: 0; display: grid; place-items: center; background: #2b223388; padding: 16px; overflow: auto; }
+.card { background: #2b2233; border: 4px solid #fff; border-radius: 20px; padding: 20px 28px; text-align: center; max-width: 440px; }
+h1 { margin: 0; font-size: clamp(36px, 12vw, 58px); line-height: 1.05; color: #ffd45c; text-shadow: 3px 3px 0 #d8433b; }
+.card p { margin: 10px 0 0; }
+#play { margin-top: 16px; font-size: 24px; padding: 8px 48px; background: #2f8f55; }
+.help { font-size: 13px; font-weight: 400; opacity: 0.85; }
+.touch .help.keys, body:not(.touch) .help.thumbs { display: none; }
+
+footer { position: fixed; right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); background: #2b2233cc; padding: 1px 7px; border-radius: 6px 0 0 0; font: 11px/1.5 system-ui, sans-serif; z-index: 4; }
+footer a { color: #fff; }

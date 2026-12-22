@@ -30,20 +30,22 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 - Take screenshots only when the look has changed, at low resolution.
 - Don't start helper agents.
 
-## Planned files
+## Files
 | File | Job |
 |---|---|
 | `js/main.js` | start-up, fixed 60 Hz loop |
-| `js/world.js` | map loading, collision grid, road network, routes |
-| `js/render.js`, `js/art.js` | scene and camera; models |
-| `js/input.js` | keyboard, mouse, touch, gamepad |
-| `js/vehicles.js`, `js/people.js` | handling; walking and fighting |
-| `js/traffic.js`, `js/police.js` | AI drivers and trains; wanted level |
-| `js/missions.js` | missions and side jobs |
-| `js/net.js`, `server/` | rooms on the client; Cloudflare Worker |
-| `js/hud.js`, `js/audio.js`, `js/text.js` | display; sound; words |
+| `js/game.js` | player, parked cars, getting in and out, repairs |
+| `js/world.js` | map loading, collision grid, road network, routes, levels |
+| `js/vehicles.js`, `js/people.js` | handling and crashes; walking (fighting later) |
+| `js/render.js` | camera, moving things, signs on screen |
+| `js/town.js`, `js/art.js` | fixed town meshes; car, person and sign models |
+| `js/input.js` | keyboard, touch, gamepad (mouse aim in stage 4) |
+| `js/hud.js`, `js/quality.js` | minimap, big map, buttons; automatic detail levels |
+| `js/audio.js`, `js/text.js`, `js/util.js` | sound; words; maths and seeded random |
+| `js/traffic.js`, `js/police.js`, `js/missions.js` | planned: stages 3a, 4, 5 |
+| `js/net.js`, `server/` | planned: rooms on the client; Cloudflare Worker |
 | `tools/` | map download and build (Python) |
-| `tests/` | automated checks |
+| `tests/` | automated checks: `node tests/run.js` |
 
 Update this table when files are added or change job.
 
