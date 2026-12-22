@@ -108,12 +108,6 @@ export function createPolice(game, units) {
       wait[f.kind] = 8;
       return units.dropFoot(f);
     }
-    // stuck somewhere far off: give up, and somebody fresh turns up
-    if (d < (f.gained ?? Infinity) - 5 || d < 15) { f.gained = d; f.since = 0; }
-    else if ((f.since = (f.since || 0) + dt) > 12) {
-      wait[f.kind] = 1;
-      return units.dropFoot(f);
-    }
     if (f.kind === 'dog') {
       const scone = ctx.scones.find(s => Math.hypot(s.x - f.x, s.y - f.y) < 20);
       if (scone && !(f.busy > 0)) { f.busy = LAW.scone; f.scone = scone; }

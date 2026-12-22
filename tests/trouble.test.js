@@ -200,6 +200,8 @@ test('you start with bare hands, and pick things up off the ground and outside s
   assert.ok(!w.state.have[WEAPON.ball]);
   assert.equal(w.state.choice, WEAPON.fist);
   // arrest takes the lot
+  const home = createGame(MAP).person;
+  place(g.person, home.x, home.y);
   w.give(WEAPON.bat);
   wantedAt(g, 2);
   steps(g, 70, () => !g.events.some(e => e.type === 'arrested'));
