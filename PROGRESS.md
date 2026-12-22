@@ -9,7 +9,7 @@
 - Street furniture breaks off (for everyone); trains through the station; one-hour day with lights. Solo starts at 10:00; rooms use the server's clock. `?hour=22` to look at night.
 - Rooms of 4 by code or link; names and shirt colours; friends on both maps; shared cars, bumps, shoved parked cars, broken hedges and horn.
 - Shop signs use real names (user's choice). Van slogans in `docs/design.md` were written for parody names: check them in 3a.
-- About 25 pedestrians near you (fewer on low detail): they chat when you walk up, shout at fast cars, jump clear, and react to being blocked, bumped, honked at, followed or nearly run over, by temperament.
+- About 25 pedestrians near you (fewer on low detail): they chat if you stay with them a few seconds (otherwise only the odd remark), sometimes shout at fast cars, jump clear, and react to being blocked, bumped, honked at, followed or nearly run over, by temperament.
 - Dogs on leads and loose in parks, cats on walls, bins and bonnets, Gerald in the Old Town. Spilled sausage rolls draw dogs; fish and chips draw Gerald. None can be run over.
 - Skid marks, tyre smoke, puddle splashes, pigeons and comic crash words.
 - iPhone home screen: takes a new build whole or not at all, opens offline (solo), full screen, screen stays awake, sound returns after switching apps.

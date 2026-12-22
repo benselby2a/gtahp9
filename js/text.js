@@ -229,6 +229,15 @@ const SPLASHED = [
   'Now I’m all soggy. So is my list.', 'That puddle was minding its business!', 'I didn’t ask for a bath!', 'Right down the wellington.',
 ];
 
+// said in passing, now and then
+const REMARKS = [
+  'Morning.', 'Afternoon. Or is it?', 'Lovely day for it.', 'Don’t mind me.',
+  'Mind the step. There isn’t one.', 'Hello! No, sorry, thought you were Brian.', 'Bit nippy.', 'Bin day tomorrow. Or yesterday.',
+  'Nice coat.', 'Still here, then?', 'Can’t stop.', 'Looks like rain. It usually does.',
+  'Seen a goose? Asking for safety.', 'All right? Good. Don’t elaborate.', 'Fête’s on Saturday. Allegedly.', 'You didn’t see me.',
+  'Oh! Hello. Goodbye.', 'Watch the puddles.', 'I’m only out for stamps.', 'Keeping busy?',
+];
+
 /** What pops out of a crash, a smash or a puddle. */
 export const BANGS = {
   crash: ['BONK!', 'CRUNCH!', 'KERPOW!', 'THWACK!', 'DOINK!'],
@@ -239,5 +248,5 @@ export const BANGS = {
 /** Indexed by the set numbers in chatter.js. */
 export const LINES = {
   1: { list: PASSING }, 2: { list: CHATS }, 3: { list: DOGGY }, 4: { list: EXCUSES },
-  5: { list: BLOCKED, grouped: true }, 6: { list: PROVOKED, grouped: true }, 7: { list: GOOSE }, 8: { list: SPLASHED },
+  5: { list: BLOCKED, grouped: true }, 6: { list: PROVOKED, grouped: true }, 7: { list: GOOSE }, 8: { list: SPLASHED }, 9: { list: REMARKS },
 };

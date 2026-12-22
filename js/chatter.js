@@ -2,7 +2,7 @@
 // counting what we hear others' villagers say. No words here: see text.js.
 import { LINES } from './text.js';
 
-export const SET = { passing: 1, chat: 2, dog: 3, excuse: 4, blocked: 5, provoked: 6, goose: 7, splashed: 8 };
+export const SET = { passing: 1, chat: 2, dog: 3, excuse: 4, blocked: 5, provoked: 6, goose: 7, splashed: 8, remark: 9 };
 export const TRIGGERS = ['bumped', 'honked', 'followed', 'nearly'];
 
 /** Lines in a set are either a flat list, or grouped (by temperament and cause). */

@@ -150,4 +150,18 @@ test('pigeons take off from a car and come back once it is quiet', () => {
   assert.equal(f.state, 'sitting');
 });
 
+test('passing someone rarely gets a word; staying with them gets a chat', () => {
+  const game = quietGame();
+  const walkers = game.folk.active().filter(o => !o.loose && o.slot !== GOOSE).slice(0, 20);
+  const ctx = (w, at) => ({ id: 1, me: at, players: [{ id: 1, ...at, lv: 0, foot: true, speed: 0 }], cars: [], loose: { list: [] }, spawning: false });
+  const beside = (w, seconds) => { for (let i = 0; i < seconds / DT && !w.off; i++) game.folk.step(ctx(w, { x: w.x + 1.5, y: w.y }), DT); };
+  let spoke = 0;
+  for (const w of walkers) { w.sayT = 0; beside(w, 1); spoke += w.sayT > 0; }
+  assert.ok(spoke <= 3, `${spoke} of ${walkers.length} spoke in passing`);
+  const w = walkers.find(o => !o.off);
+  Object.assign(w, { cool: 0, state: 0, sayT: 0 });
+  beside(w, 3);
+  assert.equal(w.state, 1, 'chatting');
+});
+
 await run('folk');

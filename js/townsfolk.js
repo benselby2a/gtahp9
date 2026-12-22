@@ -14,11 +14,15 @@ export const FOLK = {
   dogs: 0.18,              // share who have one with them
   loose: 3,                // most loose dogs near one player
   walk: 1.4, run: 2.8,
-  talk: 3, leave: 4.5,     // metres to start a chat, and to give it up
+  talk: 2.5, leave: 4.5,   // metres to start a chat, and to give it up
+  hold: 2.5,               // seconds you must stay with someone before they chat
+  remark: 0.1, between: 20,   // share who say something in passing, and seconds between those
   say: 3,                  // seconds a line stays up
 };
 /** 0 polite (most), 1 indignant, 2 nosy, 3 feisty. */
 export const temperOf = seed => [0, 0, 0, 0, 1, 1, 2, 2, 3][seed % 9];
+// how often each cause gets words out of them
+const SPEAKS = { bumped: 0.35, honked: 0.35, followed: 1, nearly: 0.6 };
 const WAIT = [0.3, 2.5, 1.4, 0.4];       // how long each will stand there before getting round you
 export const IDLE = 0, TALK = 1;
 
@@ -29,7 +33,7 @@ export function createFolk(world, seed = SEED + 13) {
 
   function fill(w, { seed, dog = 0, loose = false, path = 0, s = 0, dir = 1, x, y }) {
     Object.assign(w, { off: false, gone: false, remote: false, seed, dog, loose, path, s, dir, x, y, px: x, py: y, a: 0, pa: 0, lv: 0, lat: 0, latT: 0,
-      state: IDLE, set: 0, line: 0, part: 0, sayT: 0, target: 0, cool: 0, shoutCool: 0, cross: 0, crossT: 0, blocked: 0, ghost: 0, followed: 0,
+      state: IDLE, set: 0, line: 0, part: 0, sayT: 0, target: 0, cool: 0, shoutCool: 0, cross: 0, crossT: 0, blocked: 0, ghost: 0, followed: 0, held: 0, met: false,
       stuck: 0, speed: 0, leap: null, shove: 0, rest: 0, hiss: 0, chased: 0, wander: 0, tx: x, ty: y, odd: (seed % 17) / 17,
       pet: dog ? { x, y, px: x, py: y, a: 0, leap: null, bark: 0, wander: 0, tx: x, ty: y, speed: 0 } : null });
   }
@@ -91,6 +95,8 @@ export function createFolk(world, seed = SEED + 13) {
   /** Somebody has given them cause. */
   function provoke(w, trigger, player) {
     if (w.cool > 0 || w.state === TALK) return;
+    // most people let it go
+    if (random() >= SPEAKS[trigger]) { w.cool = 4; return; }
     const t = temperOf(w.seed);
     w.cross = Math.min(3, w.cross + 1); w.crossT = 60; w.cool = 6; w.target = player.id;
     const set = SET.provoked;
@@ -120,7 +126,7 @@ export function createFolk(world, seed = SEED + 13) {
   function heading(w, dt) {
     if (w.loose) {
       const d = w.pet, far = Math.hypot(d.x - w.x, d.y - w.y);
-      if (w.sayT <= -5 && far > 7) say(w, SET.dog, decks.draw(SET.dog));
+      if (w.sayT <= -15 && far > 7) say(w, SET.dog, decks.draw(SET.dog));
       return { x: d.x, y: d.y, speed: far > 3 ? FOLK.run : 0 };
     }
     const path = ground.paths[w.path];
@@ -157,14 +163,19 @@ export function createFolk(world, seed = SEED + 13) {
     // a shout at anybody tearing past
     if (w.shoutCool <= 0 && w.state === IDLE && w.sayT <= 0) {
       const car = ctx.players.find(p => !p.foot && p.speed > 8 && Math.hypot(p.x - w.x, p.y - w.y) < 11);
-      if (car) { w.shoutCool = 25; if (random() < 0.5 && ctx.quiet <= 0) { ctx.quiet = 2; say(w, SET.passing, decks.draw(SET.passing)); } }
+      if (car) { w.shoutCool = 25; if (random() < 0.2 && ctx.quiet <= 0) { ctx.quiet = 8; say(w, SET.passing, decks.draw(SET.passing)); } }
     }
     for (const h of honks) if (Math.hypot(h.x - w.x, h.y - w.y) < 12) provoke(w, 'honked', h);
     for (const p of onFoot) if (p.speed > 1 && Math.hypot(p.x - w.x, p.y - w.y) < 0.7 && w.ghost <= 0) provoke(w, 'bumped', p);
 
-    const near = onFoot.find(p => Math.hypot(p.x - w.x, p.y - w.y) < FOLK.talk && p.speed < 2.5);
-    if (w.state === IDLE && near && w.cool <= 0 && !w.leap) chat(w, near);
-    else if (w.state === IDLE && near && w.sayT <= -6 && w.cool > 6) say(w, SET.excuse, decks.draw(SET.excuse));
+    // a chat takes staying with them; otherwise just the odd word in passing
+    const near = onFoot.find(p => Math.hypot(p.x - w.x, p.y - w.y) < FOLK.talk && p.speed < 4.5);
+    w.held = near ? w.held + dt : Math.max(0, w.held - dt * 2);
+    if (near && !w.met) {
+      w.met = true;
+      if (w.cool <= 0 && w.sayT <= 0 && ctx.remarkQuiet <= 0 && random() < FOLK.remark) { ctx.remarkQuiet = FOLK.between; say(w, SET.remark, decks.draw(SET.remark)); }
+    } else if (!w.held) w.met = false;
+    if (w.state === IDLE && near && w.held >= FOLK.hold && w.cool <= 0 && !w.leap) chat(w, near);
     w.sayT -= dt;
     if (w.state === TALK) talking(w, ctx.players);
 
@@ -183,7 +194,8 @@ export function createFolk(world, seed = SEED + 13) {
     if (inWay) {
       const t = temperOf(w.seed), was = w.blocked;
       w.blocked += dt;
-      if (!was && w.sayT <= 0) { w.target = inWay.id; say(w, SET.blocked, decks.draw(SET.blocked, t)); }
+      // only if you go on being in the way
+      if (was < 1.2 && w.blocked >= 1.2 && w.sayT <= 0) { w.target = inWay.id; say(w, SET.blocked, decks.draw(SET.blocked, t)); }
       if (w.blocked < WAIT[t]) speed = 0;
       else if (w.latT <= 0) {
         w.lat = (inWay.x - w.x) * -uy + (inWay.y - w.y) * ux > 0 ? -1.3 : 1.3;
@@ -221,6 +233,7 @@ export function createFolk(world, seed = SEED + 13) {
    */
   function step(ctx, dt, events = []) {
     ctx.quiet = (step.quiet = (step.quiet || 0) - dt);
+    ctx.remarkQuiet = (step.remark = (step.remark || 0) - dt);
     for (const e of events) if (e.type === 'splash') soak(e);
     for (const w of list) {
       if (w.off) continue;
@@ -242,6 +255,7 @@ export function createFolk(world, seed = SEED + 13) {
       else if (!(w.shove > 0)) w.shoved = false;
     }
     step.quiet = ctx.quiet;
+    step.remark = ctx.remarkQuiet;
     honks.length = 0;
     hatch(ctx);
     const here = list.filter(w => !w.off && w.slot !== GOOSE && Math.hypot(w.x - ctx.me.x, w.y - ctx.me.y) < FOLK.near).length;

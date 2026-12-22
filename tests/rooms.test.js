@@ -118,8 +118,11 @@ test('both see the same people saying the same words', () => {
   play(3);
   const w = a.game.folk.active().find(o => !o.remote && !o.dog && o.slot < 128);
   const me = a.game.person;
-  Object.assign(me, { x: w.x + 1.5, y: w.y, px: w.x + 1.5, py: w.y });
-  play(1);
+  // stay at their side long enough for them to speak
+  for (let i = 0; i < 40; i++) {
+    Object.assign(me, { x: w.x + 1.5, y: w.y, px: w.x + 1.5, py: w.y });
+    play(0.1);
+  }
   const theirs = b.game.folk.list[w.slot];
   assert.ok(w.sayT > 0, 'walking up gets a word');
   assert.deepEqual([theirs.seed, theirs.set, theirs.line, theirs.part], [w.seed, w.set, w.line, w.part]);
