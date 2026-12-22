@@ -103,7 +103,7 @@ export function createHud(game, fps) {
     c.font = `700 ${12 * ratio / s}px 'Trebuchet MS', system-ui`;
     c.textAlign = 'center';
     const labels = [];
-    for (const key of ['station', 'bekonscot', 'townhall', 'church', 'nfts', 'waitrose', 'holtspur', 'dobbies', 'curzon', 'rugby', 'walkwood', 'hogback']) {
+    for (const key of ['police', 'station', 'bekonscot', 'townhall', 'church', 'nfts', 'waitrose', 'holtspur', 'dobbies', 'curzon', 'rugby', 'walkwood', 'hogback']) {
       const p = game.world.map.pois[key];
       if (!p) continue;
       const [x, y] = at(p.x, p.y);

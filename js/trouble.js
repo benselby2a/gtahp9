@@ -24,7 +24,7 @@ export const TROUBLE = {
   safe: 6,                   // seconds of peace after a restart
   slowed: 0.3,               // how much of your pace is left with a police dog on your ankle
 };
-const RESTART = { arrest: 'townhall', hospital: 'medical' };
+const RESTART = { arrest: 'police', hospital: 'medical' };
 
 export function createTrouble(game) {
   const wanted = createWanted(game.world), units = createUnits(game), police = createPolice(game, units),
@@ -198,7 +198,9 @@ export function createTrouble(game) {
     // on the pavement, towards the building, and not inside it or a car
     let spot = { x: road.x, y: road.y };
     const to = Math.atan2(poi.y - road.y, poi.x - road.x);
-    search: for (const off of [5, 4.2, 6, 3.4, 8]) {
+    // the police station has a doorstep to be shown off
+    if (poi.door) spot = poi.door;
+    else search: for (const off of [5, 4.2, 6, 3.4, 8]) {
       for (const turn of [0, 0.7, -0.7, 1.6, -1.6, Math.PI]) {
         const x = road.x + Math.cos(to + turn) * off, y = road.y + Math.sin(to + turn) * off;
         if (buildingAt(game.world, x, y) || game.all.some(c => !c.off && Math.hypot(c.x - x, c.y - y) < 3.5)) continue;

@@ -56,7 +56,8 @@ for (const [stars, label] of [[2, 'a warden'], [4, 'police']]) {
     assert.ok(g.trouble.money < 200);
     // the restart is somewhere sensible, and it doesn't happen twice
     assert.ok(!buildingAt(g.world, g.person.x, g.person.y));
-    const th = MAP.pois.townhall;
+    const th = MAP.pois.police, st = MAP.pois.station;
+    assert.ok(Math.hypot(th.x - st.x, th.y - st.y) < 200, 'the police station is by the station');
     assert.ok(Math.hypot(g.person.x - th.x, g.person.y - th.y) < 90);
     const from = { x: g.person.x, y: g.person.y };
     assert.ok(!steps(g, 10).some(e => e.type === 'arrested'));

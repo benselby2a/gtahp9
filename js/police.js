@@ -14,7 +14,7 @@ export const LAW = {
   cars: [0, 0, 0, 0, 2, 3],                 // police cars at each level
   heli: 13,                                 // how fast the searchlight moves
 };
-const HOMES = { police: 'townhall', watch: 'library' };
+const HOMES = { police: 'police', watch: 'library' };
 
 export function createPolice(game, units) {
   const state = { nearly: 0, heli: null, holding: 0, after: 0 };

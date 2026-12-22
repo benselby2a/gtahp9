@@ -34,6 +34,7 @@ export const UI = {
     replaced: 'You joined this room from somewhere else.',
   },
   mapTitle: 'Beaconsfield',
+  policeStation: 'Police Station',
   hit: 'HIT',
   swap: 'Swap weapon',
   health: 'Health',
@@ -273,7 +274,7 @@ export const WANTED_NAMES = ['', 'Tutting', 'Strongly Worded Letter', 'Neighbour
 export const WANTED_GONE = ['They’ve stopped for a cup of tea.', 'Everyone has lost interest. It’s lunch.', 'The committee has moved on to bins.'];
 export const ARRESTED = [
   'You have been fined £{n} and made treasurer.', 'PC Dabney has filled in a form. It cost you £{n}.',
-  'Fined £{n}. The Town Hall thanks you for your custom.', 'You are bound over to judge the marrows. Also £{n}.',
+  'Fined £{n}. The police station thanks you for your custom.', 'You are bound over to judge the marrows. Also £{n}.',
 ];
 export const HOSPITAL = [
   'The nurse says you’ll be fine. Joan has sent a cake. The nurse says to reconsider. Bill: £{n}.',

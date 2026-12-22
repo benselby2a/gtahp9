@@ -10,7 +10,7 @@ Also read: `docs/design.md` sections "Trouble" and "Multiplayer".
 5. **Responders:** traffic warden, Neighbourhood Watch 4x4s, police cars with a siren, roadblocks, helicopter searchlight.
 6. **Police dog** from four stars, distracted by scones. Trying to hit any dog or cat earns a star at once and never connects.
 7. **Ambulance and fire engine:** they respond to knocked-out people and burning cars, and can be driven. The fire engine has a water cannon. Traffic pulls over for sirens.
-8. **Arrest and hospital:** fine or bill, then restart at the Town Hall or medical centre.
+8. **Arrest and hospital:** fine or bill, then restart at the police station or medical centre.
 9. **Money,** and parking tickets after 30 seconds.
 10. **Online:** the attacker's device decides a hit and the victim's applies it. Players can always attack each other. Wanted levels are individual.
 11. **Jokes:** arrest, hospital and wanted-level lines, from `docs/humour.md`.

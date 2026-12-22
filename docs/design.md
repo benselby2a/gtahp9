@@ -132,9 +132,9 @@ Arcade physics, not a simulation: no realistic crumpling, no demolished building
 - **Police dog** from four stars: faster than a player on foot, but a thrown scone distracts it.
 - **Ambulance** comes to knocked-out people and gets them back on their feet. **Fire engine** comes to burning cars and puts them out. Both arrive whoever caused it, and don't chase you.
 - **Sirens:** traffic pulls over, slowly and with much waving. Every emergency vehicle can be stolen, siren included, for an instant three stars.
-- The fire engine starts from the real fire station in Holtspur, the ambulance from the medical centre, police cars from the Town Hall.
+- The fire engine starts from the real fire station in Holtspur, the ambulance from the medical centre, police cars from the police station (by the railway station).
 - Stars fade once nobody can see you, faster in woods. Changing car helps.
-- **Arrested:** an officer stays next to you for 1.5 seconds while you are nearly still. You pay a fine and restart at the Town Hall.
+- **Arrested:** an officer stays next to you for 1.5 seconds while you are nearly still. You pay a fine and restart at the police station.
 - **Knocked out:** health reaches zero. You pay a bill and restart at the medical centre.
 - **Car damage** goes from dents to smoke to a cartoon bang that throws you clear.
 

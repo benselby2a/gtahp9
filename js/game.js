@@ -13,6 +13,7 @@ import { createCats } from './animals.js';
 import { createPuddles } from './puddles.js';
 import { createPigeons } from './pigeons.js';
 import { createTrouble } from './trouble.js';
+import { UI } from './text.js';
 
 const START_NAME = 'Vinny & Ted';
 const PARKED = 90;
@@ -21,6 +22,7 @@ const REPAIR_DISTANCE = 120;
 export function createGame(map) {
   const world = createWorld(map);
   addFurniture(world);
+  addPoliceStation(world);
   const start = findStart(world);
   const person = createPerson(start.person.x, start.person.y);
   person.a = start.person.a;
@@ -95,6 +97,43 @@ export function startTraffic(game) {
   game.folk.prefill(folkContext(game, 0));
 }
 
+/**
+ * The map has no police station, so an unnamed building by the railway station becomes it: the
+ * nearest decent-sized one on a road. It gets a sign, and a place on the big map.
+ */
+export function addPoliceStation(world) {
+  const { pois, buildings } = world.map;
+  let best = null;
+  for (const b of buildings) {
+    if (b.q || b.k === 'o' || b.n || (b.s && !b.police)) continue;
+    let x = 0, y = 0, area = 0;
+    for (let i = 0, j = b.p.length - 2; i < b.p.length; j = i, i += 2) {
+      x += b.p[i] * 2 / b.p.length; y += b.p[i + 1] * 2 / b.p.length;
+      area += (b.p[j] * b.p[i + 1] - b.p[i] * b.p[j + 1]) / 2;
+    }
+    const d = Math.hypot(x - pois.station.x, y - pois.station.y);
+    if (Math.abs(area) < 150 || d < 30 || (best && d >= best.d)) continue;
+    const street = [...world.roads.near(x, y, 20)].some(s => !s.lv && s.e.n && s.e.t !== 'service' && s.e.t !== 'track' && nearSeg(x, y, s.ax, s.ay, s.bx, s.by).d < 22);
+    if (street) best = { b, x, y, d };
+  }
+  Object.assign(best.b, { s: [UI.policeStation], police: true });
+  pois.police = { n: UI.policeStation, x: best.x, y: best.y, door: doorstep(world, best.b.p) };
+}
+
+// three metres out from whichever wall is nearest a road
+function doorstep(world, p) {
+  let door = null, least = Infinity;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+    const x = (p[i] + p[j]) / 2, y = (p[i + 1] + p[j + 1]) / 2;
+    if (Math.hypot(p[i] - p[j], p[i + 1] - p[j + 1]) < 3) continue;
+    for (const s of world.roads.near(x, y, 20)) {
+      const n = nearSeg(x, y, s.ax, s.ay, s.bx, s.by);
+      if (!s.lv && n.d > 3 && n.d < least) { least = n.d; door = { x: x + (n.x - x) / n.d * 3, y: y + (n.y - y) / n.d * 3 }; }
+    }
+  }
+  return door;
+}
+
 /** Outside Vinny & Ted: a hatchback at the kerb and you on the pavement beside it. */
 export function findStart(world) {
   const pub = world.map.buildings.find(b => b.n === START_NAME || (b.s && b.s[0] === START_NAME));
@@ -157,9 +196,9 @@ function parkCars(world, cars, start) {
   parkBadly(world, cars, random, clear);
 }
 
-// A police car at the Town Hall, an ambulance at the medical centre and a fire engine at Holtspur.
+// A police car at the police station, an ambulance at the medical centre and a fire engine at Holtspur.
 function parkServices(world, cars) {
-  for (const [type, place] of [['police', 'townhall'], ['ambulance', 'medical'], ['fire', 'holtspur']]) {
+  for (const [type, place] of [['police', 'police'], ['ambulance', 'medical'], ['fire', 'holtspur']]) {
     const poi = world.map.pois[place];
     const spots = [];
     for (const s of world.roads.near(poi.x, poi.y, 90)) {
