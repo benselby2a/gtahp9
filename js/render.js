@@ -22,7 +22,7 @@ import { createFolkView } from './folkview.js';
 import { createTroubleView } from './troubleview.js';
 import { createStoryView } from './storyview.js';
 import { createRouteLine } from './routeline.js';
-import { CHARACTERS } from './characters.js';
+import { lookOf, lookKey } from './characters.js';
 import { holdWeapon } from './weaponmodels.js';
 import { WEAPON } from './weapons.js';
 import { rng, SEED, lerp, wrap, clamp, inPoly } from './util.js';
@@ -120,13 +120,13 @@ export function createRenderer(canvas, game) {
       place(cars[i], c);
       animateCar(cars[i], c, dt, LEVELS[view.level].wheels);
     });
-    // whoever you have chosen to be
-    const who = game.story.save.who;
+    // whoever you have made
+    const who = lookKey(game.story.save);
     if (who !== playing) {
       playing = who;
       scene.remove(person);
       dropPerson(person);
-      person = personModel(CHARACTERS[who].look);
+      person = personModel(lookOf(game.story.save));
       scene.add(person);
     }
     const car = game.car, p = game.person;

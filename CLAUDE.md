@@ -65,12 +65,12 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/weapons.js`, `js/reactions.js`, `js/damage.js` | fists and weapons; how people take being hit; dents to bang |
 | `js/armoury.js`, `js/weaponmodels.js` | where weapons lie and which shops have them; what they look like |
 | `js/troubleview.js`, `js/troublehud.js` | what trouble looks like; health, stars, money, cards |
-| `js/charscreen.js` | who you are today, asked as each game starts |
+| `js/charscreen.js`, `js/portrait.js` | making your character, and changing its look; the turning picture of it |
 | `js/story.js` | what is on offer, the run under way, gnomes, dogs, perks, sharing it in a room |
 | `js/missions.js`, `js/missiondata.js` | judging a run; every mission and side job as a list of steps |
 | `js/places.js`, `js/route5k.js` | where the cast, gnomes and jobs are; the 5K course |
 | `js/modes.js`, `js/modedata.js`, `js/modehud.js` | races and cops and robbers: rounds and scores; courses and numbers; menu and results |
-| `js/fair.js`, `js/characters.js`, `js/save.js` | Charter Fair and dodgems; the four you can be; saving and save codes |
+| `js/fair.js`, `js/characters.js`, `js/save.js` | Charter Fair and dodgems; what a character can look like, and traits; saving and save codes |
 | `js/storyview.js`, `js/storyhud.js` | cast, markers and props; goal bar, talk card, title choices |
 | `js/pavements.js`, `js/townsfolk.js` | where people walk; pedestrians, chats and reactions |
 | `js/animals.js`, `js/sharefolk.js` | dogs, cats, Gerald; who looks after which person |

@@ -15,9 +15,8 @@ export const UI = {
   join: 'Join room',
   joinCode: 'Join',
   rejoin: 'Rejoin room',
-  namePrompt: 'Your name',
   codePrompt: 'CODE',
-  colour: 'Shirt colour',
+  colour: 'Name tag colour',
   room: 'Room',
   copyLink: 'Invite',
   copied: 'Copied',
@@ -48,6 +47,7 @@ export const UI = {
   resume: 'Carry on',
   arrestedTitle: 'Arrested',
   hospitalTitle: 'Knocked out',
+  tryAgain: 'Try again',
   broke: 'Something has gone wrong. The parish council has been informed.',
 };
 

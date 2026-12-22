@@ -8,7 +8,7 @@ import { dogShape, catShape } from './folkview.js';
 import { nameTag, signModel } from './art.js';
 import { carModel } from './cars.js';
 import { TYPES } from './vehicles.js';
-import { CHARACTERS } from './characters.js';
+import { lookOf } from './characters.js';
 import { CAST, FAIR_SIGN, SUSPECT } from './storytext.js';
 import { runner, rival } from './missions.js';
 import { RIVALS } from './missiondata.js';
@@ -16,7 +16,7 @@ import { settings } from './settings.js';
 import { SHOP_UI, CAR_UI } from './noticetext.js';
 
 const SEEN = 90, NAMED = 14, TALKS = 9;
-const CROWN = CHARACTERS[0].look;
+const CROWN = { ...lookOf({ skin: 2 }), shirt: 0x4a4a58, trousers: 0x2a2a30 };
 const LOOKS = {
   marjorie: { hair: 0x9a9aa0, style: 'bun', shirt: 0x8a52b8, clothes: 'dress' },
   clive: { hair: 0x5a3b22, style: 'bald', shirt: 0x34405c, clothes: 'jacket' },

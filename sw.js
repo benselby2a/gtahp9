@@ -6,7 +6,7 @@ const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'map.js',
   'lib/three.module.min.js', 'lib/three.core.min.js',
   'icons/favicon-32.png', 'icons/favicon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png',
-  ...('animals armoury art audio bigcars bubbles buildings cars characters charscreen chatter damage daynight drivers fair figures folkview friends furniture fxview game ground hud '
+  ...('animals armoury art audio bigcars bubbles buildings cars characters charscreen portrait chatter damage daynight drivers fair figures folkview friends furniture fxview game ground hud '
     + 'input lobby loose main mesh missiondata missions net night pavements people pigeons pilot places plants police protocol puddles quality reactions render rescue roads route5k save shapes share sharefolk '
     + 'sharetraffic skids smooth stack modedata engines mapmarks camera deckheight buildingstyle resume routeline scenery xmas settings settingsview savepanel help folktext noticetext landmarks shop shophud modehud modes story storyhud storytext storyview streetview shopsigns text town townsfolk traffic trafficview trains trainview trouble troublehud troubleview units update util vehicles version wake wanted weaponmodels weapons world')
     .split(' ').map(name => `js/${name}.js`),
@@ -27,9 +27,23 @@ async function fingerprint(buffer) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-1', all))].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** One file of the build in `list`. While a new build is going out the site can hand over an old one: refuse it. */
-async function fetchFile(file, list) {
-  const want = list[file === './' ? 'index.html' : file];
+/** The copies on the device, each with its list. One from before there were lists has none, and could be a mix. */
+async function copies() {
+  const names = new Set([await read('ready'), await read('current')].filter(Boolean));
+  return Promise.all([...names].map(async name => {
+    const cache = await caches.open(name), list = await cache.match('files.json');
+    return { name, cache, list: list ? await list.json() : null };
+  }));
+}
+
+/** One file of the build in `list`: from a copy we have if it hasn't changed, else from the site. */
+async function fetchFile(file, list, have) {
+  const path = file === './' ? 'index.html' : file, want = list[path];
+  for (const copy of have) {
+    const kept = (!copy.list || copy.list[path] === want) && await copy.cache.match(file);
+    if (kept && (copy.list || want === await fingerprint(await kept.clone().arrayBuffer()))) return kept;
+  }
+  // while a new build is going out the site can hand over an old file: refuse it
   for (const url of [file, `${file}?v=${want}`]) {
     const reply = await fetch(new Request(url, { cache: 'no-cache' }));
     if (reply.ok && want === await fingerprint(await reply.clone().arrayBuffer())) return reply;
@@ -37,14 +51,20 @@ async function fetchFile(file, list) {
   throw new Error(`${file} is not from this build`);
 }
 
-/** Fetches every file into a new cache. Its name, once all are in; if any fails, nothing is kept. */
+/** Puts the site's build in a cache of its own. Its name, once all of it is in; if any fails, nothing is kept. */
 async function download() {
+  const list = await (await fetch(new Request(`files.json?at=${Date.now()}`, { cache: 'no-store' }))).json();
+  const have = await copies(), same = have.find(c => c.list && FILES.every(f => f === './' || c.list[f] === list[f]));
+  if (same) {
+    await write('ready', same.name);
+    return same.name;
+  }
   const name = `bucks-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   fetching.add(name);
   try {
     const cache = await caches.open(name);
-    const list = await (await fetch(new Request(`files.json?at=${Date.now()}`, { cache: 'no-store' }))).json();
-    await Promise.all(FILES.map(async f => cache.put(new Request(f), await fetchFile(f, list))));
+    await Promise.all(FILES.map(async f => cache.put(new Request(f), await fetchFile(f, list, have))));
+    await cache.put(new Request('files.json'), new Response(JSON.stringify(list)));
     await write('ready', name);
     return name;
   } catch (error) {
@@ -79,13 +99,20 @@ async function from(name, request) {
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
-    const name = await download();
-    // a page may be loading from the current copy at this moment: the next start moves to this one
+    const name = await download(), now = (await copies()).find(c => c.name !== name);
+    // a page may be loading from the current copy at this moment, so the next start moves to this
+    // one. But a copy that was never checked is dropped at once, and any page using it starts again
     if (!await read('current')) await write('current', name);
+    else if (now && !now.list) { await write('current', name); await write('restart', '1'); }
     await self.skipWaiting();
   })());
 });
-self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  await self.clients.claim();
+  if (await read('restart') !== '1') return;
+  await write('restart', '0');
+  for (const page of await self.clients.matchAll({ type: 'window' })) page.navigate(page.url).catch(() => {});
+})()));
 
 self.addEventListener('fetch', event => {
   const { request } = event;

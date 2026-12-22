@@ -10,7 +10,7 @@ import { createEngines } from './engines.js';
 import { createSettingsView } from './settingsview.js';
 import { settings, keep } from './settings.js';
 import { createShopHud } from './shophud.js';
-import { createCharScreen } from './charscreen.js';
+import { askCharacter } from './charscreen.js';
 import { atShop, repairCar, repairCost } from './shop.js';
 import { CAR_UI } from './noticetext.js';
 import { createTroubleHud } from './troublehud.js';
@@ -23,7 +23,8 @@ import { createWake } from './wake.js';
 import { DAY } from './daynight.js';
 import { createStoryHud } from './storyhud.js';
 import { createModeHud } from './modehud.js';
-import { load, loadWhere, storeWhere } from './save.js';
+import { load, store, fresh, loadWhere, storeWhere, clearWhere } from './save.js';
+import { MAKER } from './storytext.js';
 import { whereNow, resume } from './resume.js';
 import { createUpdateCheck, CHECK } from './update.js';
 
@@ -31,13 +32,20 @@ const STEP = 1 / 60;
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 
-let ready = false;
+let ready = false, broken = false;
 function broke(e) {
   // never got going: stay on the loading screen and offer another go
   if (!ready) {
     $('loadline').textContent = `${UI.broke} (${e?.message || e})`;
     loader.stuck();
     return;
+  }
+  // the game has stopped: the only way on is to start it again
+  if (!broken) {
+    broken = true;
+    $('play').textContent = UI.tryAgain;
+    $('play').addEventListener('click', e => { e.stopImmediatePropagation(); location.reload(); }, true);
+    for (const id of ['newgame', 'friends', 'lobby', 'rejoin']) $(id).hidden = true;
   }
   $('title').hidden = false;
   $('loading').textContent = `${UI.broke} (${e?.message || e})`;
@@ -110,9 +118,22 @@ async function start() {
   for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(type, () => playing && unlock(), true);
   addEventListener('resize', () => { view.resize(); hud.resize(); });
 
-  const whoToday = createCharScreen(game.story.save);
-  // every new game begins by asking who you are
-  const begin = () => playing || whoToday(enter);
+  // you make a character once, the first time you play, and keep it until you start a new game
+  const save = game.story.save;
+  const make = (then, from) => askCharacter(from, made => { Object.assign(save, made, { made: 1 }); store(save); then(); });
+  const withYou = then => save.made ? then() : make(then, { ...save, name: save.name || lobby.before });
+  const begin = () => withYou(() => playing || enter());
+  function startAgain() {
+    make(() => {
+      const { money, done, gnomes, dog, jobs } = fresh();
+      Object.assign(save, { money, done, gnomes, dog, jobs });
+      game.trouble.money = money;
+      game.story.pets.delete('mine');
+      store(save);
+      clearWhere();
+      enter();
+    }, fresh());
+  }
   function enter() {
     unlock();
     stayAwake();
@@ -141,13 +162,23 @@ async function start() {
   game.share = createShare(game, data => lobby.send(data));
   const drawFriends = createFriends(view, game);
   let spread = false;
-  lobby = createLobby(game.share, () => { begin(); });
+  lobby = createLobby(game.share, () => playing || enter(), { ready: withYou, get name() { return save.name; } });
 
   const play = $('play');
   play.hidden = false;
   $('friends').hidden = false;
   (lobby.offered || play).focus();
   play.addEventListener('click', begin);
+  const again = $('newgame');
+  again.hidden = !save.made;
+  again.textContent = MAKER.newGame;
+  let sure = false;
+  again.addEventListener('click', () => {
+    if (!sure) { sure = true; again.textContent = MAKER.newSure; return; }
+    sure = false;
+    again.textContent = MAKER.newGame;
+    startAgain();
+  });
 
   let swing = false, wailed = 0;
   // the nearest siren, heard now and again

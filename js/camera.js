@@ -15,7 +15,7 @@ const ABOVE = { tilt: 0.88, low: 0.33, lead: 0.2, span: 19, widen: 0.6 };
 // from behind. back and up are for a car of no length; ahead is where it looks
 const BEHIND = {
   car: { back: 5.6, up: 2.8, perLength: [0.75, 0.3], ahead: 7, look: 1.1, turn: 5 },
-  foot: { back: 5, up: 3, perLength: [0, 0], ahead: 4, look: 1.7, turn: 1.9 },
+  foot: { back: 6.8, up: 4.2, perLength: [0, 0], ahead: 4, look: 1.7, turn: 1.9 },
   fov: { tall: 66, wide: 54 }, rush: 9,        // degrees, and extra at full tilt
   span: 15,                                    // name tags and the like are sized for this
   centre: 28,                                  // metres ahead of you that the detail is centred on

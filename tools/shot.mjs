@@ -26,6 +26,7 @@ export async function open({ play = true, ...opts } = {}) {
   await page.goto(`http://localhost:${server.address().port}/`);
   if (play) {
     await page.tap('#play', { timeout: 90000 });
+    await page.fill('#select input', 'Sam');
     await page.tap('#select .go');
     await page.waitForFunction(() => document.body.classList.contains('playing'));
   }

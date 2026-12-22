@@ -6,7 +6,7 @@ import { build, STORY, GIVER, PAY, VEHICLE_JOBS, JOB_GIVER } from './missiondata
 import { startRun, judge, quit, running, stamp, targets } from './missions.js';
 import { speedOf } from './vehicles.js';
 import { healthOf } from './damage.js';
-import { perkOf } from './characters.js';
+import { perkOf, partsOf } from './characters.js';
 import { rng, SEED } from './util.js';
 import { pushOut } from './people.js';
 
@@ -44,7 +44,7 @@ export function createStory(game, save) {
   function status() {
     const c = game.car, p = game.person;
     return { car: c?.type || null, wrecked: !!c && !!(c.wreck || c.burning), hp: c ? Math.round(healthOf(c)) : 100, speed: c ? Math.round(speedOf(c) * 10) / 10 : Math.round(Math.hypot(p.vx, p.vy) * 10) / 10,
-      out: !!state && outRun === state.n, knocks, seen, who: save.who, dog: save.dog };
+      out: !!state && outRun === state.n, knocks, seen, look: partsOf(save), dog: save.dog };
   }
 
   function players() {
@@ -137,10 +137,10 @@ export function createStory(game, save) {
     });
   }
 
-  // what being who you are is worth
+  // what your trait is worth
   let tuned = null;
   function perks() {
-    const perk = perkOf(save.who);
+    const perk = perkOf(save.trait, !!game.modes?.on);
     game.person.pace = perk.pace;
     game.trouble.wanted.quick = perk.fade;
     if (tuned && tuned !== game.car) Object.assign(tuned, { grip: 1, tough: 1 });

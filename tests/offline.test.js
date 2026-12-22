@@ -8,7 +8,7 @@ const SITE = 'https://game.test/';
 
 const print = text => createHash('sha1').update(`blob ${Buffer.byteLength(text)}\0${text}`).digest('hex');
 const git = (...args) => spawnSync('git', args, { cwd: new URL('..', import.meta.url), encoding: 'utf8', maxBuffer: 1e8 }).stdout;
-const paths = Object.keys(JSON.parse(readFileSync(new URL('../files.json', import.meta.url), 'utf8')));
+const paths = new Function(`${/const FILES = \[[^]*?\];/.exec(source)[0]} return FILES`)().filter(f => f !== './');
 
 /** The offline copy's script, run against a pretend network and pretend caches. */
 function device() {
@@ -18,6 +18,7 @@ function device() {
   const fetch = async r => {
     if (net.down) throw new TypeError('offline');
     const path = url(r).slice(SITE.length).split('?')[0];
+    net.asked++;
     if (path === 'files.json') return new Response(JSON.stringify(new Proxy({}, {
       ownKeys: () => paths, getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }), get: (_, p) => typeof p === 'string' && p !== 'toJSON' ? print(`${net.build}:${p}`) : undefined })));
     if (path === net.slow?.path) await net.slow.until;
@@ -32,7 +33,7 @@ function device() {
     };
   };
   const caches = { open, delete: async n => stores.delete(n), keys: async () => [...stores.keys()] };
-  const self = { addEventListener: (type, fn) => { handlers[type] = fn; }, skipWaiting() {}, clients: { claim() {} } };
+  const self = { addEventListener: (type, fn) => { handlers[type] = fn; }, skipWaiting() {}, clients: { claim() {}, matchAll: async () => [{ url: SITE, navigate: async () => { net.restarted = true; } }] } };
   const location = { origin: new URL(SITE).origin };
   const Request = function (path) { return { url: url(path), method: 'GET' }; };
   // the four seconds of patience pass at once if something is held up, and not at all otherwise
@@ -44,8 +45,9 @@ function device() {
     return (await reply).text();
   };
   const install = async () => { let done; handlers.install({ waitUntil: p => { done = p; } }); await done; };
+  const activate = async () => { let done; handlers.activate({ waitUntil: p => { done = p; } }); await done; };
   const start = async () => [await ask('?room=ABCDE', 'navigate'), await ask('map.js'), await ask('js/main.js')];
-  return { net, stores, install, start, ask, open };
+  return { net, stores, install, activate, start, ask, open };
 }
 const all = build => [`${build}:index.html`, `${build}:map.js`, `${build}:js/main.js`];
 
@@ -110,10 +112,35 @@ test('a new offline script arriving while a page loads does not swap its files',
 
 // if this fails, turn the hook on (git config core.hooksPath tools/hooks) and commit again:
 // phones refuse a build whose list is wrong
+test('only what changed is fetched, and nothing at all when nothing has', async () => {
+  const d = device();
+  await d.install();
+  d.net.asked = 0;
+  await d.start();
+  assert.equal(d.net.asked, 1, 'just the list');
+});
+
+test('a copy that was never checked is replaced and its page starts again', async () => {
+  const d = device();
+  await (await d.open('bucks-meta')).put('current', new Response('bucks-old'));
+  await (await d.open('bucks-old')).put('js/main.js', new Response('mixed'));
+  await d.install();
+  await d.activate();
+  assert.ok(d.net.restarted);
+  assert.deepEqual(await d.start(), all('one'));
+  d.net.restarted = false;
+  d.net.build = 'two';
+  await d.install();
+  await d.activate();
+  assert.ok(!d.net.restarted, 'a checked one is left in peace');
+});
+
 test('the list of fingerprints matches the last commit', () => {
   const list = JSON.parse(git('show', 'HEAD:files.json') || '{}'), tree = new Map(git('ls-tree', '-r', 'HEAD').split('\n').filter(Boolean).map(l => [l.split('\t')[1], l.split(/\s+/)[2]]));
-  for (const f of paths) assert.equal(list[f], tree.get(f), f);
-  for (const f of /FILES = \[([^]*?)\];/.exec(source)[1].matchAll(/'([^' ]+\.\w+)'/g)) assert.ok(list[f[1]], f[1]);
+  assert.ok(Object.keys(list).length > 100);
+  for (const f of Object.keys(list)) assert.equal(list[f], tree.get(f), f);
+  // a file added since the last commit is not in it yet
+  for (const f of paths) if (tree.has(f)) assert.ok(list[f], f);
 });
 
 test('a newer build on the site is noticed, and an older or missing one is not', async () => {

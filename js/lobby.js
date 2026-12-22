@@ -17,15 +17,13 @@ function setUrl(code) {
   history.replaceState(null, '', url);
 }
 
-/** play() starts the game. share is the shared-town rules. */
-export function createLobby(share, play) {
+/** play() starts the game. share is the shared-town rules. you: { name, ready(then) }: ready sees that you have a character. */
+export function createLobby(share, play, you) {
   const profile = store.get('profile') || {};
-  profile.name = cleanName(profile.name);
+  const before = cleanName(profile.name);      // from when a room asked for a name of its own
   profile.colour = cleanColour(profile.colour ?? Math.floor(Math.random() * COLOURS.length));
 
-  const nameBox = $('name'), codeBox = $('code');
-  nameBox.value = profile.name;
-  nameBox.placeholder = UI.namePrompt;
+  const codeBox = $('code');
   codeBox.placeholder = UI.codePrompt;
   const swatches = COLOURS.map((c, i) => {
     const b = document.createElement('button');
@@ -69,7 +67,11 @@ export function createLobby(share, play) {
 
   function join(code) {
     if (!validCode(code)) { codeBox.focus(); return; }
-    profile.name = cleanName(nameBox.value);
+    you.ready(() => enter(code));
+  }
+
+  function enter(code) {
+    profile.name = you.name;
     store.set('profile', profile);
     net?.close();
     share.stop();
@@ -120,7 +122,7 @@ export function createLobby(share, play) {
 
   return {
     send: data => net?.send(data),
-    refresh: panel,
+    refresh: panel, before,
     get offered() { return offer ? $('rejoin') : null; },
   };
 }

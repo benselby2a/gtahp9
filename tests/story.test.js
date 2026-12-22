@@ -3,7 +3,8 @@ import { createGame, stepGame, startTraffic } from '../js/game.js';
 import { createShare } from '../js/share.js';
 import { build, STORY, PAY, VEHICLE_JOBS } from '../js/missiondata.js';
 import { startRun, judge, stamp, targets } from '../js/missions.js';
-import { encode, decode, fresh } from '../js/save.js';
+import { encode, decode, fresh, clean } from '../js/save.js';
+import { PARTS, lookOf } from '../js/characters.js';
 import { fairDay, FAIR } from '../js/fair.js';
 import { pack, unpack, STATE } from '../js/protocol.js';
 
@@ -115,9 +116,9 @@ test('the story’s spots are on the map, clear of buildings and schools, and th
 });
 
 test('save codes come back as they went, and nonsense does not', () => {
-  const save = { ...fresh(), who: 3, money: 12345, done: 63, gnomes: 2 ** 25 - 1, dog: 1, jobs: 7 };
+  const save = { ...fresh(), name: 'Zoë 🐶', trait: 3, hair: 8, skin: 9, top: 4, legs: 7, made: 1, money: 12345, done: 63, gnomes: 2 ** 25 - 1, dog: 1, jobs: 7 };
   const code = encode(save);
-  assert.ok(code.length < 40, code);
+  assert.ok(code.length < 80, code);
   assert.deepEqual(decode(` ${code.toLowerCase()} `), save);
   assert.equal(decode(code.slice(0, -1) + (code.endsWith('0') ? '1' : '0')), null);
   for (const bad of ['', 'BKS', 'hello', null]) assert.equal(decode(bad), null);
@@ -171,13 +172,29 @@ test('being knocked out fails a solo run, and gnomes and the dog are kept', () =
   assert.ok(story.save.dog && story.pets.has('mine'));
 });
 
-test('the four characters each have their perk', () => {
-  for (const [who, check] of [[0, g => g.person.pace > 1], [1, g => g.trouble.wanted.quick > 1], [2, g => g.car.grip > 1], [3, g => g.car.tough < 1]]) {
-    const g = game({ ...fresh(), who });
+/** The check at the end of a code, as it has always been. */
+const sum = parts => { let h = 7; for (const c of parts.join('-')) h = (h * 31 + c.charCodeAt(0)) % 46656; return h.toString(36).padStart(3, '0'); };
+test('a save from before characters were made keeps its progress and asks for one', () => {
+  const old = decode('BKS-3-9IX-1R-0-1-7-1-' + sum(['3', '9ix', '1r', '0', '1', '7', '1']));
+  assert.deepEqual([old.trait, old.money, old.done, old.dog, old.made, old.name], [3, 12345, 63, 1, 0, '']);
+  assert.equal(clean({ who: 2, money: 5, picked: 1 }).trait, 2);
+  assert.equal(clean({ made: 1, name: '  ' }).made, 0, 'nobody without a name');
+  assert.equal(lookOf({ hair: 99, skin: 'x' }).style, 'short');
+  assert.ok(Object.values(PARTS).every(list => list.length === 10 && new Set(list).size === 10));
+});
+
+test('each trait does its job, but not in a race', () => {
+  for (const [trait, check] of [[0, g => g.person.pace > 1], [1, g => g.trouble.wanted.quick > 1], [2, g => g.car.grip > 1], [3, g => g.car.tough < 1]]) {
+    const g = game({ ...fresh(), trait });
     g.cars[0].driver = 'player';
     g.car = g.cars[0];
     tick(g);
-    assert.ok(check(g), `character ${who}`);
+    assert.ok(check(g), `trait ${trait}`);
+    const { modes } = g;
+    g.modes = { on: true, note: () => ({}) };
+    g.story.update(0);
+    assert.ok(!check(g), `trait ${trait} in a race`);
+    g.modes = modes;
   }
 });
 

@@ -41,8 +41,12 @@ function noDrawing() {
     gl[name] = function (...args) { if (window.draw) real.apply(this, args); };
   }
 }
-/** Every new game asks who you are: say yes to the one offered. */
-const choose = page => page.click('#select .go');
+/** The first game asks you to make a character. */
+async function choose(page, name) {
+  await page.fill('#select input', name);
+  await page.click('#select .traits button:nth-child(2)');
+  await page.click('#select .go');
+}
 const ready = page => page.waitForSelector('#play:not([hidden])', { timeout: 60000 });
 async function shoot(page, file) {
   if (!shots) return;
@@ -62,10 +66,9 @@ async function player(name, url = base + '?lag=150&jitter=50', options = {}) {
 }
 async function friends(page, name, code) {
   await page.click('#friends');
-  await page.fill('#name', name);
   if (code) { await page.fill('#code', code); await page.click('#joinform button'); }
   else await page.click('#create');
-  await choose(page);
+  await choose(page, name);
 }
 const inRoom = (page, n) => wait(page, n => window.bucks.game.share.peers.size === n - 1 && window.bucks.game.share.id > 0, n);
 
@@ -86,11 +89,12 @@ try {
   await friends(b, 'Bob', code);
   await friends(c, '<img src=x>', code);
   await d.click('#friends');
-  await d.fill('#name', 'Dee');
   await d.click('#rejoin');
-  await choose(d);
+  await d.click('#select [aria-label="Top 6"]');
+  await choose(d, 'Dee');
   const all = [a, b, c, d];
   for (const p of all) await inRoom(p, 4);
+  await wait(a, () => [...window.bucks.game.share.peers.values()].some(p => p.name === 'Dee' && p.note?.me?.look?.top === 5));
   assert.equal(await c.evaluate(() => document.querySelectorAll('#players img').length), 0, 'names are only text');
 
   await friends(e, 'Eve', code);
@@ -133,7 +137,6 @@ try {
   await ready(again);
   assert.ok((await again.textContent('#rejoin')).includes(code));
   await again.click('#rejoin');
-    await choose(again);
   await inRoom(again, 4);
   await inRoom(a, 4);
   // and finds the moved car where it now is
@@ -165,7 +168,7 @@ try {
   await wait(a, () => document.querySelector('#roomstatus').textContent.includes('Lost'));
   const solo = await player('Solo', base);
   await solo.click('#play');
-  await choose(solo);
+  await choose(solo, 'Solo');
   await solo.keyboard.press('e');
   await wait(solo, () => !!window.bucks.game.car);
   await friends(await player('Lone', base), 'Lone');

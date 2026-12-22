@@ -1,12 +1,25 @@
-// The four you can be. One perk each, and how they look.
+// The character you make: ten each of hair, skin, top and trousers, and one trait. Kept as
+// numbers, so that a save, a code and a friend's game all need only a few.
 
-const YOU_LOOK = { skin: 0xf2c39a, hair: 0x5a3b22, shirt: 0xe8603c, trousers: 0x34405c, style: 'short', hat: 'none', clothes: 'jacket', build: 1 };
+export const HAIR = ['short', 'spiky', 'curly', 'mohawk', 'bob', 'long', 'bun', 'ponytail', 'pigtails', 'bald'];
+export const SKIN = [0xffe0c8, 0xf9cfae, 0xf2c39a, 0xe3ae80, 0xcf9566, 0xb57a4e, 0x9a633f, 0x7d4e33, 0x5f3a28, 0x45291d];
+export const TOPS = [0xe8603c, 0xd63a3a, 0xf2c13c, 0x39a06a, 0x2aa7a0, 0x2f6fd0, 0x8a52b8, 0xe676a8, 0xf3f1ea, 0x3a3a46];
+export const TROUSERS = [0x34405c, 0x4f78b0, 0x2a2a30, 0x74747e, 0x6b5a44, 0xc8b088, 0x3f6148, 0x8c3038, 0x6a4a8a, 0xe4e0d6];
+/** The parts of a look, in the order they are sent: each is a place in its list. */
+export const PARTS = { hair: HAIR, skin: SKIN, top: TOPS, legs: TROUSERS };
 
-export const CHARACTERS = [
-  { id: 'nigel', perk: { pace: 1.2 }, look: { ...YOU_LOOK, shirt: 0x4a4a58, trousers: 0x2a2a30 } },
-  { id: 'barbara', perk: { fade: 1.6 }, look: { ...YOU_LOOK, hair: 0x9a9aa0, shirt: 0x8a52b8, style: 'bun', clothes: 'dress' } },
-  { id: 'tarquin', perk: { grip: 1.25 }, look: { ...YOU_LOOK, hair: 0xd9a85a, shirt: 0xd8433b, clothes: 'jumper' } },
-  { id: 'dot', perk: { tough: 0.6 }, look: { ...YOU_LOOK, hair: 0xeeeae2, shirt: 0x39a06a, hat: 'flatcap', style: 'short', clothes: 'jumper' } },
-];
+// one each, in the order of TRAITS in storytext.js
+const PERKS = [{ pace: 1.2 }, { fade: 1.6 }, { grip: 1.25 }, { tough: 0.6 }];
 const PLAIN = { pace: 1, fade: 1, grip: 1, tough: 1 };
-export const perkOf = i => ({ ...PLAIN, ...(CHARACTERS[i] || CHARACTERS[0]).perk });
+export const TRAIT_COUNT = PERKS.length;
+/** What a trait is worth. Off in races and cops and robbers, so that those are fair. */
+export const perkOf = (trait, off = false) => ({ ...PLAIN, ...(off ? null : PERKS[trait]) });
+
+/** What a character looks like to figures.js. Sent by others too, so anything odd is the first choice. */
+export function lookOf(c) {
+  const [hair, skin, top, legs] = Object.entries(PARTS).map(([k, list]) => list[c?.[k]] ?? list[0]);
+  return { skin, hair: 0x5a3b22, shirt: top, trousers: legs, style: hair, hat: 'none', clothes: 'jacket', build: 1 };
+}
+export const partsOf = c => Object.fromEntries(Object.keys(PARTS).map(k => [k, c[k]]));
+/** The same for the same look. */
+export const lookKey = c => Object.keys(PARTS).map(k => c?.[k] | 0).join();

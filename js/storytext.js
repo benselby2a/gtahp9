@@ -2,8 +2,6 @@
 // (The rest of the game's words are in text.js.)
 
 export const STORY_UI = {
-  who: 'Who are you today?',
-  playAs: 'Play as {name}',
   talk: 'Talk',
   notNow: 'Not now',
   take: 'Take the job',
@@ -38,17 +36,22 @@ export const STORY_UI = {
   keys: 'T to talk or start a job',
 };
 
-/** In the order of CHARACTERS in characters.js. */
-export const WHO = [
-  { name: 'Nigel', about: 'Commuter. Runs faster.',
-    story: 'Has caught the 7:42 to Marylebone for nineteen years, mostly at a sprint. Then came a day off. He does not know what to do with his hands.' },
-  { name: 'Barbara', about: 'Parish council. Stars fade faster.',
-    story: 'Twenty-six years a councillor. Knows where every form is filed and which ones can be lost. Nothing ever quite sticks to Barbara.' },
-  { name: 'Tarquin', about: 'Bored heir. Better grip.',
-    story: 'Will one day inherit a large house and most of a lake. Until then he drives round things. His mother thinks he is at a cheese course.' },
-  { name: 'Dot', about: 'Milk float, retired. Vehicles take less damage.',
-    story: 'Delivered milk for thirty-one years without a scratch, or one anybody could prove. Retired on Friday. Bored by Saturday.' },
+/** In the order of PERKS in characters.js. */
+export const TRAITS = [
+  { name: 'Late for the 7:42', about: 'You run faster.' },
+  { name: 'Friends on the council', about: 'Wanted stars fade sooner.' },
+  { name: 'Born to drive', about: 'Your car grips better.' },
+  { name: 'Careful owner', about: 'Your car takes less damage.' },
 ];
+/** Making your character. */
+export const MAKER = {
+  title: 'Who are you?', edit: 'Change your look', name: 'Your name', needName: 'You’ll need a name first.',
+  hair: 'Hair', skin: 'Skin', top: 'Top', legs: 'Trousers', trait: 'Trait',
+  styles: { short: 'Short', spiky: 'Spiky', curly: 'Curly', mohawk: 'Mohawk', bob: 'Bob', long: 'Long', bun: 'Bun', ponytail: 'Ponytail', pigtails: 'Pigtails', bald: 'Bald' },
+  fair: 'Your trait stays until you start a new game. It’s off in races and Cops and robbers.',
+  go: 'Start', save: 'Save', back: 'Back',
+  newGame: 'New game', newSure: 'This wipes your money, missions and gnomes. Tap again',
+};
 
 /** The cast, and what they say as you come near. */
 export const CAST = {

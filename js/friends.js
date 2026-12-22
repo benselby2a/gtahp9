@@ -2,7 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { nameTag } from './art.js';
 import { personModel, dropPerson, walk } from './figures.js';
-import { CHARACTERS } from './characters.js';
+import { lookOf, lookKey } from './characters.js';
 import { COLOURS } from './protocol.js';
 import { heightAt } from './deckheight.js';
 import { lerp, wrap } from './util.js';
@@ -25,10 +25,10 @@ export function createFriends(view, game) {
       let m = models.get(p.id);
       const side = game.modes.role(p.id);
       const label = (p.name || UI.someone) + (side && game.modes.on ? ` · ${MODE_UI.side[side]}` : '');
-      const who = p.note?.me?.who || 0;
+      const look = p.note?.me?.look, who = lookKey(look);
       if (m && (m.label !== label || m.colour !== p.colour || m.who !== who)) { remove(m); m = null; }
       if (!m) {
-        m = { label, colour: p.colour, who, person: personModel({ ...(CHARACTERS[who] || CHARACTERS[0]).look, shirt: COLOURS[p.colour] }), tag: nameTag(label, COLOURS[p.colour]) };
+        m = { label, colour: p.colour, who, person: personModel(lookOf(look)), tag: nameTag(label, COLOURS[p.colour]) };
         view.scene.add(m.person, m.tag);
         models.set(p.id, m);
       }

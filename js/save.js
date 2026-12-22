@@ -1,9 +1,13 @@
 // What is kept on the device, and the short code that carries it elsewhere (Safari can throw
-// away saved data after a week). Nothing here but numbers, so a code can't carry anything odd.
+// away saved data after a week). Numbers and one cleaned name, so a code can't carry anything odd.
+import { cleanName } from './protocol.js';
 
-export const fresh = () => ({ who: 0, money: 200, done: 0, gnomes: 0, dog: 0, jobs: 0, picked: 0 });
-const KEYS = ['who', 'money', 'done', 'gnomes', 'dog', 'jobs', 'picked'];
-const LIMITS = { who: 3, money: 9999999, done: 63, gnomes: 2 ** 25 - 1, dog: 1, jobs: 99999, picked: 1 };
+/** made: whether a character has been made yet. hair to legs are places in the lists in characters.js. */
+export const fresh = () => ({ name: '', trait: 0, hair: 0, skin: 2, top: 0, legs: 0, made: 0, money: 200, done: 0, gnomes: 0, dog: 0, jobs: 0 });
+const LIMITS = { trait: 3, hair: 9, skin: 9, top: 9, legs: 9, made: 1, money: 9999999, done: 63, gnomes: 2 ** 25 - 1, dog: 1, jobs: 99999 };
+const KEYS = Object.keys(LIMITS);
+// codes from before you could make a character. who was one of four, each with one of the traits
+const OLD_KEYS = ['who', 'money', 'done', 'gnomes', 'dog', 'jobs', 'picked'];
 const PREFIX = 'BKS';
 
 const check = parts => {
@@ -13,22 +17,28 @@ const check = parts => {
 };
 
 export function encode(save) {
-  const parts = KEYS.map(k => Math.round(save[k]).toString(36));
+  const name = [...new TextEncoder().encode(save.name)].map(b => b.toString(16).padStart(2, '0')).join('');
+  const parts = [...KEYS.map(k => Math.round(save[k]).toString(36)), name];
   return [PREFIX, ...parts, check(parts)].join('-').toUpperCase();
 }
 
 /** The save inside a code, or null if it is not a sensible one. */
 export function decode(code) {
   const bits = String(code || '').trim().toLowerCase().split('-');
-  if (bits.length !== KEYS.length + 2 || bits[0] !== PREFIX.toLowerCase()) return null;
-  const parts = bits.slice(1, -1);
-  if (check(parts) !== bits[bits.length - 1] || !parts.every(p => /^[0-9a-z]{1,6}$/.test(p))) return null;
-  return clean(Object.fromEntries(KEYS.map((k, i) => [k, parseInt(parts[i], 36)])));
+  if (bits.shift() !== PREFIX.toLowerCase()) return null;
+  const sum = bits.pop(), old = bits.length === OLD_KEYS.length, keys = old ? OLD_KEYS : KEYS;
+  if (check(bits) !== sum || bits.length !== keys.length + (old ? 0 : 1)) return null;
+  const hex = old ? '' : bits.pop();
+  if (!bits.every(p => /^[0-9a-z]{1,6}$/.test(p)) || !/^([0-9a-f]{2}){0,48}$/.test(hex)) return null;
+  const name = new TextDecoder().decode(new Uint8Array((hex.match(/../g) || []).map(h => parseInt(h, 16))));
+  return clean({ ...Object.fromEntries(keys.map((k, i) => [k, parseInt(bits[i], 36)])), name });
 }
 
 export function clean(data) {
-  const save = fresh();
-  for (const k of KEYS) if (Number.isFinite(data?.[k])) save[k] = Math.max(0, Math.min(LIMITS[k], Math.round(data[k])));
+  const save = fresh(), from = { ...data, trait: data?.trait ?? data?.who };
+  for (const k of KEYS) if (Number.isFinite(from[k])) save[k] = Math.max(0, Math.min(LIMITS[k], Math.round(from[k])));
+  save.name = cleanName(typeof from.name === 'string' ? from.name : '');
+  if (!save.name) save.made = 0;
   return save;
 }
 
@@ -49,8 +59,12 @@ export function loadWhere() {
 export function storeWhere(where) {
   if (where && !forgotten) try { localStorage.setItem(WHERE, JSON.stringify(where)); } catch { /* private browsing */ }
 }
+/** Somebody new starts at the beginning. */
+export function clearWhere() {
+  try { localStorage.removeItem(WHERE); } catch { /* private browsing */ }
+}
 /** A different save is on its way: whereabouts belong to the old one. */
 export function forgetWhere() {
   forgotten = true;
-  try { localStorage.removeItem(WHERE); } catch { /* private browsing */ }
+  clearWhere();
 }

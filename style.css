@@ -123,16 +123,27 @@ body:not(.touch) #job { bottom: 80px; right: 16px; }
 #talk p, #games p { font-weight: 400; margin: 6px 0; }
 #talk .offer button { background: #2f8f55; }
 /* who you are today */
-#select { position: fixed; inset: 0; display: grid; place-items: safe center; overflow: auto; background: #2b2233dd; padding: 12px; z-index: 6; touch-action: pan-y; }
+#select { position: fixed; inset: 0; display: grid; place-items: safe center; overflow: auto; background: #2b2233dd; padding: 12px; z-index: 9; touch-action: pan-y; }
 #select * { touch-action: pan-y; }
 #select .card { width: min(440px, 100%); padding: 14px; }
 #select h2 { margin: 0; color: #ffd45c; }
-#select .who { display: block; width: 100%; margin-top: 8px; border-radius: 14px; border-color: transparent; background: #4a3d5c; padding: 8px 12px; text-align: left; line-height: 1.3; }
-#select .who[aria-pressed="true"] { border-color: #ffd45c; background: #5a4a72; }
-#select .who i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; margin-right: 8px; }
-#select .who p { margin: 3px 0; font-weight: 400; font-size: 13px; }
-#select .who small { color: #9fe0b4; font-size: 12px; }
-#select .go { position: sticky; bottom: 0; margin-top: 12px; font-size: 20px; padding: 8px 40px; background: #2f8f55; }
+#select .you { position: sticky; top: -12px; z-index: 1; display: flex; align-items: center; gap: 12px; background: #2b2233; padding: 6px 0; }
+#select .you canvas { width: 118px; height: 150px; flex: none; border-radius: 14px; background: #7fb2d6; }
+#select .you div { flex: 1; min-width: 0; }
+#select input { font: inherit; font-size: 18px; width: 100%; box-sizing: border-box; margin-top: 10px; border: 3px solid #fff; border-radius: 10px; padding: 8px 10px; text-align: center; user-select: text; -webkit-user-select: text; }
+#select h3 { margin: 10px 0 4px; font-size: 14px; text-align: left; color: #9fe0b4; }
+#select .said { min-height: 18px; margin: 4px 0 0; font-size: 13px; color: #ffb4a0; }
+#select .fair { font-weight: 400; font-size: 12px; }
+#select .styles, #select .colours { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+#select .styles button, #select .colours button, #select .traits button { margin: 0; min-width: 0; min-height: 40px; padding: 4px; border-radius: 10px; border-color: transparent; background: #4a3d5c; font-size: 12px; }
+#select .traits { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#select .traits b, #select .traits small { display: block; }
+#select .traits b { font-size: 14px; }
+#select .traits small { font-weight: 400; margin-top: 2px; }
+#select button[aria-pressed="true"] { border-color: #ffd45c; }
+#select .foot { position: sticky; bottom: -12px; display: flex; gap: 10px; justify-content: center; align-items: center; background: #2b2233; padding: 10px 0 6px; }
+#select .foot button { margin: 0; }
+#select .go { font-size: 20px; padding: 8px 40px; background: #2f8f55; }
 .savepanel { display: grid; gap: 8px; justify-items: center; }
 .savepanel code { font-size: 12px; user-select: text; -webkit-user-select: text; word-break: break-all; }
 .savepanel form { display: flex; gap: 6px; }

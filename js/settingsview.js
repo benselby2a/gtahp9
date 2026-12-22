@@ -1,7 +1,9 @@
 // The settings card, opened from the title screen or the big map.
 import { SETTINGS_UI as T } from './noticetext.js';
 import { savePanel } from './savepanel.js';
-import { STORY_UI, MISSIONS, CAST } from './storytext.js';
+import { STORY_UI, MISSIONS, CAST, MAKER } from './storytext.js';
+import { askCharacter } from './charscreen.js';
+import { store } from './save.js';
 import { settings, keep, rebind, fresh, keyName, KEY_ACTIONS } from './settings.js';
 
 const $ = id => document.getElementById(id);
@@ -60,6 +62,11 @@ export function createSettingsView(game) {
     return [el('h2', '', L.title), list, el('p', '', L.extra.replace('{jobs}', story.save.jobs).replace('{gnomes}', gnomes).replace('{of}', story.gnomeCount))];
   }
 
+  function changeLook() {
+    const save = game.story.save;
+    askCharacter(save, ({ hair, top, legs }) => { Object.assign(save, { hair, top, legs }); store(save); }, { edit: true });
+  }
+
   function draw(focus) {
     if (sub) {
       const page = el('div', 'card');
@@ -78,6 +85,7 @@ export function createSettingsView(game) {
       toggle(T.still, settings.still, () => { settings.still = !settings.still; }),
       toggle(T.safe, settings.safe, () => { settings.safe = !settings.safe; }),
       cycle(T.sky, T.skies, settings.sky, next => { settings.sky = next; }),
+      ...(game.story.save.made ? [button(MAKER.edit, changeLook, 'wide')] : []),
       button(STORY_UI.log.title, () => { sub = 'log'; draw(); }, 'wide'),
       button(STORY_UI.saved, () => { sub = 'saved'; draw(); }, 'wide'));
     const keys = el('div', 'keylist');
@@ -97,7 +105,7 @@ export function createSettingsView(game) {
 
   // ahead of the game's own handler, so that the key being chosen doesn't also do something
   addEventListener('keydown', e => {
-    if (root.hidden || (e.target.tagName === 'INPUT' && e.target.type !== 'range')) return;
+    if (root.hidden || !$('select').hidden || (e.target.tagName === 'INPUT' && e.target.type !== 'range')) return;
     if (waiting) {
       e.preventDefault(); e.stopImmediatePropagation();
       const action = waiting;
