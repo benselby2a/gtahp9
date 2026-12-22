@@ -79,6 +79,15 @@ export function createFolk(world, seed = SEED + 13) {
     g.epoch = (g.epoch + 1) & 255;
   }
 
+  /** Water from a passing car: whoever of ours is close enough gets it. */
+  function soak(e) {
+    for (const w of list) {
+      if (w.off || w.remote || w.slot === GOOSE || w.state === TALK || w.set === SET.splashed && w.sayT > 0 || Math.hypot(w.x - e.x, w.y - e.y) > 4.5) continue;
+      say(w, SET.splashed, decks.draw(SET.splashed));
+      w.cool = 6; w.shoutCool = 25;
+    }
+  }
+
   /** Somebody has given them cause. */
   function provoke(w, trigger, player) {
     if (w.cool > 0 || w.state === TALK) return;
@@ -212,6 +221,7 @@ export function createFolk(world, seed = SEED + 13) {
    */
   function step(ctx, dt, events = []) {
     ctx.quiet = (step.quiet = (step.quiet || 0) - dt);
+    for (const e of events) if (e.type === 'splash') soak(e);
     for (const w of list) {
       if (w.off) continue;
       if (!w.remote) {

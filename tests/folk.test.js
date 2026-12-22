@@ -127,4 +127,27 @@ test('bubbles stack without covering one another', () => {
   assert.equal(new Set([1, 2, 3, 4].map(id => colourFor(taken, id, ['a', 'b', 'c', 'd']))).size, 4);
 });
 
+test('driving through a puddle soaks whoever is beside it', () => {
+  const game = quietGame();
+  const w = game.folk.active().find(o => !o.loose && o.slot !== GOOSE);
+  const p = game.puddles.list.find(p => Math.hypot(p.x - w.x, p.y - w.y) > 0);
+  Object.assign(w, { x: p.x + 2, y: p.y, state: 0, sayT: 0 });
+  const car = createCar('hatch', p.x, p.y - 0.75, 0);
+  car.vx = 12;
+  const events = [];
+  game.puddles.step([car], 1, events);
+  assert.equal(events[0]?.type, 'splash');
+  game.folk.step({ id: 1, me: { x: w.x, y: w.y }, players: [{ id: 1, x: w.x + 20, y: w.y }], cars: [], loose: { list: [] }, spawning: false }, DT, events);
+  assert.equal(w.set, SET.splashed);
+});
+
+test('pigeons take off from a car and come back once it is quiet', () => {
+  const game = quietGame();
+  const f = game.pigeons.flocks[0];
+  game.pigeons.step([{ x: f.x + 5, y: f.y, car: true, speed: 8 }], DT);
+  assert.equal(f.state, 'flying');
+  for (let i = 0; i < 30 / DT; i++) game.pigeons.step([], DT);
+  assert.equal(f.state, 'sitting');
+});
+
 await run('folk');

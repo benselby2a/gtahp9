@@ -54,6 +54,8 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/animals.js`, `js/sharefolk.js` | dogs, cats, Gerald; who looks after which person |
 | `js/chatter.js`, `js/stack.js` | which line comes next (words in `text.js`); fitting bubbles together |
 | `js/folkview.js` | people and animals on screen, one mesh each |
+| `js/puddles.js`, `js/pigeons.js` | where water lies and who splashes; pigeons taking off |
+| `js/skids.js`, `js/fxview.js` | skid marks and tyre smoke; puddles, splashes, pigeons and crash words |
 | `js/furniture.js`, `js/loose.js`, `js/trains.js`, `js/daynight.js` | breakable street things; spilt loads; trains; time of day |
 | `js/trafficview.js`, `js/streetview.js`, `js/trainview.js`, `js/night.js`, `js/bubbles.js` | what each of those looks like; speech bubbles |
 | `js/sharetraffic.js` | who looks after which traffic car, and handing it over |

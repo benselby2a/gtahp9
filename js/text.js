@@ -223,8 +223,21 @@ const PROVOKED = [
 ];
 const GOOSE = ['HONK.', 'HONK HONK.', 'Hissssss.', 'HONK!', 'HONK?', 'Hsss. HONK.'];
 
+const SPLASHED = [
+  'My good slacks!', 'I’ve only just dried out from Tuesday!', 'Oh, lovely. Gutter soup.', 'That went in my ear!',
+  'I’m drenched! I’m minuting it!', 'My perm!', 'Thank you SO much.', 'These were suede!',
+  'Now I’m all soggy. So is my list.', 'That puddle was minding its business!', 'I didn’t ask for a bath!', 'Right down the wellington.',
+];
+
+/** What pops out of a crash, a smash or a puddle. */
+export const BANGS = {
+  crash: ['BONK!', 'CRUNCH!', 'KERPOW!', 'THWACK!', 'DOINK!'],
+  smash: ['CRACK!', 'CLONK!', 'TWANG!'],
+  splash: ['SPLOSH!', 'SPLASH!'],
+};
+
 /** Indexed by the set numbers in chatter.js. */
 export const LINES = {
   1: { list: PASSING }, 2: { list: CHATS }, 3: { list: DOGGY }, 4: { list: EXCUSES },
-  5: { list: BLOCKED, grouped: true }, 6: { list: PROVOKED, grouped: true }, 7: { list: GOOSE },
+  5: { list: BLOCKED, grouped: true }, 6: { list: PROVOKED, grouped: true }, 7: { list: GOOSE }, 8: { list: SPLASHED },
 };

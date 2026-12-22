@@ -10,6 +10,8 @@ import { createLoose } from './loose.js';
 import { SOLO_START } from './daynight.js';
 import { createFolk } from './townsfolk.js';
 import { createCats } from './animals.js';
+import { createPuddles } from './puddles.js';
+import { createPigeons } from './pigeons.js';
 
 const START_NAME = 'Vinny & Ted';
 const PARKED = 90;
@@ -27,6 +29,8 @@ export function createGame(map) {
     traffic: createTraffic(world), trains: createTrains(map), carriages: [], queue: [], loose: createLoose(), clock: SOLO_START, clockOffset: null, want: undefined, wantFolk: undefined };
   game.folk = createFolk(world);
   game.cats = createCats(world, cars.slice(1), game.folk.ground.quiet);
+  game.puddles = createPuddles(world);
+  game.pigeons = createPigeons(game.folk.ground.paths, game.folk.ground.pose, start.person);
   return game;
 }
 
@@ -55,6 +59,13 @@ function folkContext(game, now) {
     players.push(who(q.id, car || q.person, !!q.foot));
   }
   return { id, me: players[0], players, cars: game.all, loose: game.loose, want: game.wantFolk, spawning: !game.share?.settling(now) };
+}
+
+// whatever might frighten a pigeon: they are used to the traffic, but not to you
+function movers(game) {
+  const out = game.all.filter(c => c.driver !== 'ai' && Math.abs(c.vx) + Math.abs(c.vy) > 2).map(c => ({ x: c.x, y: c.y, car: true, speed: Math.hypot(c.vx, c.vy) }));
+  players(game).forEach((p, i) => out.push({ x: p.x, y: p.y, car: false, speed: i || game.car ? 2 : Math.hypot(game.person.vx, game.person.vy) }));
+  return out;
 }
 
 /** Somebody has sounded a horn: people nearby have views. */
@@ -237,8 +248,10 @@ export function stepGame(game, input, dt) {
     const c = game.car;
     Object.assign(game.person, { px: game.person.x, py: game.person.y, x: c.x, y: c.y, lv: c.lv, a: c.a, pa: c.pa });
   } else stepPerson(game.world, game.person, input, game.all, dt);
+  game.puddles.step(game.all, game.time, game.events);
   game.folk.step(folkContext(game, performance.now()), dt, game.events);
   game.cats.step(game.clock, game.all, game.world.broken, dt);
+  game.pigeons.step(movers(game), dt);
   shoved(game);
   spills(game);
   game.loose.step(game.world, game.all, dt);

@@ -110,7 +110,7 @@ export function createFolkView(scene, game) {
       if (pose === 'stand' && w.sayT > 0) {
         const t = temperOf(w.seed);
         if (w.set === SET.provoked || w.set === SET.blocked) pose = t === 1 ? 'folded' : t === 2 ? 'filming' : t === 3 ? 'waving' : 'stand';
-        else if (w.set === SET.passing || (w.loose && w.set === SET.dog)) pose = 'waving';
+        else if (w.set === SET.passing || w.set === SET.splashed || (w.loose && w.set === SET.dog)) pose = 'waving';
         else if (w.state === TALK && w.part === 1) pose = 'waving';
       }
       const look = w.seed % LOOKS;

@@ -13,6 +13,8 @@ import { createStreet } from './streetview.js';
 import { createTrainView } from './trainview.js';
 import { createNight } from './night.js';
 import { createBubbles } from './bubbles.js';
+import { createSkids } from './skids.js';
+import { createEffects } from './fxview.js';
 import { createFolkView } from './folkview.js';
 import { rng, SEED, lerp, wrap, clamp, inPoly, nearSeg } from './util.js';
 import { roadAt, buildingAt, MAIN } from './world.js';
@@ -46,6 +48,7 @@ export function createRenderer(canvas, game) {
   const signs = makeSigns(game.world);
   const traffic = createTrafficView(scene, game), street = createStreet(scene, town, game), drawTrains = createTrainView(scene, game);
   const folk = createFolkView(scene, game);
+  const skids = createSkids(scene), fx = createEffects(scene, game);
   const night = createNight(scene, camera, town, game), bubbles = createBubbles(document.getElementById('bubbles'), camera);
   const view = { span: 40, x: game.person.x, y: game.person.y, shake: 0, level: 0, yaw: 0, tilt: 0 };
 
@@ -140,6 +143,8 @@ export function createRenderer(canvas, game) {
     street.update(dt);
     drawTrains();
     folk.draw(blend, dt, view);
+    skids.update(game.all, view, dt, LEVELS[view.level].wheels);
+    fx.draw(dt, view);
     const driven = traffic.driven();
     game.cars.forEach((c, i) => { if (c.driver) driven.push([cars[i], c]); });
     night.update(driven);
@@ -171,8 +176,12 @@ export function createRenderer(canvas, game) {
     return false;
   }
 
+  const onView = o => Math.hypot(o.x - view.x, o.y - view.y) < 40;
   function effect(e) {
     const mine = e.car && e.car === game.car;
+    if (e.type === 'splash' && onView(e)) { fx.splash(e); if (mine) fx.shout('splash', e.x, e.y); }
+    else if (e.type === 'crash' && e.speed > 6 && onView(e)) fx.shout('crash', e.x, e.y);
+    else if (e.type === 'smash' && onView(e)) fx.shout('smash', e.x, e.y);
     if (e.type === 'smash') {
       setBroken(town, e.solid.id, true);
       if (e.solid.kind === 'prop') { street.knock(e.solid, e.vx, e.vy); bits.burst(e.x, e.y, 0xd8dbe0, 6, 0.2); }
