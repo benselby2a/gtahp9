@@ -37,7 +37,6 @@ export const UI = {
     replaced: 'You joined this room from somewhere else.',
   },
   mapTitle: 'Beaconsfield',
-  credit: 'Map data © OpenStreetMap contributors',
   keys: 'WASD or arrows to move · E get in or out · Space handbrake · Shift run · H horn · M map',
   touch: 'Left thumb to walk, or drag left and right to steer · pedals on the right · tap the little map for the big one',
   broke: 'Something has gone wrong. The parish council has been informed.',

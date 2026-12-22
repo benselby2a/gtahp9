@@ -22,7 +22,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 - Schools and nurseries: plain unnamed buildings, no pedestrians, no missions.
 - Cartoon violence only: people are knocked out and get up again.
 - Don't write anyone's home address or postcode into the repo.
-- Keep the OpenStreetMap credit on the main menu. It is hidden while playing.
+- No map credit on screen (the user asked, 2026-12-22). The OpenStreetMap credit stays in `README.md`.
 
 ## Saving tokens
 - **Never open or print `map.js`, `tools/osm/` or `lib/`.** Query the map with a short Node script that prints a few lines.

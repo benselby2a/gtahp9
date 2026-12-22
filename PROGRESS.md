@@ -10,7 +10,7 @@
 - Rooms of 4 by code or link; names and shirt colours; friends on both maps; shared cars, bumps, shoved parked cars, broken hedges and horn.
 - Rejoins after a reload or a dropped line. Solo play needs no server.
 - Shop signs use real names (user's choice). Van slogans in `docs/design.md` were written for parody names: check them in 3a.
-- Stage 2b: varied roofs, chimneys, doors, shopfronts; kerbs, markings, crossings, gardens; rounder cars with steering wheels and brake lights; people from parts. Map credit on the main menu only.
+- Stage 2b: varied roofs, chimneys, doors, shopfronts; kerbs, markings, crossings, gardens; rounder cars with steering wheels and brake lights; people from parts. Map credit is in the README only.
 - Detail is built per tile near you (`town.detail`) and drops with the quality level.
 - Version and commit time bottom left. A room only takes players on the same build.
 - Tests: `node tests/run.js` (~2 s); `node tests/e2e-rooms.mjs` (~25 s, local Worker, 150 ms lag and jitter).
