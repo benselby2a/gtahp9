@@ -1,6 +1,7 @@
-// Keeps a copy of the game on the device, so that it opens with no signal. The network is
-// always tried first, so that nobody is left on an old build that their friends can't join.
-const CACHE = 'bucks';
+// Keeps a copy of the game on the device, so that it opens with no signal. Each start tries
+// to fetch the whole game afresh, so that nobody is left on an old build. A page is only ever
+// given files from one complete copy, never a mix of old and new.
+const META = 'bucks-meta';      // remembers which copy is which
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'map.js',
   'lib/three.module.min.js', 'lib/three.core.min.js',
@@ -10,12 +11,57 @@ const FILES = [
     + 'sharetraffic skids smooth stack streetview text town townsfolk traffic trafficview trains trainview util vehicles version wake world')
     .split(' ').map(name => `js/${name}.js`),
 ];
-const PATIENCE = 4000;      // on a poor signal, use our copy rather than wait
+const PATIENCE = 4000;          // on a poor signal, use the saved copy rather than wait
+
+async function read(key) {
+  const entry = await (await caches.open(META)).match(key);
+  return entry ? entry.text() : null;
+}
+const write = async (key, value) => (await caches.open(META)).put(key, new Response(value));
+const fetching = new Set();
+
+/** Fetches every file into a new cache. Its name, once all are in; if any fails, nothing is kept. */
+async function download() {
+  const name = `bucks-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  fetching.add(name);
+  try {
+    const cache = await caches.open(name);
+    await cache.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' })));
+    await write('ready', name);
+    return name;
+  } catch (error) {
+    await caches.delete(name);
+    throw error;
+  } finally {
+    fetching.delete(name);
+  }
+}
+
+// throw away copies that nothing will use again
+async function tidy() {
+  const keep = new Set([META, await read('current'), await read('ready'), ...fetching]);
+  for (const name of await caches.keys()) if (name.startsWith('bucks') && !keep.has(name)) await caches.delete(name);
+}
+
+/** Choose the copy a page that is just starting will be built from. */
+async function choose(update) {
+  const slow = new Promise(resolve => setTimeout(resolve, PATIENCE, null));
+  let name = await Promise.race([update.catch(() => null), slow]);
+  // too slow or no signal: one that finished late last time, else the one we have
+  name ||= await read('ready') || await read('current') || await update.catch(() => null);
+  if (name) await write('current', name);
+  await tidy();
+  return name;
+}
+
+async function from(name, request) {
+  const copy = name && await (await caches.open(name)).match(request);
+  return copy || fetch(request);
+}
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
-    const cache = await caches.open(CACHE);
-    await cache.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' })));
+    await write('current', await download());
     await self.skipWaiting();
   })());
 });
@@ -23,24 +69,13 @@ self.addEventListener('activate', event => event.waitUntil(self.clients.claim())
 
 self.addEventListener('fetch', event => {
   const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
-  const page = request.mode === 'navigate';
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE);
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== location.origin) return;
+  if (request.mode === 'navigate') {
     // an invite link is the same page whatever follows the question mark
-    const kept = () => cache.match(request, { ignoreSearch: page });
-    const fresh = fetch(request.url, { cache: 'no-cache' }).then(async response => {
-      if (response.ok && !(page && new URL(request.url).search)) await cache.put(request, response.clone());
-      return response;
-    });
-    event.waitUntil(fresh.catch(() => {}));
-    const slow = new Promise(resolve => setTimeout(resolve, PATIENCE)).then(kept);
-    try {
-      return await Promise.race([fresh, slow.then(copy => copy || fresh)]);
-    } catch (error) {
-      const copy = await kept();
-      if (copy) return copy;
-      throw error;
-    }
-  })());
+    if (!/(\/|index\.html)$/.test(url.pathname)) return;
+    const update = download();
+    event.waitUntil(update.catch(() => {}));      // let a slow one finish, for next time
+    event.respondWith(choose(update).then(name => from(name, 'index.html')));
+  } else event.respondWith(read('current').then(name => from(name, request)));
 });

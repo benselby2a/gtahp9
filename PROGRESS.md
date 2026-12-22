@@ -12,7 +12,7 @@
 - About 25 pedestrians near you (fewer on low detail): they chat when you walk up, shout at fast cars, jump clear, and react to being blocked, bumped, honked at, followed or nearly run over, by temperament.
 - Dogs on leads and loose in parks, cats on walls, bins and bonnets, Gerald in the Old Town. Spilled sausage rolls draw dogs; fish and chips draw Gerald. None can be run over.
 - Skid marks, tyre smoke, puddle splashes, pigeons and comic crash words.
-- iPhone home screen: opens offline (solo), full screen, screen stays awake, sound returns after switching apps.
+- iPhone home screen: takes a new build whole or not at all, opens offline (solo), full screen, screen stays awake, sound returns after switching apps.
 - Speech bubbles stack, with a colour per speaker when several talk.
 - Stage 2b: varied roofs, chimneys, doors, shopfronts; kerbs, markings, crossings, gardens; rounder cars with steering wheels and brake lights; people from parts. Map credit is in the README only.
 - Tests: `node tests/run.js` (about a minute); `node tests/e2e-rooms.mjs` (~25 s, local Worker, 150 ms lag and jitter).
