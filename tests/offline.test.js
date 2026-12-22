@@ -35,9 +35,9 @@ function device() {
   const self = { addEventListener: (type, fn) => { handlers[type] = fn; }, skipWaiting() {}, clients: { claim() {} } };
   const location = { origin: new URL(SITE).origin };
   const Request = function (path) { return { url: url(path), method: 'GET' }; };
-  // the four seconds of patience pass at once, after anything that is not held up
+  // the four seconds of patience pass at once if something is held up, and not at all otherwise
   new Function('self', 'caches', 'fetch', 'location', 'Request', 'setTimeout', source)(
-    self, caches, fetch, location, Request, (fn, ms, value) => setTimeout(fn, 20, value));
+    self, caches, fetch, location, Request, (fn, ms, value) => net.slow && setTimeout(fn, 20, value));
   const ask = async (path, mode = 'cors') => {
     let reply;
     handlers.fetch({ request: { url: SITE + path, method: 'GET', mode }, respondWith: p => { reply = p; }, waitUntil() {} });
@@ -45,7 +45,7 @@ function device() {
   };
   const install = async () => { let done; handlers.install({ waitUntil: p => { done = p; } }); await done; };
   const start = async () => [await ask('?room=ABCDE', 'navigate'), await ask('map.js'), await ask('js/main.js')];
-  return { net, stores, install, start, ask };
+  return { net, stores, install, start, ask, open };
 }
 const all = build => [`${build}:index.html`, `${build}:map.js`, `${build}:js/main.js`];
 
@@ -82,7 +82,8 @@ test('on a slow signal it is all old, never a mix, and the new one is there next
   assert.equal(await d.ask('', 'navigate'), 'one:index.html');
   arrive();
   d.net.slow = null;
-  await new Promise(r => setTimeout(r, 10));      // the late download finishes
+  const saved = async () => (await (await d.open('bucks-meta')).match(SITE + 'ready')).text();
+  for (const was = await saved(); await saved() === was;) await new Promise(r => setTimeout(r, 5));      // the late download finishes
   assert.equal(await d.ask('map.js'), 'one:map.js', 'the page that is loading keeps to its copy');
   d.net.down = true;
   assert.deepEqual(await d.start(), all('two'));
