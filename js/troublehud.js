@@ -36,6 +36,10 @@ export function createTroubleHud(game) {
     arms.hidden = !open;
     if (open) list();
   }
+  // a second button, when what the card is about can be had another go at
+  const again = $('again');
+  let retry = null;
+  again.addEventListener('click', () => { if (performance.now() - opened > 500) { card.hidden = true; retry?.(); } });
   // not too quick, or a thumb already on its way down dismisses it unread
   button.addEventListener('click', () => { if (performance.now() - opened > 500) card.hidden = true; });
   addEventListener('keydown', e => { if (!card.hidden && e.code === 'Enter' && performance.now() - opened > 800) card.hidden = true; });
@@ -49,6 +53,7 @@ export function createTroubleHud(game) {
     title.textContent = heading;
     words.textContent = line;
     card.hidden = false;
+    again.hidden = true;
     opened = performance.now();
     notice.hidden = true;
     stars.hidden = true;
@@ -59,6 +64,8 @@ export function createTroubleHud(game) {
     menu, say,
     /** The big card, for the end of a job. */
     caught(heading, line) { caught(heading, line); },
+    /** Put a button on the card that is up. */
+    offer(label, act) { retry = act; again.textContent = label; again.hidden = false; },
     /** By number, as listed. */
     pick(n) { const w = game.trouble.weapons, i = w.carried()[n]; if (i !== undefined) { w.select(i); arms.hidden = true; } },
     event(e) {

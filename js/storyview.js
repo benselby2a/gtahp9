@@ -51,7 +51,6 @@ const PROPS = {
     for (let i = 0; i < 8; i++) s.box(0, 2.7, -2.1 + i * 0.6, 0.2, 0.35, 0.6, i % 2 ? 0x2b2233 : 0xffd45c);
   }),
   // colour-safe: somebody with a job gets a blue exclamation mark, not the gold arrow
-  bang: () => solid(s => { s.post(0, 0, 0.42, 0.42, -0.1, 1.5, 0x1d6fd8, 8, 1.5); s.post(0, 0, 0.45, 0.45, -1.1, -0.5, 0x1d6fd8, 8); }),
   stall: () => solid(s => {
     s.box(0, 0.5, 0, 0.9, 1, 3, 0x7a5a3a, 0xd8b27a);
     for (const z of [-1.55, 1.55]) for (const x of [-0.8, 0.6]) s.box(x, 1.4, z, 0.14, 2.8, 0.14, 0x2f5f4a);
@@ -74,11 +73,13 @@ export function createStoryView(scene, game) {
   const person = look => { const m = personModel({ ...CROWN, ...look }); m.visible = false; scene.add(m); return m; };
 
   const cast = Object.entries(story.places.haunts).map(([id, at]) => {
-    const model = person(LOOKS[id]), tag = nameTag(CAST[id].name, 0x4a3d5c), flag = mesh('flag'), gold = flag.geometry;
+    const model = person(LOOKS[id]), tag = nameTag(CAST[id].name, 0x4a3d5c);
+    // a ! over anybody with something for you: gold for something new, grey for the rest
+    const badges = { fresh: nameTag('!', 0xe8a000), safe: nameTag('!', 0x1d6fd8), more: nameTag('!', 0x6a6478) };
     model.position.set(at.x, 0, at.y);
-    flag.position.set(at.x, 4, at.y);
+    for (const b of Object.values(badges)) { b.visible = false; scene.add(b); }
     scene.add(tag);
-    return { id, at, model, tag, flag, gold, line: 0, near: false, since: 0 };
+    return { id, at, model, tag, badges, line: 0, near: false, since: 0 };
   });
 
   // markers on the ground where the step wants you
@@ -254,9 +255,17 @@ export function createStoryView(scene, game) {
     for (const c of cast) {
       const show = near(c.at, view), d = Math.hypot(c.at.x - me.x, c.at.y - me.y);
       c.model.visible = show;
-      c.flag.visible = show && story.waiting(c.id);
-      c.flag.position.y = 4.4 + Math.sin(beat * 3) * 0.4;
-      c.flag.geometry = settings.safe ? geometry('bang') : c.gold;
+      const offer = show && !game.modes.on && story.offers(c.id)[0];
+      const kind = !offer ? null : offer.kind === 'mission' && !offer.again ? (settings.safe ? 'safe' : 'fresh') : 'more';
+      for (const [name, badge] of Object.entries(c.badges)) {
+        badge.visible = name === kind;
+        if (!badge.visible) continue;
+        const h = view.span * (kind === 'more' ? 0.045 : 0.065);
+        badge.position.set(c.at.x, 3.3, c.at.y);
+        badge.scale.set(h * badge.userData.aspect, h, 1);
+        // above the name, and bobbing
+        badge.center.set(0.5, -1 - Math.sin(beat * 3) * 0.12);
+      }
       c.tag.visible = show && d < NAMED;
       if (c.tag.visible) {
         const h = view.span * 0.03;

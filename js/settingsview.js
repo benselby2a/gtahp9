@@ -1,7 +1,7 @@
 // The settings card, opened from the title screen or the big map.
 import { SETTINGS_UI as T } from './noticetext.js';
 import { savePanel } from './savepanel.js';
-import { STORY_UI } from './storytext.js';
+import { STORY_UI, MISSIONS, CAST } from './storytext.js';
 import { settings, keep, rebind, fresh, keyName, KEY_ACTIONS } from './settings.js';
 
 const $ = id => document.getElementById(id);
@@ -16,7 +16,7 @@ const button = (text, act, className = '') => {
 export function createSettingsView(game) {
   const root = $('settings');
   let waiting = null;          // the action that the next key press is for
-  let saving = false;          // on the saved game page
+  let sub = null;              // on a page of its own: 'saved' or 'log'
 
   const row = (label, control) => {
     const r = el('label', 'set');
@@ -47,10 +47,24 @@ export function createSettingsView(game) {
     return row(label, c);
   };
 
+  function missionLog() {
+    const L = STORY_UI.log, story = game.story, list = el('ul', 'log');
+    for (const m of story.log()) {
+      const item = el('li', m.done ? 'done' : m.active ? 'now' : '');
+      item.append(el('span', 'tick', m.done ? '✓' : '○'), el('b', '', MISSIONS[m.id].title),
+        el('small', '', `${L.from.replace('{name}', CAST[m.who].name)} ${m.active ? L.active : m.locked ? L.locked : L.idle}`));
+      list.append(item);
+    }
+    let gnomes = 0;
+    for (let i = 0; i < story.gnomeCount; i++) if (story.save.gnomes & (1 << i)) gnomes++;
+    return [el('h2', '', L.title), list, el('p', '', L.extra.replace('{jobs}', story.save.jobs).replace('{gnomes}', gnomes).replace('{of}', story.gnomeCount))];
+  }
+
   function draw(focus) {
-    if (saving) {
+    if (sub) {
       const page = el('div', 'card');
-      page.append(el('h2', '', STORY_UI.saved), savePanel(game), button(T.back, () => { saving = false; draw(); }, 'primary'));
+      page.append(...(sub === 'log' ? missionLog() : [el('h2', '', STORY_UI.saved), savePanel(game)]),
+        button(T.back, () => { sub = null; draw(); }, 'primary'));
       root.replaceChildren(page);
       return;
     }
@@ -62,7 +76,8 @@ export function createSettingsView(game) {
       toggle(T.still, settings.still, () => { settings.still = !settings.still; }),
       toggle(T.safe, settings.safe, () => { settings.safe = !settings.safe; }),
       cycle(T.sky, T.skies, settings.sky, next => { settings.sky = next; }),
-      button(STORY_UI.saved, () => { saving = true; draw(); }, 'wide'));
+      button(STORY_UI.log.title, () => { sub = 'log'; draw(); }, 'wide'),
+      button(STORY_UI.saved, () => { sub = 'saved'; draw(); }, 'wide'));
     const keys = el('div', 'keylist');
     keys.append(el('h3', '', T.keys), el('p', '', T.keysAbout));
     for (const action of Object.keys(KEY_ACTIONS)) {
@@ -92,7 +107,7 @@ export function createSettingsView(game) {
 
   function open(on = root.hidden) {
     waiting = null;
-    saving = false;
+    sub = null;
     root.hidden = !on;
     if (on) draw();
   }

@@ -8,6 +8,7 @@ import { speedOf } from './vehicles.js';
 import { healthOf } from './damage.js';
 import { perkOf } from './characters.js';
 import { rng, SEED } from './util.js';
+import { pushOut } from './people.js';
 
 export const REACH = { cast: 3, gnome: 1.4, stunt: 25 };
 const GNOME_PAY = 20, ALL_GNOMES = 500, BUMP = 7;
@@ -216,8 +217,27 @@ export function createStory(game, save) {
   /** Mr Cast: who has something new for you, to be flagged. */
   const waiting = who => offers(who).some(o => o.kind === 'mission' && !o.again);
 
+  /** Another go at a mission, from the start: back beside whoever gave it, on foot, nobody after you. */
+  function retry(id) {
+    if (running(state) || game.modes?.on || !STORY.includes(id)) return false;
+    const at = places.haunts[GIVER[id]], p = game.person, c = game.car;
+    if (c) {
+      c.driver = null;
+      game.car = null;
+      if (game.share?.id && !c.ai) game.share.getOut(c);
+    }
+    Object.assign(p, { x: at.x + 1.5, y: at.y + 1.5, px: at.x + 1.5, py: at.y + 1.5, vx: 0, vy: 0, lv: 0 });
+    pushOut(game.world, p, game.all);
+    game.trouble.wanted.clear();
+    request({ id, seed: state?.id === id ? state.seed : 1 + Math.floor(random() * 60000) });
+    return true;
+  }
+
+  /** Every mission, and how you stand with it. */
+  const log = () => STORY.map((id, i) => ({ id, who: GIVER[id], done: !!(save.done & (1 << i)), active: !!running(state) && state.id === id, locked: !unlocked(i) }));
+
   return {
-    places, pets, save, players,
+    places, pets, save, players, retry, log,
     get state() { return state; },
     get step() { return step(); },
     get hosting() { return hosting; },

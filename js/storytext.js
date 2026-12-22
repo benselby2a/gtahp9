@@ -22,6 +22,11 @@ export const STORY_UI = {
   done: 'Job done',
   failed: 'Job failed',
   paid: 'You were paid £{n}.',
+  retry: 'Try again',
+  log: {
+    title: 'Mission log', active: 'Active now', idle: 'Not active', locked: 'Locked until the rest are done', from: 'From {name}.',
+    extra: 'Side jobs done: {jobs}. Gnomes found: {gnomes} of {of}.',
+  },
   gnomes: 'Gnome found: {n} of 25. £{pay}.',
   allGnomes: 'All 25 gnomes! The parish pays a £500 bounty and asks no questions.',
   fair: 'The Charter Fair is in the Old Town today.',

@@ -82,7 +82,7 @@ async function start() {
   const input = createInput(document.body);
   const hud = createHud(game, params.has('fps') ? {} : null, () => tales.guide);
   const trouble = createTroubleHud(game);
-  const tales = createStoryHud(game, view, { say: trouble.say, caught: trouble.caught, open: () => trouble.open });
+  const tales = createStoryHud(game, view, { say: trouble.say, caught: trouble.caught, open: () => trouble.open, offer: trouble.offer });
   const sport = createModeHud(game, { caught: trouble.caught, closeMap: () => hud.toggleMap(false) });
   const quality = createQuality(LEVELS.length, view.setQuality);
   if (params.has('fps')) $('fps').hidden = false;

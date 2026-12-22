@@ -30,7 +30,7 @@ function helpText(key) {
 const GATE = 160;      // metres between the 5K's gates, for working out your place
 
 /** say and caught: the notices and cards of troublehud.js. */
-export function createStoryHud(game, view, { say, caught, open: cardOpen }) {
+export function createStoryHud(game, view, { say, caught, open: cardOpen, offer }) {
   const story = game.story, save = story.save;
   const help = createHelp(game);
   let guide = null;
@@ -77,6 +77,7 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen }) {
       const line = e.what === 'won' ? `${STORY_UI.paid.replace('{n}', e.pay)} ${STORY_UI.notice}. ${m.notice}` : WHY[e.why];
       // an arrest card is already up: don't cover it
       if (cardOpen()) say(line, 6); else caught(title, line);
+      if (e.what === 'failed') offer(STORY_UI.retry, () => story.retry(e.id));
     } else if (e.what === 'start') say(MISSIONS[e.id].title, 3);
     else if (e.what === 'gnome') say(STORY_UI.gnomes.replace('{n}', e.found).replace('{pay}', e.pay), 4);
     else if (e.what === 'allgnomes') say(STORY_UI.allGnomes, 8);

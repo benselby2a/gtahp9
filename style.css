@@ -237,3 +237,12 @@ body:not(.touch) #repair { bottom: 100px; }
 #loadbar i { display: block; height: 100%; background: #2f8f55; transform-origin: left; transform: scaleX(0); transition: transform 0.3s; }
 #loadfail { display: grid; justify-items: center; gap: 8px; }
 @media (prefers-reduced-motion: reduce) { #drive i { animation: none; transform: translateX(45%); } }
+
+/* the mission log */
+#settings .log { list-style: none; margin: 10px 0; padding: 0; text-align: left; }
+#settings .log li { display: grid; grid-template-columns: 28px 1fr; align-items: center; padding: 6px 0; border-bottom: 1px solid #ffffff22; }
+#settings .log .tick { grid-row: span 2; font-size: 22px; color: #ffffff66; }
+#settings .log li.done .tick { color: #6fe08a; }
+#settings .log li.now b { color: #ffd45c; }
+#settings .log small { font-weight: 400; opacity: 0.85; }
+#again { margin-left: 8px; }

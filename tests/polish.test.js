@@ -161,6 +161,25 @@ test('trains keep left, on their own tracks', () => {
   }
 });
 
+test('a failed mission can be had again from the start, and the log keeps count', () => {
+  const g = createGame(MAP), story = g.story, at = story.places.haunts.marjorie;
+  const run = () => { for (let i = 0; i < 5; i++) stepGame(g, {}, DT); };
+  assert.equal(story.log().length, 6);
+  assert.ok(story.log().every(m => !m.done && !m.active));
+  story.start('train'); run();
+  assert.equal(story.log().find(m => m.id === 'train').active, true);
+  assert.ok(!story.retry('tea'), 'one at a time');
+  story.quit(); run();
+  enterCar(g, g.cars[0]);
+  g.trouble.wanted.atLeast(2);
+  assert.ok(story.retry('train'));
+  run();
+  assert.equal(g.car, null);
+  assert.ok(Math.hypot(g.person.x - at.x, g.person.y - at.y) < 5);
+  assert.equal(g.trouble.wanted.stars, 0);
+  assert.equal(story.state.id, 'train');
+});
+
 test('five jobs are open from the start and the last waits for them', () => {
   const g = createGame(MAP), open = () => ['marjorie', 'joan', 'walter', 'clive', 'desmond']
     .flatMap(who => g.story.offers(who)).filter(o => o.kind === 'mission').map(o => o.id);

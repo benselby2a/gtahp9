@@ -1,8 +1,8 @@
 // What knocks do to a car: dents, then smoke, then flames and a cartoon bang. No drawing here.
 
 export const DAMAGE = {
-  from: 7,            // closing speed below this does nothing
-  each: 1.7,          // points lost per m/s above it
+  from: 9,            // closing speed below this does nothing
+  each: 1.0,          // points lost per m/s above it
   dent: 70, smoke: 40,
   fuse: 4,            // seconds of flames before the bang
   burn: 60,           // and how long it burns after, if nobody comes

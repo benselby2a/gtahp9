@@ -17,11 +17,11 @@
 - Five missions open from the start; the sixth after those five.
 - A loading screen (in `index.html`) from the first moment, with a progress bar and Try again. No parish notices (removed at the user's ask).
 - Screen: road name under the minimap; health and money side by side top right; job bar beside the map on phones.
+- A failed mission offers Try again (back beside its giver). Settings has a Mission log. A ! marks who has a job.
 - Driving jobs, races and cops and robbers fail (or put you out) if your car is destroyed.
 - Shops are real businesses (`js/places.js`): Tesco Express, Waitrose and Sainsbury’s Local (food), Nuts About Bolts (tools, repair kit), Jolly Good Sport (ball, bat). A made-up stall near the start clears the wanted level.
 - Speedometer and car damage bar; a real car servicing business in each area repairs your car (R or the button).
-- Stages 1-5: driving, walking, traffic, people, trouble, story, races, cops and robbers, rooms of 4.
-- Tests: `node tests/run.js` (about 2 minutes); `node tests/e2e-rooms.mjs` (local Worker).
+- Stages 1-5 (driving to rooms of 4). Tests: `node tests/run.js` (about 2 minutes); `node tests/e2e-rooms.mjs` (local Worker).
 
 ## Waiting on the user
 - Playtest on a real iPhone: frame rate, sound, the new controls. No performance work has been measured on a phone.
@@ -29,7 +29,7 @@
 - Stage 5 playtest; a real game of cops and robbers; stage 2's second-device drive on the live site.
 
 ## Not yet confirmed
-- No mission played through by hand. A first-time player has not tried mission 1.
+- Cars were made tougher 2026-12-22 (`js/damage.js`). No mission played through by hand. A first-time player has not tried mission 1.
 
 ## Known oddities
 - Performance scan (2026-12-22): drawing is light (about 100 calls, 130k triangles). Left alone: animals check every car each step; `map.js` (950 KB) and three.js load in full.
