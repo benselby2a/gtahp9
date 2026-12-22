@@ -28,13 +28,15 @@ const unpackId = n => n >= 0x80000000 ? 't' + (n - 0x80000000) : n >= 0x40000000
  * { kind, to, time, foot, horn, x, y, a, lv, cars: [{ i, x, y, a, vx, vy, w, lv }], smashed: [id],
  *   traffic: [{ slot, owner, epoch, gone, rail, drop, spilled, taken, driven, type, colour, x, y, a, vx, vy, link, s, lat, serial, mood, line }],
  *   folk: [{ slot, owner, epoch, gone, loose, shove, dir, seed, dog, x, y, a, state, path, s, set, line, part, target, dx, dy }] }
+ *   note: { } (the story's news, as JSON on the end)
  *   stars, down, feet: [{ id, kind, x, y, a, state }], hits: [{ to, what, target, weapon, a }], shots: [{ weapon, x, y, a }]
  * Byte 0 is left for the server to write the sender's number into.
  */
 export function pack(m) {
   const smashed = (m.smashed || []).slice(-MAX_SMASH), cars = m.cars || [], traffic = (m.traffic || []).slice(0, 124), folk = (m.folk || []).slice(0, 130);
   const feet = (m.feet || []).slice(0, 8), hits = (m.hits || []).slice(0, 12), shots = (m.shots || []).slice(0, 8);
-  const view = new DataView(new ArrayBuffer(HEAD + 1 + cars.length * CAR + 2 + smashed.length * 4 + 1 + traffic.length * TRAFFIC + 1 + folk.length * FOLK
+  const note = m.note ? new TextEncoder().encode(JSON.stringify(m.note)) : new Uint8Array(0);
+  const view = new DataView(new ArrayBuffer(2 + note.length + HEAD + 1 + cars.length * CAR + 2 + smashed.length * 4 + 1 + traffic.length * TRAFFIC + 1 + folk.length * FOLK
     + 2 + 1 + feet.length * FOOT + 1 + hits.length * HIT + 1 + shots.length * SHOT));
   view.setUint8(1, m.kind || STATE);
   view.setUint8(2, m.to || 0);
@@ -107,7 +109,9 @@ export function pack(m) {
     view.setInt16(at + 1, metres(s.x)); view.setInt16(at + 3, metres(s.y)); view.setInt16(at + 5, angle(s.a));
     at += SHOT;
   }
-  return view.buffer.slice(0, at);
+  view.setUint16(at, note.length);
+  new Uint8Array(view.buffer).set(note, at + 2);
+  return view.buffer.slice(0, at + 2 + note.length);
 }
 
 /** The reverse, or null if it is not a sensible message. */
@@ -153,6 +157,8 @@ export function unpack(buffer) {
     for (let n = view.getUint8(at++); n > 0; n--, at += SHOT) {
       m.shots.push({ weapon: view.getUint8(at), x: view.getInt16(at + 1) / 8, y: view.getInt16(at + 3) / 8, a: view.getInt16(at + 5) / 10000 });
     }
+    const size = view.getUint16(at);
+    m.note = size ? JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, at + 2, size))) : null;
     return m;
   } catch { return null; }
 }

@@ -1,0 +1,280 @@
+import { test, run, assert, DT, MAP } from './helpers.js';
+import { createGame, stepGame, startTraffic } from '../js/game.js';
+import { createShare } from '../js/share.js';
+import { build, STORY, PAY, VEHICLE_JOBS } from '../js/missiondata.js';
+import { startRun, judge, stamp, targets } from '../js/missions.js';
+import { encode, decode, fresh } from '../js/save.js';
+import { fairDay, FAIR } from '../js/fair.js';
+import { pack, unpack, STATE } from '../js/protocol.js';
+
+function game(save) {
+  const g = createGame(MAP, save);
+  startTraffic(g);
+  g.want = g.wantFolk = 0;
+  g.traffic.clear();
+  g.folk.clear();
+  return g;
+}
+const G = game();
+const JOBS = ['taxi', 'round', 'ambulance', 'carfire', 'cat', 'stunt', 'lostdog'];
+const ALL = [...STORY, ...JOBS];
+const stepsOf = id => build(id, 1234, G.story.places, MAP);
+
+const carFor = step => step.types?.[0] || (typeof step.car === 'string' ? step.car : step.foot ? null : step.car ? 'hatch' : null);
+const body = (id, step, at, state) => {
+  const car = carFor(step);
+  return { id, x: at.x, y: at.y, foot: !car, car, hp: 100, speed: 0, stars: 0, out: false, knocks: 0, seen: stamp(state) };
+};
+
+/** Plays a mission through: each player takes a share of the spots. */
+function play(id, count) {
+  const steps = stepsOf(id), state = startRun(id, 1234, 1, 0);
+  let clock = 0;
+  for (let n = 0; n < 20000 && !state.result; n++) {
+    const step = steps[state.step];
+    const spots = step.kind === 'take' ? [{ x: 0, y: 0 }] : targets(state, step, clock);
+    const players = [];
+    for (let i = 0; i < count; i++) players.push(body(i + 1, step, spots[i % Math.max(1, spots.length)] || { x: 0, y: 0 }, state));
+    clock += 0.1;
+    judge(state, steps, players, clock, 0.1);
+  }
+  return state;
+}
+
+test('every mission and job can be finished, by one player and by four', () => {
+  for (const id of ALL) {
+    for (const count of [1, 4]) {
+      const s = play(id, count);
+      assert.equal(s.result, 'won', `${id} with ${count}: ${s.result} ${s.why} at step ${s.step}`);
+    }
+    assert.ok(PAY[id] > 0, `${id} has no pay`);
+  }
+});
+
+test('every mission fails if everyone is out, but not if one is left', () => {
+  for (const id of ALL) {
+    const steps = stepsOf(id);
+    for (const count of [1, 4]) {
+      const state = startRun(id, 1234, 1, 0);
+      const players = Array.from({ length: count }, (_, i) => ({ ...body(i + 1, steps[0], { x: 9999, y: 9999 }, state), out: true }));
+      if (count > 1) {
+        players[0].out = false;
+        judge(state, steps, players, 1, 0.1);
+        assert.equal(state.result, '', `${id}: one still standing`);
+        players[0].out = true;
+      }
+      judge(state, steps, players, 2, 0.1);
+      assert.equal(state.why, 'out', id);
+    }
+  }
+});
+
+test('clocks, scratches, bumps and a getaway all fail a run', () => {
+  const nobody = (state, step, more) => ({ ...body(1, step, { x: 9999, y: 9999 }, state), ...more });
+  for (const id of ALL) {
+    const steps = stepsOf(id);
+    steps.forEach((step, i) => {
+      if (!step.limit) return;
+      const state = { ...startRun(id, 1234, 1, 0), step: i };
+      judge(state, steps, [nobody(state, step)], step.limit + 1, 0.1);
+      assert.equal(state.why, 'time', `${id} step ${i}`);
+    });
+  }
+  const range = { ...startRun('range', 1, 1, 0), step: 1, hp: 90 };
+  judge(range, stepsOf('range'), [nobody(range, stepsOf('range')[1], { car: 'suv', foot: false, hp: 80 })], 1, 0.1);
+  assert.equal(range.why, 'scratched');
+  const round = startRun('round', 1, 1, 0), steps = stepsOf('round');
+  judge(round, steps, [nobody(round, steps[0], { knocks: 3 })], 1, 0.1);
+  assert.equal(round.result, '', 'old knocks don’t count');
+  judge(round, steps, [nobody(round, steps[0], { knocks: 4 })], 2, 0.1);
+  assert.equal(round.why, 'spilled');
+  const orders = { ...startRun('orders', 1, 1, 0), step: 1 }, chase = stepsOf('orders');
+  judge(orders, chase, [nobody(orders, chase[1])], 2000, 0.1);
+  assert.equal(orders.why, 'gone');
+});
+
+test('the story’s spots are on the map, clear of buildings and schools, and the same for all', () => {
+  const other = createGame(MAP);
+  const p = G.story.places, q = other.story.places;
+  assert.equal(p.gnomes.length, 25);
+  assert.deepEqual(p.gnomes, q.gnomes);
+  assert.deepEqual(p.haunts, q.haunts);
+  assert.deepEqual(stepsOf('tea')[0].points, build('tea', 1234, q, MAP)[0].points);
+  assert.equal(stepsOf('tea')[0].points.length, 6);
+  for (const at of [...Object.values(p.haunts), ...p.gnomes]) assert.ok(p.open(at.x, at.y, 0.3), `blocked spot ${at.x},${at.y}`);
+  for (const id of ALL) for (const s of stepsOf(id)) for (const at of s.points || (s.at ? [s.at] : [])) assert.ok(Number.isFinite(at.x + at.y), id);
+  assert.ok(p.fiveK.length > 20 && p.stunt.gates.length >= 5, `${p.fiveK.length} ${p.stunt.gates.length}`);
+  const fair = G.fair.at;
+  assert.ok(fair.r >= 8 && Math.hypot(fair.x - MAP.pois.church.x, fair.y - MAP.pois.church.y) < 340, `fair ${fair.x} ${fair.y} ${fair.r}`);
+  assert.equal(Object.keys(VEHICLE_JOBS).length, 4);
+});
+
+test('save codes come back as they went, and nonsense does not', () => {
+  const save = { ...fresh(), who: 3, money: 12345, done: 63, gnomes: 2 ** 25 - 1, dog: 1, jobs: 7 };
+  const code = encode(save);
+  assert.ok(code.length < 40, code);
+  assert.deepEqual(decode(` ${code.toLowerCase()} `), save);
+  assert.equal(decode(code.slice(0, -1) + (code.endsWith('0') ? '1' : '0')), null);
+  for (const bad of ['', 'BKS', 'hello', null]) assert.equal(decode(bad), null);
+});
+
+const at = (g, x, y) => Object.assign(g.person, { x, y, px: x, py: y, vx: 0, vy: 0 });
+const tick = (g, seconds = DT) => { for (let n = 0; n < seconds / DT; n++) stepGame(g, {}, DT); };
+
+test('talking, winning, being paid, and the next one opening', () => {
+  const g = game(), story = g.story;
+  const joan = story.places.haunts.joan;
+  at(g, joan.x + 1, joan.y);
+  assert.equal(story.nearCast(), 'joan');
+  assert.deepEqual(story.offers('joan'), [], 'not yet: the 7:42 comes first');
+  const [first] = story.offers('marjorie');
+  assert.equal(first.id, 'train');
+  story.accept(first);
+  tick(g);
+  assert.equal(story.state.id, 'train');
+  const car = g.cars[0];
+  car.driver = 'player';
+  g.car = car;
+  tick(g, 0.1);
+  assert.equal(story.state.step, 1);
+  const [goal] = story.targets();
+  Object.assign(car, { x: goal.x, y: goal.y, px: goal.x, py: goal.y });
+  const money = g.trouble.money;
+  tick(g);
+  assert.equal(story.state.result, 'won');
+  assert.equal(g.trouble.money, money + PAY.train);
+  assert.equal(story.save.money, g.trouble.money);
+  assert.equal(story.save.done, 1);
+  car.driver = null;
+  g.car = null;
+  assert.equal(story.offers('joan')[0].id, 'tea');
+});
+
+test('being knocked out fails a solo run, and gnomes and the dog are kept', () => {
+  const g = game(), story = g.story;
+  story.start('tea');
+  tick(g);
+  g.trouble.hurt(200);
+  tick(g, 0.1);
+  assert.equal(story.state.why, 'out');
+  const gnome = story.places.gnomes[0];
+  at(g, gnome.x, gnome.y);
+  tick(g);
+  assert.equal(story.save.gnomes, 1);
+  story.accept({ kind: 'adopt' });
+  tick(g);
+  assert.ok(story.save.dog && story.pets.has('mine'));
+});
+
+test('the four characters each have their perk', () => {
+  for (const [who, check] of [[0, g => g.person.pace > 1], [1, g => g.trouble.wanted.quick > 1], [2, g => g.car.grip > 1], [3, g => g.car.tough < 1]]) {
+    const g = game({ ...fresh(), who });
+    g.cars[0].driver = 'player';
+    g.car = g.cars[0];
+    tick(g);
+    assert.ok(check(g), `character ${who}`);
+  }
+});
+
+test('the fair comes every seventh day, with dodgems you can get into', () => {
+  assert.ok(fairDay(0) && !fairDay(3600) && fairDay(3600 * FAIR.every));
+  const g = game();
+  g.clock = 3600 * 2;
+  tick(g);
+  assert.ok(g.fair.dodgems.every(c => c.off));
+  g.clock = 3600 * FAIR.every + 5;
+  tick(g, 3);
+  assert.ok(g.fair.dodgems.every(c => !c.off));
+  for (const c of g.fair.dodgems) assert.ok(Math.hypot(c.x - g.fair.at.x, c.y - g.fair.at.y) <= g.fair.at.r, 'a dodgem got out');
+  assert.ok(Math.hypot(g.fair.dodgems[2].vx, g.fair.dodgems[2].vy) > 0.5, 'nobody is driving');
+});
+
+test('the news fits on the end of an update', () => {
+  const note = { s: startRun('tea', 5, 2, 100.5), me: { car: null }, q: { k: 1, id: 'tea', seed: 3 } };
+  const m = unpack(pack({ kind: STATE, time: 1, x: 1, y: 2, a: 0, lv: 0, note }));
+  assert.deepEqual(m.note, note);
+  assert.equal(unpack(pack({ kind: STATE, time: 1, x: 1, y: 2, a: 0, lv: 0 })).note, null);
+});
+
+/** A tiny stand-in for the room server. */
+function room() {
+  const members = [];
+  let now = 1000, seq = 0;
+  const add = () => {
+    const g = game();
+    const me = { id: ++seq, seq, g };
+    me.share = g.share = createShare(g, data => {
+      if (typeof data === 'string') return;
+      const copy = data.slice(0);
+      new Uint8Array(copy)[0] = me.id;
+      for (const o of members) if (o !== me) o.share.binary(copy.slice(0), now);
+    });
+    const peer = m => ({ id: m.id, seq: m.seq, name: '', colour: 0, car: null });
+    me.share.message({ t: 'welcome', id: me.id, peers: members.map(peer) }, now);
+    for (const o of members) o.share.message({ t: 'join', peer: peer(me) }, now);
+    members.push(me);
+    return me;
+  };
+  const leave = m => {
+    members.splice(members.indexOf(m), 1);
+    for (const o of members) o.share.message({ t: 'leave', id: m.id }, now);
+  };
+  // a hidden game neither steps nor sends
+  const tick = (seconds = 0.5) => {
+    for (let t = 0; t < seconds; t += DT) {
+      now += DT * 1000;
+      for (const m of members) if (!m.hidden) { stepGame(m.g, {}, DT); m.share.step(now, m.g.events); }
+    }
+  };
+  return { add, leave, tick };
+}
+
+test('in a room of four, one run is shared, anyone can finish it, and it outlives the one in charge', () => {
+  const r = room();
+  const [a, b, c, d] = [r.add(), r.add(), r.add(), r.add()];
+  r.tick(1.5);
+  assert.ok(a.g.story.hosting && ![b, c, d].some(m => m.g.story.hosting), 'only the first is in charge');
+  c.g.story.start('tea');
+  r.tick(1.5);
+  for (const m of [a, b, c, d]) assert.equal(m.g.story.state?.id, 'tea', `player ${m.id} has not heard`);
+  const points = a.g.story.stepsFor()[0].points;
+  // three players take a delivery each
+  [b, c, d].forEach((m, i) => at(m.g, points[i].x, points[i].y));
+  r.tick(1.5);
+  for (const m of [a, b, c, d]) assert.equal(m.g.story.state.bits, 7, `player ${m.id}`);
+  r.leave(a);
+  r.tick(1.5);
+  assert.ok(b.g.story.hosting, 'the next eldest takes over');
+  assert.equal(c.g.story.state.bits, 7);
+  const money = d.g.trouble.money;
+  [b, c, d].forEach((m, i) => at(m.g, points[i + 3].x, points[i + 3].y));
+  r.tick(1.5);
+  for (const m of [b, c, d]) assert.equal(m.g.story.state.result, 'won', `player ${m.id}`);
+  assert.equal(d.g.trouble.money, money + PAY.tea);
+  // and somebody who joins afterwards is not paid for it
+  const e = r.add();
+  r.tick(1.5);
+  assert.equal(e.g.trouble.money, 200);
+});
+
+test('if the one in charge hides their game, somebody else carries on, and they catch up after', () => {
+  const r = room();
+  const [a, b] = [r.add(), r.add()];
+  r.tick(1.5);
+  b.g.story.start('tea');
+  r.tick(1.5);
+  a.hidden = true;
+  const points = b.g.story.stepsFor()[0].points;
+  r.tick(6);
+  assert.ok(b.g.story.hosting, 'nobody took over');
+  at(b.g, points[0].x, points[0].y);
+  r.tick(1);
+  assert.equal(b.g.story.state.bits, 1);
+  a.hidden = false;
+  r.tick(2);
+  assert.ok(a.g.story.hosting && !b.g.story.hosting);
+  assert.equal(a.g.story.state.bits, 1, 'progress was lost');
+  assert.equal(b.g.story.state.bits, 1);
+});
+
+await run('story');

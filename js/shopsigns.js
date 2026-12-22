@@ -94,7 +94,6 @@ export function shopSign(text, wall, high) {
   const { canvas, style } = face(text, wide);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  map.center.set(0.5, 0.5);
   const side = new THREE.MeshBasicMaterial({ color: new THREE.Color(style.board).multiplyScalar(0.55) });
   const front = new THREE.MeshBasicMaterial({ map });
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(wide, DEEP, 0.22), [side, side, side, side, front, side]);
@@ -104,13 +103,9 @@ export function shopSign(text, wall, high) {
   const top = Math.max(3.1, Math.min(3.8, high * 0.75)), out = 0.1 + DEEP * cos / 2;
   mesh.position.set(x + nx * out, top - DEEP * sin / 2, y + ny * out);
 
+  // The top of the lettering is always towards the roof, to be read from the street.
   return {
     mesh,
-    /** Seen from behind the building, the lettering turns round so it is never upside down. */
-    face(yaw) {
-      const up = nx * Math.sin(yaw) + ny * Math.cos(yaw);
-      if (Math.abs(up) > 0.15) map.rotation = up < 0 ? Math.PI : 0;
-    },
     dispose() { map.dispose(); side.dispose(); front.dispose(); mesh.geometry.dispose(); },
   };
 }

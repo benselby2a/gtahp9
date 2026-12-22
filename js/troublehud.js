@@ -56,7 +56,9 @@ export function createTroubleHud(game) {
 
   return {
     get open() { return !card.hidden; },
-    menu,
+    menu, say,
+    /** The big card, for the end of a job. */
+    caught(heading, line) { caught(heading, line); },
     /** By number, as listed. */
     pick(n) { const w = game.trouble.weapons, i = w.carried()[n]; if (i !== undefined) { w.select(i); arms.hidden = true; } },
     event(e) {

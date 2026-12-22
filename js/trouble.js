@@ -276,7 +276,7 @@ export function createTrouble(game) {
   function parking(dt) {
     if (game.car) { t.park = null; return; }
     const c = t.was;
-    if (c && !c.off && !c.driver && !t.park && !c.ai && roadAt(game.world, c.x, c.y)) t.park = { car: c, t: 0, done: false };
+    if (c && !c.off && !c.driver && !t.park && !c.ai && !c.spec.toy && roadAt(game.world, c.x, c.y)) t.park = { car: c, t: 0, done: false };
     const p = t.park;
     if (!p || p.done) return;
     if (p.car.driver || p.car.off || speedOf(p.car) > 1) { t.park = null; return; }
@@ -304,7 +304,8 @@ export function createTrouble(game) {
     const car = game.car;
     if (car && car !== t.was) {
       if (t.was) wanted.changedCar();
-      if (['police', 'ambulance', 'fire', 'watch'].includes(car.type)) wanted.atLeast(3);
+      // a parked ambulance or fire engine is the volunteers', and there are jobs to do in it
+      if (car.type === 'police' || car.type === 'watch' || (car.slot !== undefined && (car.type === 'ambulance' || car.type === 'fire'))) wanted.atLeast(3);
       else if (game.events.some(e => e.type === 'jacked' && e.car === car)) wanted.add('jack');
     }
     if (car) t.was = car;

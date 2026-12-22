@@ -1,7 +1,8 @@
 // The other players on screen: their walkers and the name floating over each of them.
 import * as THREE from '../lib/three.module.min.js';
 import { nameTag } from './art.js';
-import { personModel, dropPerson, walk, YOU } from './figures.js';
+import { personModel, dropPerson, walk } from './figures.js';
+import { CHARACTERS } from './characters.js';
 import { COLOURS } from './protocol.js';
 import { DECK_Y } from './town.js';
 import { lerp, wrap } from './util.js';
@@ -23,9 +24,10 @@ export function createFriends(view, game) {
     for (const p of peers.values()) {
       let m = models.get(p.id);
       const label = p.name || UI.someone;
-      if (m && (m.label !== label || m.colour !== p.colour)) { remove(m); m = null; }
+      const who = p.note?.me?.who || 0;
+      if (m && (m.label !== label || m.colour !== p.colour || m.who !== who)) { remove(m); m = null; }
       if (!m) {
-        m = { label, colour: p.colour, person: personModel({ ...YOU, shirt: COLOURS[p.colour] }), tag: nameTag(label, COLOURS[p.colour]) };
+        m = { label, colour: p.colour, who, person: personModel({ ...(CHARACTERS[who] || CHARACTERS[0]).look, shirt: COLOURS[p.colour] }), tag: nameTag(label, COLOURS[p.colour]) };
         view.scene.add(m.person, m.tag);
         models.set(p.id, m);
       }

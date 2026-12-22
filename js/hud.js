@@ -1,5 +1,6 @@
 // What sits on top of the game: minimap, big map, street name, buttons and frame counter.
 import { UI } from './text.js';
+import { STORY_UI } from './storytext.js';
 import { COLOURS, cleanColour } from './protocol.js';
 import { streetAt, DRIVE } from './world.js';
 import { carInReach } from './game.js';
@@ -51,6 +52,10 @@ export function createHud(game, fps) {
     c.fillStyle = '#' + COLOURS[cleanColour(colour)].toString(16).padStart(6, '0');
     c.strokeStyle = '#fff'; c.lineWidth = r * 0.35; c.fill(); c.stroke();
   }
+  function diamond(c, x, y, r, colour = '#ffd45c') {
+    c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath();
+    c.fillStyle = colour; c.strokeStyle = '#2b2233'; c.lineWidth = r * 0.35; c.fill(); c.stroke();
+  }
   const others = () => [...(game.share?.peers.values() || [])].filter(p => p.shown);
 
   function drawMini() {
@@ -72,6 +77,14 @@ export function createHud(game, fps) {
       const d = Math.hypot(dx, dy), rim = size / 2 - size * 0.09;
       if (d > rim) { dx *= rim / d; dy *= rim / d; }
       dot(c, size / 2 + dx * Math.cos(turn) - dy * Math.sin(turn), size / 2 + dx * Math.sin(turn) + dy * Math.cos(turn), p.colour, size * 0.055);
+    }
+    // where the job in hand wants you
+    for (const t of game.story.targets()) {
+      const k = size / span * SCALE;
+      let dx = (t.x - me.x) * k, dy = (t.y - me.y) * k;
+      const d = Math.hypot(dx, dy), rim = size / 2 - size * 0.09;
+      if (d > rim) { dx *= rim / d; dy *= rim / d; }
+      diamond(c, size / 2 + dx * Math.cos(turn) - dy * Math.sin(turn), size / 2 + dx * Math.sin(turn) + dy * Math.cos(turn), size * 0.06);
     }
     arrow(c, size / 2, size / 2, me.a + turn, size * 0.09);
   }
@@ -116,6 +129,9 @@ export function createHud(game, fps) {
       }
       c.restore();
     }
+    // purple for anybody with a new job for you, gold for where the job in hand wants you
+    for (const [who, h] of Object.entries(game.story.places.haunts)) if (game.story.waiting(who)) diamond(c, ...at(h.x, h.y), 8 * ratio / s, '#c58cf0');
+    for (const t of game.story.targets()) diamond(c, ...at(t.x, t.y), 8 * ratio / s);
     for (const p of others()) {
       const [x, y] = at(p.person.x, p.person.y);
       dot(c, x, y, p.colour, 7 * ratio / s);
@@ -129,9 +145,10 @@ export function createHud(game, fps) {
     resize() { pan = null; if (!big.hidden) drawBig(); },
     update(dt) {
       document.body.classList.toggle('driving', !!game.car);
-      const can = game.car || carInReach(game);
+      const talk = !game.car && game.story.nearCast();
+      const can = game.car || talk || carInReach(game);
       button.hidden = !can;
-      if (can) button.textContent = game.car ? UI.getOut : UI.getIn;
+      if (can) button.textContent = game.car ? UI.getOut : talk ? STORY_UI.talk : UI.getIn;
       timer -= dt;
       if (game.car) drawMini();
       if (timer <= 0) {

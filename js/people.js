@@ -14,7 +14,7 @@ export function stepPerson(world, p, control, cars, dt) {
   let mx = control.mx || 0, my = control.my || 0;
   const len = Math.hypot(mx, my);
   if (len > 1) { mx /= len; my /= len; }
-  const max = control.sprint ? WALK.sprint : WALK.speed;
+  const max = (control.sprint ? WALK.sprint : WALK.speed) * (p.pace || 1);
   const k = Math.min(1, WALK.accel * dt);
   p.vx += (mx * max - p.vx) * k;
   p.vy += (my * max - p.vy) * k;

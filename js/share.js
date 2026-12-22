@@ -19,7 +19,7 @@ const still = c => ({ x: c.x, y: c.y, a: c.a, lv: c.lv });
 export function createShare(game, send) {
   const home = game.cars.map(still);
   const peers = new Map(), tracks = new Map();
-  let me = 0, mySeq = Infinity, sent = 0, lastKey = '', pending = null, horn = false;
+  let me = 0, sent = 0, lastKey = '', pending = null, horn = false;
   let loose = new Set(), smashed = [], events = [], joined = 0;
   const traffic = game.traffic && shareTraffic(game), folk = game.folk && shareFolk(game);
   const say = m => send(JSON.stringify(m));
@@ -27,9 +27,10 @@ export function createShare(game, send) {
   const solids = new Map(game.world.trees.map(t => [t.id, t]));
   for (const list of game.world.solids.map.values()) for (const s of list) if (s.id) solids.set(s.id, s);
 
-  function newPeer(p) {
+  // older: here before we were
+  function newPeer(p, older = false) {
     const person = { x: 0, y: 0, a: 0, px: 0, py: 0, pa: 0, lv: 0, vx: 0, vy: 0, stride: 0 };
-    peers.set(p.id, { ...p, person, clock: clock(), walk: track(), foot: true, seen: 0, shown: false, stars: 0, down: false, feet: [] });
+    peers.set(p.id, { ...p, older, note: null, person, clock: clock(), walk: track(), foot: true, seen: 0, shown: false, stars: 0, down: false, feet: [] });
     if (p.car !== null && p.car !== undefined) owned(p.car, p.id);
   }
 
@@ -73,20 +74,19 @@ export function createShare(game, send) {
   function message(m, now) {
     if (m.t === 'welcome') {
       me = m.id;
-      mySeq = Infinity;
       peers.clear();
       if (m.peers.length) { reset(); traffic?.reset(me); folk?.reset(); joined = now; }       // their town is the real one
       else for (const i of [...tracks.keys()]) settle(i);
       // the room's clock, so that everyone has the same time of day and the same trains
       if (m.now) game.clockOffset = m.now - Date.now();
       for (const c of game.cars) if (c.driver === 'peer') Object.assign(c, { driver: null, remote: false });
-      for (const p of m.peers) newPeer(p);
+      for (const p of m.peers) newPeer(p, true);
       if (game.car && !game.car.ai) say({ t: 'claim', car: game.cars.indexOf(game.car) });
       sent = 0;
       lastKey = '';
     } else if (m.t === 'join') {
       // whoever has been here longest tells the newcomer where everything is
-      const eldest = [...peers.values()].every(p => p.seq > mySeq);
+      const eldest = [...peers.values()].every(p => !p.older);
       newPeer(m.peer);
       lastKey = '';
       if (eldest) snapshot(m.peer.id, now);
@@ -127,6 +127,7 @@ export function createShare(game, send) {
       if (solids.has(id)) game.repairs.push(solids.get(id));
       events.push({ type: 'broken', solid: { id } });
     }
+    if (m.note) p.note = m.note;
     if (m.kind === SNAPSHOT) {
       for (const s of m.cars) {
         const c = game.cars[s.i];
@@ -181,7 +182,7 @@ export function createShare(game, send) {
     game.cars.forEach((c, i) => {
       if (Math.hypot(c.x - home[i].x, c.y - home[i].y) > 0.2 || Math.abs(c.a - home[i].a) > 0.05 || damageByte(c) !== 100) cars.push(describe(i));
     });
-    send(pack({ ...self(now), kind: SNAPSHOT, to, cars, smashed: [...game.world.broken] }));
+    send(pack({ ...self(now), kind: SNAPSHOT, to, note: game.story?.note(), cars, smashed: [...game.world.broken] }));
   }
 
   function sendState(now) {
@@ -199,11 +200,12 @@ export function createShare(game, send) {
     const feet = (t?.units.feet || []).map(f => ({ id: f.id, kind: FOOT_KINDS.indexOf(f.kind), x: f.x, y: f.y, a: f.a, state: hurtState(f) }));
     const hits = t?.outbox.splice(0) || [], shots = t?.shots.splice(0) || [];
     const status = { stars: t?.wanted.stars || 0, down: false };
-    const key = JSON.stringify([status.stars, feet.map(f => [f.id, f.x.toFixed(1), f.y.toFixed(1), f.state]), list.map(c => c.hp), s.foot, s.x.toFixed(1), s.y.toFixed(1), s.a.toFixed(2), list.map(c => [c.i, c.x.toFixed(1), c.y.toFixed(1), c.a.toFixed(2)]),
+    const note = game.story?.note();
+    const key = JSON.stringify([note?.q, note?.s, note?.me && [note.me.car, note.me.hp, note.me.out, note.me.knocks, note.me.seen, note.me.dog, note.me.speed < 2.5], status.stars, feet.map(f => [f.id, f.x.toFixed(1), f.y.toFixed(1), f.state]), list.map(c => c.hp), s.foot, s.x.toFixed(1), s.y.toFixed(1), s.a.toFixed(2), list.map(c => [c.i, c.x.toFixed(1), c.y.toFixed(1), c.a.toFixed(2)]),
       theirs.map(t => [t.slot, t.owner, t.gone, t.driven, t.mood, t.x.toFixed(1), t.y.toFixed(1)]),
       people.map(w => [w.slot, w.owner, w.gone, w.set, w.line, w.part, w.x.toFixed(1), w.y.toFixed(1)])]);
     if (key === lastKey && !horn && !smashed.length && !hits.length && !shots.length && now - sent < IDLE) return;
-    send(pack({ ...s, ...status, kind: STATE, horn, cars: list, smashed, traffic: theirs, folk: people, feet, hits, shots }));
+    send(pack({ ...s, ...status, note, kind: STATE, horn, cars: list, smashed, traffic: theirs, folk: people, feet, hits, shots }));
     loose = rollers;
     lastKey = key;
     sent = now;

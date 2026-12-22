@@ -48,7 +48,24 @@ function cabRing(back, front, half) {
 }
 const wheelSpots = (len, wid) => [1, -1].flatMap(end => [1, -1].map(side => ({ x: end * len * 0.31, z: side * (wid / 2 - 0.09), front: end > 0 })));
 
+BODY.dodgem = BODY.float;
+const DODGEMS = [0xd8433b, 0x2f6fd0, 0xf2c13c, 0x39a06a];
+/** A fairground dodgem: a rubber rim, a shell, somebody's head and the pole. */
+function dodgemGeometry(spec, colour) {
+  const l = spec.len, w = spec.wid, s = shapes(), paint = DODGEMS[colour % DODGEMS.length];
+  const half = [[-0.5, 0.3], [-0.38, 0.48], [0.1, 0.5], [0.36, 0.42], [0.5, 0.18]];
+  s.loft(outline(half, l, w), outline(half, l, w), 0.15, 0.4, TRIM, TRIM);
+  s.loft(outline(half, l, w, 0.86), outline(half, l, w, 0.72), 0.4, 0.8, paint);
+  s.post(-l * 0.1, 0, 0.3, 0.34, 0.8, 1.25, 0x4a4a58, 8, 0.8);
+  s.post(-l * 0.1, 0, 0.24, 0.24, 1.25, 1.62, 0xf2c39a, 8, 0.85);
+  s.box(l * 0.18, 0.98, 0, 0.08, 0.08, 0.5, TRIM);                                // wheel
+  s.box(-l * 0.42, 1.6, 0, 0.07, 1.6, 0.07, 0xb9bcc4);
+  s.box(-l * 0.42, 2.42, 0, 0.3, 0.06, 0.12, paint);
+  return s.geometry();
+}
+
 function bodyGeometry(type, spec, colour, wheels) {
+  if (spec.toy) return dodgemGeometry(spec, colour);
   if (isBig(type)) return bigGeometry(type, spec);
   const l = spec.len, w = spec.wid, s = shapes();
   const paint = LIVERY[type] ?? (type === 'delivery' ? LIVERY_PAINT[colour % LIVERY_PAINT.length] : type === 'taxi' ? 0x2e2b36 : PAINT[colour % PAINT.length]);
@@ -217,10 +234,10 @@ export function animateCar(group, car, dt, lively) {
   const driven = !!car.driver;
   // hold the lights on a moment so that they don't flicker
   u.braking = driven && Math.abs(speed) > 0.8 && slowing > 6 ? 0.18 : u.braking - dt;
-  if (u.braking > 0 && !u.lamps) makeLamps(group);
+  if (u.braking > 0 && !u.lamps && !u.spec.toy) makeLamps(group);
   if (u.lamps) u.lamps.visible = u.braking > 0;
 
-  const live = lively && !isBig(u.type) && (driven || Math.abs(speed) > 0.3);
+  const live = lively && !isBig(u.type) && !u.spec.toy && (driven || Math.abs(speed) > 0.3);
   if (live !== u.live) {
     u.live = live;
     if (live && !u.wheels) makeWheels(group);

@@ -12,8 +12,8 @@ export const DAMAGE = {
 export const healthOf = c => c.hp ?? 100;
 
 export function knock(c, amount) {
-  if (c.off || c.remote || c.wreck || c.burning) return;
-  c.hp = Math.max(0, healthOf(c) - amount);
+  if (c.off || c.remote || c.wreck || c.burning || c.spec.toy) return;
+  c.hp = Math.max(0, healthOf(c) - amount * (c.tough ?? 1));
   if (c.hp <= 0) c.burning = 0.001;
 }
 

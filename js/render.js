@@ -4,7 +4,7 @@ import { buildTown, underDeck, DECK_Y } from './town.js';
 import { COLOURS } from './ground.js';
 import { setBroken } from './plants.js';
 import { carModel, animateCar } from './cars.js';
-import { personModel, walk } from './figures.js';
+import { personModel, walk, dropPerson } from './figures.js';
 import { marker, signModel, debris } from './art.js';
 import { frontWall } from './buildings.js';
 import { shopSign } from './shopsigns.js';
@@ -18,6 +18,8 @@ import { createSkids } from './skids.js';
 import { createEffects } from './fxview.js';
 import { createFolkView } from './folkview.js';
 import { createTroubleView } from './troubleview.js';
+import { createStoryView } from './storyview.js';
+import { CHARACTERS } from './characters.js';
 import { holdWeapon } from './weaponmodels.js';
 import { WEAPON } from './weapons.js';
 import { rng, SEED, lerp, wrap, clamp, inPoly } from './util.js';
@@ -47,11 +49,12 @@ export function createRenderer(canvas, game) {
   scene.add(town.group);
 
   const cars = game.cars.map(c => { const m = carModel(c.type, c.spec, c.colour); scene.add(m); return m; });
-  const person = personModel(), ring = marker(), bits = debris(scene);
+  let person = personModel(), playing = 0;
+  const ring = marker(), bits = debris(scene);
   scene.add(person, ring);
   const signs = makeSigns(game.world);
   const traffic = createTrafficView(scene, game), street = createStreet(scene, town, game), drawTrains = createTrainView(scene, game);
-  const folk = createFolkView(scene, game), trouble = createTroubleView(scene, game);
+  const folk = createFolkView(scene, game), trouble = createTroubleView(scene, game), story = createStoryView(scene, game);
   const skids = createSkids(scene), fx = createEffects(scene, game);
   const night = createNight(scene, camera, town, game), bubbles = createBubbles(document.getElementById('bubbles'), camera);
   const view = { span: 40, x: game.person.x, y: game.person.y, shake: 0, level: 0, yaw: 0, tilt: 0 };
@@ -95,8 +98,8 @@ export function createRenderer(canvas, game) {
         else { s.mesh.material.map.dispose(); s.mesh.material.dispose(); s.mesh.geometry.dispose(); }
         s.mesh = s.shop = null;
       }
-      if (s.shop) s.shop.face(view.yaw);
-      else if (s.mesh) s.mesh.rotation.z = view.yaw;      // always the right way up
+      // boards on verges turn to be read; fascias stay fixed to their buildings
+      if (s.mesh && !s.shop) s.mesh.rotation.z = view.yaw;
     }
   }
 
@@ -109,10 +112,22 @@ export function createRenderer(canvas, game) {
     game.cars.forEach((c, i) => {
       place(cars[i], c);
       animateCar(cars[i], c, dt, LEVELS[view.level].wheels);
+      cars[i].visible = !c.off;
     });
+    // whoever you have chosen to be
+    const who = game.story.save.who;
+    if (who !== playing) {
+      playing = who;
+      scene.remove(person);
+      dropPerson(person);
+      person = personModel(CHARACTERS[who].look);
+      scene.add(person);
+    }
     const car = game.car, p = game.person;
     person.visible = !car;
     place(person, p);
+    // a giant in the model village
+    person.scale.setScalar(game.story.step?.giant && !car && Math.hypot(p.x - game.world.map.pois.bekonscot.x, p.y - game.world.map.pois.bekonscot.y) < 90 ? 3.2 : 1.25);
     // the swing of the bat
     const { swing, choice } = game.trouble.weapons.state;
     holdWeapon(person, choice);
@@ -164,13 +179,14 @@ export function createRenderer(canvas, game) {
     drawTrains();
     folk.draw(blend, dt, view);
     trouble.draw(blend, dt, view);
+    story.draw(dt, view);
     skids.update(game.all, view, dt, LEVELS[view.level].wheels);
     fx.draw(dt, view);
     const driven = traffic.driven();
-    game.cars.forEach((c, i) => { if (c.driver) driven.push([cars[i], c]); });
+    game.cars.forEach((c, i) => { if (c.driver && !c.off && !c.spec.toy) driven.push([cars[i], c]); });
     night.update(driven);
     camera.updateMatrixWorld();
-    bubbles([...speakers(), ...folk.speakers(), ...trouble.speakers()], me);
+    bubbles([...speakers(), ...folk.speakers(), ...trouble.speakers(), ...story.speakers()], me);
     renderer.render(scene, camera);
   }
 

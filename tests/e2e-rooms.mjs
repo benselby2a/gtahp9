@@ -134,6 +134,12 @@ try {
   // and finds the moved car where it now is
   await there(again);
 
+  // somebody starts a side job and everybody hears of it, then it is given up
+  await c.evaluate(() => window.bucks.game.story.start('tea'));
+  for (const p of [a, b, c, again]) await wait(p, () => window.bucks.game.story.state?.id === 'tea');
+  await b.evaluate(() => window.bucks.game.story.quit());
+  for (const p of [a, b, c, again]) await wait(p, () => window.bucks.game.story.state?.why === 'quit');
+
   // a phone on its side, to look at
   const phone = await player('Pat', base, { viewport: { width: 390, height: 740 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
   await shoot(phone, 'title.png');

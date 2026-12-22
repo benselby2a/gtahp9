@@ -17,6 +17,8 @@ export const TYPES = {
   watch:     { len: 4.7, wid: 2.0, mass: 2.2, accel: 8,   top: 28, reverse: 8, brake: 19, grip: 9, slide: 2.2, turn: 2.0, offroad: 0.85 },
   ambulance: { len: 5.6, wid: 2.2, mass: 3.0, accel: 8,   top: 29, reverse: 7, brake: 18, grip: 9, slide: 2.2, turn: 2.0, offroad: 0.55 },
   fire:      { len: 7.6, wid: 2.5, mass: 8,   accel: 5.5, top: 24, reverse: 6, brake: 15, grip: 9, slide: 2.5, turn: 1.7, offroad: 0.5 },
+  // the fair's: small, springy and never dented
+  dodgem:   { len: 2.0, wid: 1.4, mass: 0.5, accel: 7,  top: 8,   reverse: 4, brake: 14, grip: 7, slide: 2,   turn: 3.0, offroad: 1, toy: true },
   tractor:  { len: 4.2, wid: 2.3, mass: 3.2, accel: 4,  top: 11,  reverse: 5, brake: 14, grip: 9, slide: 3,   turn: 2.0, offroad: 1 },
 };
 export const CRASH = {
@@ -69,7 +71,7 @@ function drive(world, c, control, dt) {
   if (f > top) f = Math.max(top, f - 12 * dt);
   if (control.handbrake) f -= Math.sign(f) * Math.min(Math.abs(f), 7 * dt);
 
-  const grip = control.handbrake ? s.slide : c.driver ? s.grip * (soft ? 0.6 : 1) : 4;
+  const grip = control.handbrake ? s.slide : c.driver ? s.grip * (c.grip || 1) * (soft ? 0.6 : 1) : 4;
   side *= Math.exp(-grip * dt);
 
   let steer = control.steer || 0;

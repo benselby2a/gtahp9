@@ -14,6 +14,8 @@ import { createFriends } from './friends.js';
 import { VERSION, BUILD } from './version.js';
 import { createWake } from './wake.js';
 import { DAY } from './daynight.js';
+import { createStoryHud } from './storyhud.js';
+import { load } from './save.js';
 
 const STEP = 1 / 60;
 const $ = id => document.getElementById(id);
@@ -38,14 +40,17 @@ if (location.protocol === 'https:' || params.has('sw')) navigator.serviceWorker?
 
 function start() {
   const stayAwake = createWake();
-  const game = createGame(window.MAP);
+  const game = createGame(window.MAP, load());
   const view = createRenderer($('game'), game);
   const input = createInput(document.body);
   const hud = createHud(game, params.has('fps') ? {} : null);
   const trouble = createTroubleHud(game);
+  const tales = createStoryHud(game, view, { say: trouble.say, caught: trouble.caught, open: () => trouble.open });
   const quality = createQuality(LEVELS.length, view.setQuality);
   if (params.has('fps')) $('fps').hidden = false;
   startTraffic(game);
+  // ?fair brings the Charter Fair to town
+  if (params.has('fair')) game.fair.force = true;
   // ?hour=22 starts the clock at that time of day
   if (params.has('hour')) game.clock = +params.get('hour') / 24 * DAY.seconds;
 
@@ -101,9 +106,12 @@ function start() {
   }
 
   function act(action) {
-    if (action === 'getin') getInOrOut(game);
+    if (action === 'getin') {
+      if (game.story.nearCast()) tales.meet(game.story.nearCast());
+      else getInOrOut(game);
+    } else if (action === 'job') tales.startJob();
     else if (action === 'map') hud.toggleMap();
-    else if (action === 'closemap') hud.toggleMap(false);
+    else if (action === 'closemap') { hud.toggleMap(false); tales.close(); }
     else if (action === 'attack') swing = true;
     else if (action === 'weapon') trouble.menu();
     else if (action === 'closearms') trouble.menu(false);
@@ -123,7 +131,7 @@ function start() {
       requestAnimationFrame(frame);
       return;
     }
-    if (!playing || hud.mapOpen || trouble.open) { controls = {}; swing = false; }
+    if (!playing || hud.mapOpen || trouble.open || tales.open) { controls = {}; swing = false; }
     const aim = controls.aimAt && view.groundAt(controls.aimAt.x, controls.aimAt.y), me = game.person;
     game.trouble.aimAt = aim ? Math.atan2(aim.y - me.y, aim.x - me.x) : null;
     if (playing && (swing || controls.attack)) game.trouble.attack = true;
@@ -144,6 +152,7 @@ function start() {
         if (e.type === 'bang' && earshot(e) < 80) boom();
         if (e.type === 'arrested' || e.type === 'hospital') fanfare();
         trouble.event(e);
+        tales.event(e);
       }
       for (const e of game.share.step(now - owed * 1000, game.events)) {
         if (e.type === 'horn') {
@@ -169,6 +178,7 @@ function start() {
     view.draw(owed / STEP, dt);
     if (playing) sirens(now);
     trouble.update(dt);
+    tales.update(dt);
     hud.update(dt);
     hud.frame(ms, view.view.level);
     quality.frame(ms);

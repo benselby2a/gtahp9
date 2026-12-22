@@ -1,0 +1,124 @@
+// Where the story happens. Everything is worked out from the map and the shared seed, so every
+// player has the same spots. No drawing here.
+import { rng, SEED, nearSeg } from './util.js';
+import { roadAt, buildingAt, insideMap, MAIN } from './world.js';
+import { quietZones } from './pavements.js';
+import { onRoadNear, roadPath } from './pilot.js';
+import { ROUTE_5K } from './route5k.js';
+
+export const GNOMES = 25;
+
+export function createPlaces(world, start) {
+  const quiet = quietZones(world), pois = world.map.pois;
+  const water = world.map.areas.filter(a => a.k === 'water' || a.k === 'pool');
+  const inPoly = (p, x, y) => {
+    let inside = false;
+    for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+      if ((p[i + 1] > y) !== (p[j + 1] > y) && x < (p[j] - p[i]) * (y - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) inside = !inside;
+    }
+    return inside;
+  };
+
+  /** Room to stand: no road, building, wall, trunk, water or school. */
+  function open(x, y, room = 0.8) {
+    if (!insideMap(world, x, y) || quiet(x, y) || buildingAt(world, x, y) || roadAt(world, x, y, 0, room)) return false;
+    for (const s of world.solids.near(x, y, room + 1)) {
+      const d = s.r !== undefined ? Math.hypot(x - s.x, y - s.y) - s.r : nearSeg(x, y, s.ax, s.ay, s.bx, s.by).d;
+      if (s.lv !== 1 && d < room) return false;
+    }
+    return !water.some(a => inPoly(a.p, x, y));
+  }
+  /** The nearest such spot to a point, spiralling outwards. */
+  function spot(x, y, room = 0.8) {
+    for (let r = 0; r < 80; r += 1.5) {
+      for (let k = 0, n = Math.max(1, Math.round(r * 2)); k < n; k++) {
+        const a = k / n * Math.PI * 2, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
+        if (open(px, py, room)) return { x: Math.round(px * 10) / 10, y: Math.round(py * 10) / 10 };
+      }
+    }
+    return { x, y };
+  }
+  const road = (x, y) => { const r = onRoadNear(world, x, y); return { x: r.x, y: r.y }; };
+  const near = (p, dx = 0, dy = 0, room) => spot(p.x + dx, p.y + dy, room);
+
+  const haunts = {
+    marjorie: near(start.person, 5, 2),
+    joan: near(pois.church, 22, -14),
+    pippa: near(pois.church, -12, -8),
+    desmond: near(pois.church, -18, 22),
+    walter: near(pois.cricket, -10, 8),
+    clive: near(pois.townhall, 6, 6),
+    dabney: near(pois.police.door || pois.police),
+  };
+
+  /** n spots between min and max metres of a centre, well apart. The same for the same seed. */
+  function scatter(seed, centre, n, min, max, apart = 50, onRoad = false) {
+    const random = rng(seed), out = [];
+    for (let tries = 0; out.length < n && tries < n * 60; tries++) {
+      const a = random() * Math.PI * 2, d = min + random() * (max - min);
+      const x = centre.x + Math.cos(a) * d, y = centre.y + Math.sin(a) * d;
+      if (!insideMap(world, x, y) || quiet(x, y)) continue;
+      const p = onRoad ? road(x, y) : spot(x, y, 1);
+      if (quiet(p.x, p.y) || out.some(q => Math.hypot(q.x - p.x, q.y - p.y) < apart)) continue;
+      out.push(p);
+    }
+    return out;
+  }
+
+  // hidden in back gardens and odd corners, all over town
+  const gnomes = [];
+  {
+    const random = rng(SEED + 31), homes = world.map.buildings.filter(b => !b.q && !b.s && !b.n);
+    for (let tries = 0; gnomes.length < GNOMES && tries < 4000; tries++) {
+      const b = homes[Math.floor(random() * homes.length)], i = 2 * Math.floor(random() * (b.p.length / 2));
+      const p = spot(b.p[i] + (random() - 0.5) * 6, b.p[i + 1] + (random() - 0.5) * 6, 0.5);
+      // the first few within a stroll of the start
+      const far = Math.hypot(p.x - start.person.x, p.y - start.person.y);
+      if (!open(p.x, p.y, 0.5) || (gnomes.length < 3 ? far > 160 : far < 100) || gnomes.some(q => Math.hypot(q.x - p.x, q.y - p.y) < (gnomes.length < 3 ? 30 : 140))) continue;
+      gnomes.push(p);
+    }
+  }
+
+  /** Checkpoints every so often along a road path. */
+  function along(points, every) {
+    const out = [];
+    let left = every;
+    for (let i = 1; i < points.length; i++) {
+      const [ax, ay] = points[i - 1], [bx, by] = points[i], len = Math.hypot(bx - ax, by - ay);
+      while (left < len) {
+        out.push({ x: ax + (bx - ax) * left / len, y: ay + (by - ay) * left / len });
+        left += every;
+      }
+      left -= len;
+    }
+    return out;
+  }
+
+  let fiveK = null, gates = null, flight = null;
+  const route = (...stops) => stops.slice(1).reduce((all, b, i) => all.concat(roadPath(world, stops[i].x, stops[i].y, b.x, b.y)), []);
+
+  return {
+    open, spot, road, near, scatter, haunts, gnomes, route, along,
+    /** Somewhere along the streets to send a parcel or a patient. */
+    homes: (seed, centre, n, min, max, apart) => scatter(seed, centre, n, min, max, apart),
+    get fiveK() {
+      if (!fiveK) {
+        const { lat, lon, kx, ky } = world.map;
+        const pts = ROUTE_5K.map(([lo, la]) => [(lo - lon) * kx, (lat - la) * ky]);
+        fiveK = [...along(pts, 160), { x: pts[pts.length - 1][0], y: pts[pts.length - 1][1] }];
+      }
+      return fiveK;
+    },
+    /** The film studios' course: gates on the roads round the school. */
+    get stunt() {
+      const film = pois.nfts;
+      return gates ||= { at: road(film.x, film.y), gates: along(route(road(film.x, film.y), road(film.x + 200, film.y - 120), road(film.x, film.y - 300), road(film.x, film.y)).map(p => p), 90).slice(0, 9) };
+    },
+    /** The man from County Hall's way out of the Old Town. */
+    get flight() {
+      return flight ||= route(road(pois.church.x, pois.church.y), road(pois.saracens.x + 120, pois.saracens.y - 60), road(pois.nfts.x, pois.nfts.y),
+        road(pois.church.x - 180, pois.church.y + 40), road(pois.rugby.x, pois.rugby.y));
+    },
+    MAIN,
+  };
+}

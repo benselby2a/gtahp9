@@ -6,7 +6,11 @@ export const DRIVE = new Set(['trunk', 'primary', 'secondary', 'tertiary', 'uncl
 export const MAIN = new Set(['trunk', 'primary', 'secondary', 'tertiary']);
 const PAVEMENT = 2.2;          // width of pavement beside a road
 const HARD_AREAS = new Set(['park_lot', 'paved', 'bays', 'yard', 'dirt', 'com']);
-export const SAPLING = 0.3;    // trunks thinner than this snap
+export const SAPLING = 0.3;
+// share of spots along each kind of road that have a tree
+const VERGES = { residential: 0.7, unclassified: 0.75, tertiary: 0.7, secondary: 0.65, primary: 0.55, trunk: 0.55, service: 0.2 };
+// ground that is left open: everywhere else, gardens and odd corners grow trees
+const BARE = new Set(['pitch', 'sport', 'farm', 'meadow', 'park_lot', 'bays', 'com', 'paved', 'yard', 'dirt', 'water', 'pool', 'wood', 'scrub', 'res', 'park', 'grass', 'allot']);    // trunks thinner than this snap
 
 export function createWorld(map) {
   const world = {
@@ -220,7 +224,34 @@ function addTrees(world) {
       for (let d = 0; d < len; d += 7) place(l.p[i] + (l.p[i + 2] - l.p[i]) * d / len, l.p[i + 1] + (l.p[i + 3] - l.p[i + 1]) * d / len, 2 + random(), false);
     }
   }
-  const SPACING = { wood: 8, scrub: 12, res: 17, park: 26, allot: 40 };
+  // Verge trees: Beaconsfield's streets are lined with them.
+  const verge = rng(SEED + 9);
+  for (const e of world.map.edges) {
+    if (!VERGES[e.t] || e.l || e.d) continue;
+    for (let i = 0; i + 3 < e.p.length; i += 2) {
+      const ax = e.p[i], ay = e.p[i + 1], dx = e.p[i + 2] - ax, dy = e.p[i + 3] - ay, len = Math.hypot(dx, dy) || 1;
+      for (let d = 4; d < len; d += 8.5) {
+        for (const side of [1, -1]) {
+          if (verge() > VERGES[e.t]) continue;
+          const off = side * (e.w / 2 + PAVEMENT + 1.3 + verge() * 1.8);
+          place(ax + dx * d / len - dy / len * off, ay + dy * d / len + dx / len * off, 1.9 + verge() * 1.5, false);
+        }
+      }
+    }
+  }
+  // the map leaves much of the town blank: it is all gardens and greenery really
+  const taken = new Grid(32);
+  for (const a of world.map.areas) if (BARE.has(a.k)) addPoly(taken, a.p, a);
+  const fill = rng(SEED + 10), [left, top, right, bottom] = box(world.bound);
+  for (let x = left; x < right; x += 13) {
+    for (let y = top; y < bottom; y += 13) {
+      const px = x + fill() * 11, py = y + fill() * 11, r = 1.5 + fill() * 1.9;
+      let spoken = false;
+      for (const a of taken.near(px, py, 0)) if (inPoly(a.p, px, py)) spoken = true;
+      if (!spoken) place(px, py, r, false);
+    }
+  }
+  const SPACING = { wood: 7.5, scrub: 9, res: 10.5, park: 14, grass: 18, meadow: 30, allot: 40 };
   for (const a of world.map.areas) {
     const step = SPACING[a.k];
     if (!step) continue;

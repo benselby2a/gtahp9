@@ -6,6 +6,8 @@ export function createInput(root) {
   let used = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
   const pad = { buttons: [] };
   const stick = root.querySelector('#stick'), knob = root.querySelector('#knob');
+  const rim = root.querySelector('#wheel svg');
+  const TURN = 110;       // degrees the drawn wheel goes at full lock
   const RADIUS = 56;
   // how quickly the steering answers
   const STEER = {
@@ -34,6 +36,7 @@ export function createInput(root) {
     if (k === 'KeyE' || k === 'Enter') actions.push('getin');
     if (k === 'KeyM' || k === 'Escape') actions.push(k === 'KeyM' ? 'map' : 'closemap');
     if (k === 'KeyH') actions.push('horn');
+    if (k === 'KeyT') actions.push('job');
     if (k === 'KeyQ') actions.push('weapon');
     if (/^Digit[1-7]$/.test(k)) actions.push('pick' + k.slice(5));
     if (k === 'Escape') actions.push('closearms');
@@ -66,7 +69,6 @@ export function createInput(root) {
       // the centre follows a thumb that overshoots, so steering back answers at once
       if (Math.abs(dx) > STEER.lock) { s.x = e.clientX - Math.sign(dx) * STEER.lock; dx = Math.sign(dx) * STEER.lock; stick.style.left = s.x + 'px'; }
       s.dx = dx / STEER.lock; s.dy = 0;
-      knob.style.transform = `translate(calc(-50% + ${s.dx * RADIUS}px), -50%)`;
       return;
     }
     const d = Math.hypot(dx, dy);
@@ -150,6 +152,8 @@ export function createInput(root) {
       const s = touch.stick;
       out.steer = clamp(keySteer + (g ? curved(g.x) : 0) + (s ? curved(s.dx) : 0), -1, 1);
       out.handbrake = has('Space') || !!g?.a;
+      // the wheel shows where the thumb has it, not the gentler curve underneath
+      rim.style.transform = `rotate(${clamp(keySteer + (g ? g.x : 0) + (s ? s.dx : 0), -1, 1) * TURN}deg)`;
     } else {
       const s = touch.stick;
       out.mx = kx + (g ? g.x : 0) + (s ? s.dx : 0);

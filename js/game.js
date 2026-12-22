@@ -15,12 +15,16 @@ import { createPigeons } from './pigeons.js';
 import { createTrouble } from './trouble.js';
 import { createArmoury } from './armoury.js';
 import { UI } from './text.js';
+import { createStory } from './story.js';
+import { createFair } from './fair.js';
+import { fresh } from './save.js';
 
 const START_NAME = 'Vinny & Ted';
 const PARKED = 90;
 const REPAIR_DISTANCE = 120;
 
-export function createGame(map) {
+/** save: what this player had last time (save.js). */
+export function createGame(map, save = fresh()) {
   const world = createWorld(map);
   addFurniture(world);
   addPoliceStation(world);
@@ -30,6 +34,7 @@ export function createGame(map) {
   const cars = [createCar('hatch', start.car.x, start.car.y, start.car.a, 0)];
   parkCars(world, cars, start);
   parkServices(world, cars);
+  const dodgems = createFair(world, cars);
   const game = { world, start, person, cars, car: null, time: 0, repairs: [], events: [], all: cars,
     traffic: createTraffic(world), trains: createTrains(map), carriages: [], queue: [], loose: createLoose(), clock: SOLO_START, clockOffset: null, want: undefined, wantFolk: undefined };
   game.folk = createFolk(world);
@@ -38,6 +43,8 @@ export function createGame(map) {
   game.pigeons = createPigeons(game.folk.ground.paths, game.folk.ground.pose, start.person);
   game.armoury = createArmoury(world, game.folk.ground.paths, game.folk.ground.pose, start.person);
   game.trouble = createTrouble(game);
+  game.fair = dodgems;
+  game.story = createStory(game, save);
   return game;
 }
 
@@ -294,6 +301,7 @@ function getOut(game) {
 export function stepGame(game, input, dt) {
   game.time += dt;
   game.events.length = 0;
+  game.fair.step(game, dt);
   game.events.push(...game.queue.splice(0));
   game.clock = game.clockOffset === null ? game.clock + dt : (Date.now() + game.clockOffset) / 1000;
   game.all = everything(game);
@@ -315,6 +323,7 @@ export function stepGame(game, input, dt) {
   spills(game);
   game.loose.step(game.world, game.all, dt);
   repair(game);
+  game.story.update(dt);
 }
 
 // A delivery van that takes a real knock loses its load, once.

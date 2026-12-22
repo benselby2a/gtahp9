@@ -49,7 +49,7 @@ export function createWanted(world) {
       if (seen) { w.unseen = 0; w.fading = 0; return; }
       w.unseen += dt;
       if (w.unseen < WANTED.unseen) return;
-      w.fading += dt * (w.hidden(x, y) ? WANTED.woods : 1) * (w.newCar > 0 ? WANTED.newCar : 1);
+      w.fading += dt * (w.hidden(x, y) ? WANTED.woods : 1) * (w.newCar > 0 ? WANTED.newCar : 1) * (w.quick || 1);
       if (w.fading >= WANTED.step) {
         w.fading = 0;
         set(w.stars > 1 ? WANTED.stars[w.stars - 2] : 0);

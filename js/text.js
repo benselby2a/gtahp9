@@ -45,8 +45,8 @@ export const UI = {
   resume: 'Carry on',
   arrestedTitle: 'Arrested',
   hospitalTitle: 'Knocked out',
-  keys: 'WASD or arrows to move · E get in or out · Space handbrake · Shift run · F or click to hit · Q weapons · H horn · M map',
-  touch: 'Left thumb to walk, or drag left and right to steer · pedals and HIT on the right · tap the little map for the big one',
+  keys: 'WASD or arrows to move · E get in or out · Space handbrake · Shift run · F or click to hit · Q weapons · H horn · T talk or start a job · M map',
+  touch: 'Left thumb to walk, or drag left and right to turn the wheel · pedals and HIT on the right · tap the little map for the big one',
   broke: 'Something has gone wrong. The parish council has been informed.',
 };
 

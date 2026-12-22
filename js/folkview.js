@@ -37,7 +37,7 @@ const POSES = {
   folded: [[0, 0], [1.1, 1.1]], filming: [[0, 0], [0.1, 2.1]], waving: [[0, 0], [0.2, 2.7]],
 };
 
-function dogShape(colour, step) {
+export function dogShape(colour, step) {
   const s = shapes(), leg = step * 0.1;
   for (const [x, z, k] of [[0.22, 0.13, 1], [0.22, -0.13, -1], [-0.22, 0.13, -1], [-0.22, -0.13, 1]]) s.box(x + leg * k, 0.13, z, 0.09, 0.28, 0.09, colour);
   s.box(0, 0.4, 0, 0.68, 0.3, 0.32, colour);
@@ -48,7 +48,7 @@ function dogShape(colour, step) {
   s.box(0.24, 0.5, 0, 0.07, 0.34, 0.34, 0xd8433b);       // collar
   return s.geometry();
 }
-function catShape(colour) {
+export function catShape(colour) {
   const s = shapes();
   s.post(0, 0, 0.2, 0.15, 0, 0.28, colour, 8, 0.8);
   s.post(0.17, 0, 0.13, 0.13, 0.24, 0.46, colour, 8, 0.9);

@@ -18,6 +18,20 @@
 <div id="hud">
   <div id="stickzone"></div>
   <div id="stick"><div id="knob"></div></div>
+  <div id="wheel" aria-hidden="true">
+    <span>◀</span>
+    <svg viewBox="0 0 100 100">
+      <g fill="none" stroke-linecap="round">
+        <circle cx="50" cy="50" r="42" stroke="#fff" stroke-width="15"/>
+        <circle cx="50" cy="50" r="42" stroke="#2b2233" stroke-width="10"/>
+        <path d="M10 50 H38 M62 50 H90 M50 62 V90" stroke="#fff" stroke-width="12"/>
+        <path d="M10 50 H38 M62 50 H90 M50 62 V90" stroke="#2b2233" stroke-width="7"/>
+        <path d="M50 3 V13" stroke="#ffd45c" stroke-width="9"/>
+        <circle cx="50" cy="50" r="13" fill="#2b2233" stroke="#fff" stroke-width="3"/>
+      </g>
+    </svg>
+    <span>▶</span>
+  </div>
   <canvas id="mini" data-tap="map" role="button" aria-label="Map"></canvas>
   <div id="street" hidden></div>
   <div id="room" hidden>
@@ -36,6 +50,13 @@
     <div id="health" role="meter" aria-valuemin="0" aria-valuemax="100"><i></i></div>
     <div id="money"></div>
   </div>
+  <div id="goal" hidden>
+    <span id="pointer">▲</span><span id="far"></span>
+    <p id="goaltext"></p>
+    <b id="timer"></b>
+    <button id="quit"></button>
+  </div>
+  <button id="job" hidden></button>
   <div id="notice" hidden></div>
   <div id="arms" role="menu" hidden></div>
   <div id="fight">
@@ -48,6 +69,8 @@
     <button id="closemap" data-tap="closemap" data-text="close"></button>
   </div>
 </div>
+
+<div id="talk" hidden></div>
 
 <div id="caught" hidden>
   <div class="card">
@@ -69,6 +92,7 @@
   <div class="card">
     <h1 data-text="name"></h1>
     <p id="loading"></p>
+    <div id="who" role="group"></div>
     <button id="rejoin" hidden></button>
     <button id="play" data-text="start" hidden></button>
     <button id="friends" class="second" data-text="friends" hidden></button>
@@ -80,6 +104,14 @@
         <input id="code" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go">
         <button data-text="joinCode"></button>
       </form>
+    </div>
+    <button id="saved" class="second"></button>
+    <div id="savepanel" hidden>
+      <code id="savecode"></code>
+      <button id="copycode" type="button"></button>
+      <form id="loadform"><input id="loadcode" autocomplete="off" spellcheck="false" enterkeyhint="go"><button id="loadgo"></button></form>
+      <p id="savesaid"></p>
+      <button id="wipe" type="button" class="second"></button>
     </div>
     <p class="help keys" data-text="keys"></p>
     <p class="help thumbs" data-text="touch"></p>
