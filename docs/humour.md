@@ -32,7 +32,7 @@ The butt of the joke is pettiness and pomposity, never someone's background, bod
 - Local radio: *Three Counties and a Bit FM*
 - Achievement names
 
-**Amount:** at least 150 pedestrian shouts, 60 three-line conversations, 40 council notices, 40 signs 20 dog-owner lines and 30 radio items by the end of stage 6. Don't repeat a line until its whole set has been used.
+**Amount:** at least 150 pedestrian shouts, 60 three-line conversations, 80 reactions, 40 council notices, 40 signs 20 dog-owner lines and 30 radio items by the end of stage 6. Don't repeat a line until its whole set has been used.
 
 ## Tone samples
 **Pedestrians**
@@ -48,6 +48,17 @@ The butt of the joke is pettiness and pomposity, never someone's background, bod
 - "I don't gossip." / "But if I did, number twelve." / "That's all I'm saying. It's the gazebo."
 - "Are you new?" / "I've only been here thirty-one years myself." / "They're still deciding."
 - "I'm just popping to the shop." / "I've been just popping since ten." / "Don't tell Geoffrey."
+
+**Blocked, provoked, attacked**
+- Blocked: "Sorry. Sorry. After you. No, after you. This is my house."
+- Blocked again: "I've got all day. I'm retired."
+- Honked at: "I heard you the first time, and I didn't like it then."
+- Followed: "Are you following me? Because the ramblers meet on Thursdays."
+- Bumped: "I'm going to pretend that was the wind."
+- Attacked, polite: "I'm sure you didn't mean that!"
+- Attacked, indignant: "Right. RIGHT. Hold my quiche."
+- Witness: "Somebody do something! Not me, I've got a hip."
+- Seeing you again: "Oh, it's you. I've told my sister about you."
 
 **Dog owners**
 - "He's never done this before!"

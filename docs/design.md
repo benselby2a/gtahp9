@@ -64,6 +64,18 @@ All values live in one table so they can be tuned after each playtest.
   - Shouts at passing cars, dog owners, delivery drivers, paramedics and the cast use the same bubbles.
   - Bubbles stay upright and readable on a phone (at least 14 px, two short lines), stay on screen, and never cover the controls. At most four at once, nearest first.
   - Everyone in a room sees the same bubble with the same words.
+- **Reactions:** each pedestrian has a temperament, and gets crosser each time you bother them. They calm down after about a minute.
+
+| Temperament | Blocked | Provoked (bumped, honked at, followed, nearly run over) | Attacked |
+|---|---|---|---|
+| Polite (most) | "Sorry", steps round, "sorry" again | Apologises, then tuts | Runs, reports you |
+| Indignant | Arms folded, refuses to move | Lectures you, takes your number plate | Whacks you with a handbag or umbrella |
+| Nosy | Asks where you're going | Films you, tells others nearby | Hides and phones the police |
+| Feisty | Pushes past | Shoves you, kicks your car | Chases you and fights back |
+
+  - Friends and witnesses join in: some help the victim, some scold, some call the police. A reported attack adds to your wanted level; stopping the caller in time prevents it.
+  - Drivers react too: they honk, then shout, then get out to argue. Feisty ones chase you, or take their car back.
+  - People who have been knocked out remember it, and run or grumble when they next see you.
 - **Dogs:** some pedestrians walk one on a lead (Labradors, spaniels, cockapoos, furious terriers). They bark, chase cars and pull owners off course. Loose dogs run in woods and parks with an owner shouting behind.
 - **Delivery vans** in shop colours drive between their shop and residential streets, stop on the pavement with hazards on, and a driver carries a parcel to a door. All use the parody names, except Vinny & Ted's beer van.
 
