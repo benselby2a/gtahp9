@@ -85,7 +85,7 @@ export function createRenderer(canvas, game) {
     ring.visible = !car || game.world.trees.some(t => Math.abs(t.x - x) < t.crown && Math.abs(t.y - y) < t.crown);
 
     const speed = car ? speedOf(car) : 0, portrait = camera.aspect < 1;
-    const span = car ? 36 + Math.min(speed, 40) * 1.05 : 27;
+    const span = car ? 29 + Math.min(speed, 40) * 0.95 : 22;
     view.span += (span * (portrait ? 1.05 : 1.12) - view.span) * Math.min(1, dt * 1.6);
     const height = view.span / (2 * TAN * Math.min(1, camera.aspect));
     const lead = 0.45, k = Math.min(1, dt * 4);
