@@ -50,6 +50,10 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/audio.js`, `js/text.js`, `js/util.js` | sound; words; maths and seeded random |
 | `js/roads.js`, `js/traffic.js`, `js/drivers.js` | traffic lanes; driving, queuing, giving way; tempers and delivery drops |
 | `js/police.js`, `js/missions.js` | planned: stages 4, 5 |
+| `js/pavements.js`, `js/townsfolk.js` | where people walk; pedestrians, chats and reactions |
+| `js/animals.js`, `js/sharefolk.js` | dogs, cats, Gerald; who looks after which person |
+| `js/chatter.js`, `js/stack.js` | which line comes next (words in `text.js`); fitting bubbles together |
+| `js/folkview.js` | people and animals on screen, one mesh each |
 | `js/furniture.js`, `js/loose.js`, `js/trains.js`, `js/daynight.js` | breakable street things; spilt loads; trains; time of day |
 | `js/trafficview.js`, `js/streetview.js`, `js/trainview.js`, `js/night.js`, `js/bubbles.js` | what each of those looks like; speech bubbles |
 | `js/sharetraffic.js` | who looks after which traffic car, and handing it over |

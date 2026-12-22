@@ -113,4 +113,19 @@ test('a parked car you shove ends up shoved for both, and for a latecomer', () =
   assert.ok(!other.remote, 'back to normal');
 });
 
+test('both see the same people saying the same words', () => {
+  const { a, b, play } = pair();
+  play(3);
+  const w = a.game.folk.active().find(o => !o.remote && !o.dog && o.slot < 128);
+  const me = a.game.person;
+  Object.assign(me, { x: w.x + 1.5, y: w.y, px: w.x + 1.5, py: w.y });
+  play(1);
+  const theirs = b.game.folk.list[w.slot];
+  assert.ok(w.sayT > 0, 'walking up gets a word');
+  assert.deepEqual([theirs.seed, theirs.set, theirs.line, theirs.part], [w.seed, w.set, w.line, w.part]);
+  assert.ok(Math.hypot(theirs.x - w.x, theirs.y - w.y) < 1, 'in the same place');
+  const missing = a.game.folk.active().filter(o => b.game.folk.list[o.slot].off);
+  assert.ok(missing.length <= 1, `${missing.length} people only one of them can see`);
+});
+
 await run('rooms');

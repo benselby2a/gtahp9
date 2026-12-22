@@ -1,0 +1,247 @@
+// The people on the pavements: walking, getting out of the way, chatting and taking offence.
+// Like the traffic, each player's device looks after the people nearest to it, in slots of its
+// own. No drawing and no words here: a person only says which line, by number.
+import { rng, SEED, wrap } from './util.js';
+import { pushOut } from './people.js';
+import { levelFor } from './world.js';
+import { createPavements } from './pavements.js';
+import { stepDog, stepGoose, tether, danger, clearOfCars, ANIMALS } from './animals.js';
+import { createDecks, SET, TRIGGERS } from './chatter.js';
+
+export const PER_PLAYER = 32, SLOTS = PER_PLAYER * 4 + 1, GOOSE = SLOTS - 1;
+export const FOLK = {
+  want: 25, near: 90, from: 38, gone: 125,
+  dogs: 0.18,              // share who have one with them
+  loose: 3,                // most loose dogs near one player
+  walk: 1.4, run: 2.8,
+  talk: 3, leave: 4.5,     // metres to start a chat, and to give it up
+  say: 3,                  // seconds a line stays up
+};
+/** 0 polite (most), 1 indignant, 2 nosy, 3 feisty. */
+export const temperOf = seed => [0, 0, 0, 0, 1, 1, 2, 2, 3][seed % 9];
+const WAIT = [0.3, 2.5, 1.4, 0.4];       // how long each will stand there before getting round you
+export const IDLE = 0, TALK = 1;
+
+export function createFolk(world, seed = SEED + 13) {
+  const ground = createPavements(world), random = rng(seed), decks = createDecks(random);
+  const list = Array.from({ length: SLOTS }, (_, slot) => ({ slot, off: true, owner: 0, epoch: 0, remote: false, lv: 0 }));
+  const honks = [];
+
+  function fill(w, { seed, dog = 0, loose = false, path = 0, s = 0, dir = 1, x, y }) {
+    Object.assign(w, { off: false, gone: false, remote: false, seed, dog, loose, path, s, dir, x, y, px: x, py: y, a: 0, pa: 0, lv: 0, lat: 0, latT: 0,
+      state: IDLE, set: 0, line: 0, part: 0, sayT: 0, target: 0, cool: 0, shoutCool: 0, cross: 0, crossT: 0, blocked: 0, ghost: 0, followed: 0,
+      stuck: 0, speed: 0, leap: null, shove: 0, rest: 0, hiss: 0, chased: 0, wander: 0, tx: x, ty: y, odd: (seed % 17) / 17,
+      pet: dog ? { x, y, px: x, py: y, a: 0, leap: null, bark: 0, wander: 0, tx: x, ty: y, speed: 0 } : null });
+  }
+  const remove = w => { w.off = true; w.remote = false; w.pet = null; };
+  const active = () => list.filter(w => !w.off);
+
+  function say(w, set, line, time = FOLK.say, part = 0) {
+    Object.assign(w, { set, line, part, sayT: time });
+  }
+  const speakGoose = g => say(g, SET.goose, decks.draw(SET.goose), 1.6);
+
+  function spawn(ctx, from = FOLK.from) {
+    const first = (Math.max(1, ctx.id) - 1) * PER_PLAYER;
+    const w = list.slice(first, first + PER_PLAYER).find(o => o.off);
+    if (!w) return false;
+    const clear = (x, y) => !ctx.players.some(p => Math.hypot(x - p.x, y - p.y) < from) && !list.some(o => !o.off && Math.hypot(o.x - x, o.y - y) < 4)
+      && !ctx.cars.some(c => Math.hypot(c.x - x, c.y - y) < 4);
+    const near = (x, y) => Math.hypot(x - ctx.me.x, y - ctx.me.y) < FOLK.near - 5;
+    const looseHere = list.filter(o => !o.off && o.loose && Math.hypot(o.x - ctx.me.x, o.y - ctx.me.y) < FOLK.near).length;
+    for (let tries = 0; tries < 60; tries++) {
+      const who = Math.floor(random() * 65536);
+      if (looseHere < FOLK.loose && tries < 20 && random() < 0.5) {
+        const a = random() * 6.3, d = from + random() * (FOLK.near - from), x = ctx.me.x + Math.cos(a) * d, y = ctx.me.y + Math.sin(a) * d;
+        if (!ground.openAt(x, y) || !clear(x, y)) continue;
+        fill(w, { seed: who, dog: 1 + who % 4, loose: true, x, y });
+      } else {
+        const i = Math.floor(random() * ground.paths.length), path = ground.paths[i];
+        if (!path || !near(path.p[0], path.p[1]) && !near(path.p[path.p.length - 2], path.p[path.p.length - 1])) continue;
+        const s = random() * path.len, at = ground.pose(i, s);
+        if (!near(at.x, at.y) || !clear(at.x, at.y)) continue;
+        fill(w, { seed: who, dog: random() < FOLK.dogs ? 1 + who % 4 : 0, path: i, s, dir: random() < 0.5 ? 1 : -1, x: at.x, y: at.y });
+      }
+      w.owner = ctx.id;
+      w.epoch = (w.epoch + 1) & 255;
+      return true;
+    }
+    return false;
+  }
+
+  function hatch(ctx) {
+    if (ctx.spawning === false) return;
+    const g = list[GOOSE], [x, y] = ANIMALS.goose.home;
+    if (!g.off || !ctx.players.some(p => Math.hypot(p.x - x, p.y - y) < FOLK.gone)) return;
+    if (ctx.players.some(p => Math.hypot(p.x - x - 25, p.y - y) < 12)) return;
+    fill(g, { seed: 0, x: x + 25, y });
+    g.owner = ctx.id;
+    g.epoch = (g.epoch + 1) & 255;
+  }
+
+  /** Somebody has given them cause. */
+  function provoke(w, trigger, player) {
+    if (w.cool > 0 || w.state === TALK) return;
+    const t = temperOf(w.seed);
+    w.cross = Math.min(3, w.cross + 1); w.crossT = 60; w.cool = 6; w.target = player.id;
+    const set = SET.provoked;
+    say(w, set, decks.draw(set, TRIGGERS.indexOf(trigger) * 4 + t));
+    if (t === 3 && trigger !== 'followed') w.shove = 0.4;
+  }
+
+  /** Stand and talk to whoever has walked up. */
+  function chat(w, player) {
+    w.state = TALK; w.target = player.id; w.blocked = 0;
+    if (w.cross > 1) { say(w, SET.excuse, decks.draw(SET.excuse)); w.state = IDLE; w.cool = 20; }
+    else if (w.dog) say(w, SET.dog, decks.draw(SET.dog));
+    else say(w, SET.chat, decks.draw(SET.chat));
+  }
+
+  function talking(w, players) {
+    const p = players.find(o => o.id === w.target);
+    if (!p || !p.foot || Math.hypot(p.x - w.x, p.y - w.y) > FOLK.leave) { w.state = IDLE; w.cool = 8; w.sayT = Math.min(w.sayT, 1); return; }
+    w.a = Math.atan2(p.y - w.y, p.x - w.x);
+    if (w.sayT > 0) return;
+    if (w.set === SET.chat && w.part < 2) say(w, SET.chat, w.line, FOLK.say, w.part + 1);
+    else if (w.set !== SET.excuse) say(w, SET.excuse, decks.draw(SET.excuse));
+    else { w.state = IDLE; w.cool = 40; w.set = 0; }
+  }
+
+  /** Where they are trying to get to, and how fast. */
+  function heading(w, dt) {
+    if (w.loose) {
+      const d = w.pet, far = Math.hypot(d.x - w.x, d.y - w.y);
+      if (w.sayT <= -5 && far > 7) say(w, SET.dog, decks.draw(SET.dog));
+      return { x: d.x, y: d.y, speed: far > 3 ? FOLK.run : 0 };
+    }
+    const path = ground.paths[w.path];
+    let ahead = ground.pose(w.path, w.s + w.dir * 1.2);
+    // on to the next one at the end, or back the way we came
+    if (w.dir > 0 ? w.s >= path.len - 0.3 : w.s <= 0.3) {
+      const next = path.next[w.dir > 0 ? 1 : 0];
+      if (next.length) {
+        const to = next[(w.seed + w.path) % next.length];
+        w.path = to.i; w.dir = to.end ? -1 : 1; w.s = to.end ? ground.paths[to.i].len : 0;
+      } else w.dir = -w.dir;
+      ahead = ground.pose(w.path, w.s + w.dir * 1.2);
+    }
+    const lat = w.lat + (w.odd - 0.5) * 0.6;
+    const x = ahead.x - ahead.uy * lat, y = ahead.y + ahead.ux * lat;
+    // only move the mark on once they have nearly caught it up
+    if (Math.hypot(x - w.x, y - w.y) < 2.2 + Math.abs(lat)) w.s = Math.max(0, Math.min(ground.paths[w.path].len, w.s + w.dir * FOLK.walk * dt));
+    return { x, y, speed: FOLK.walk * (0.85 + w.odd * 0.3) };
+  }
+
+  function walkOne(w, ctx, dt) {
+    w.cool -= dt; w.shoutCool -= dt; w.latT -= dt; w.ghost -= dt;
+    if (w.latT <= 0) w.lat = 0;
+    if (w.crossT > 0 && (w.crossT -= dt) <= 0) w.cross = 0;
+    const onFoot = ctx.players.filter(p => p.foot && !p.lv && Math.abs(p.x - w.x) < 8 && Math.abs(p.y - w.y) < 8);
+
+    // out of the way of traffic first
+    const flee = danger(w.x, w.y, ctx.cars, 0.7);
+    if (flee && !w.leap) {
+      w.leap = { x: flee.x * 6, y: flee.y * 6, t: 0.3 };
+      const driver = ctx.players.find(p => !p.foot && Math.hypot(p.x - flee.car.x, p.y - flee.car.y) < 3);
+      if (driver) { w.state = IDLE; provoke(w, 'nearly', driver); }
+    }
+    // a shout at anybody tearing past
+    if (w.shoutCool <= 0 && w.state === IDLE && w.sayT <= 0) {
+      const car = ctx.players.find(p => !p.foot && p.speed > 8 && Math.hypot(p.x - w.x, p.y - w.y) < 11);
+      if (car) { w.shoutCool = 25; if (random() < 0.5 && ctx.quiet <= 0) { ctx.quiet = 2; say(w, SET.passing, decks.draw(SET.passing)); } }
+    }
+    for (const h of honks) if (Math.hypot(h.x - w.x, h.y - w.y) < 12) provoke(w, 'honked', h);
+    for (const p of onFoot) if (p.speed > 1 && Math.hypot(p.x - w.x, p.y - w.y) < 0.7 && w.ghost <= 0) provoke(w, 'bumped', p);
+
+    const near = onFoot.find(p => Math.hypot(p.x - w.x, p.y - w.y) < FOLK.talk && p.speed < 2.5);
+    if (w.state === IDLE && near && w.cool <= 0 && !w.leap) chat(w, near);
+    else if (w.state === IDLE && near && w.sayT <= -6 && w.cool > 6) say(w, SET.excuse, decks.draw(SET.excuse));
+    w.sayT -= dt;
+    if (w.state === TALK) talking(w, ctx.players);
+
+    w.px = w.x; w.py = w.y; w.pa = w.a;
+    const goal = w.state === TALK ? null : heading(w, dt);
+    let speed = goal?.speed || 0, ux = 0, uy = 0;
+    if (goal) {
+      const d = Math.hypot(goal.x - w.x, goal.y - w.y) || 1;
+      ux = (goal.x - w.x) / d; uy = (goal.y - w.y) / d;
+    }
+    // somebody standing in the way
+    const inWay = speed && w.ghost <= 0 && onFoot.find(p => {
+      const dx = p.x - w.x, dy = p.y - w.y, d = Math.hypot(dx, dy);
+      return d < 1.5 && dx * ux + dy * uy > d * 0.3;
+    });
+    if (inWay) {
+      const t = temperOf(w.seed), was = w.blocked;
+      w.blocked += dt;
+      if (!was && w.sayT <= 0) { w.target = inWay.id; say(w, SET.blocked, decks.draw(SET.blocked, t)); }
+      if (w.blocked < WAIT[t]) speed = 0;
+      else if (w.latT <= 0) {
+        w.lat = (inWay.x - w.x) * -uy + (inWay.y - w.y) * ux > 0 ? -1.3 : 1.3;
+        w.latT = 2.5;
+        if (t === 3) { w.shove = 0.4; w.target = inWay.id; w.ghost = 1.5; }
+      }
+      // no room to go round: push past
+      if (w.blocked > 3.2) { w.ghost = 2.5; w.blocked = 0; }
+    } else w.blocked = Math.max(0, w.blocked - dt * 0.5);
+    // being followed
+    const tail = speed && onFoot.find(p => p.speed > 0.8 && Math.hypot(p.x - w.x, p.y - w.y) < 6 && (p.x - w.x) * ux + (p.y - w.y) * uy < 0);
+    w.followed = tail ? w.followed + dt : 0;
+    if (w.followed > 8) { w.followed = -20; provoke(w, 'followed', tail); }
+
+    if (w.leap) {
+      w.x += w.leap.x * dt; w.y += w.leap.y * dt;
+      if ((w.leap.t -= dt) <= 0) w.leap = null;
+      speed = 6;
+    } else if (speed) {
+      w.x += ux * speed * dt; w.y += uy * speed * dt;
+      w.a = wrap(w.a + wrap(Math.atan2(uy, ux) - w.a) * Math.min(1, dt * 8));
+    }
+    pushOut(world, w, ctx.cars);
+    clearOfCars(w, ctx.cars);
+    w.lv = levelFor(world, 0, w.x, w.y, w.a, false) && 0;
+    w.speed = Math.hypot(w.x - w.px, w.y - w.py) / dt;
+    // caught on something: turn about
+    w.stuck = speed && w.speed < speed * 0.25 ? w.stuck + dt : 0;
+    if (w.stuck > 1.5 && !w.loose) { w.dir = -w.dir; w.stuck = 0; w.s = ground.nearest(w.path, w.x, w.y); }
+  }
+
+  /**
+   * One fixed step. ctx: { id, me, players: [{id,x,y,lv,foot,speed}], cars, loose, want, spawning }
+   * Everybody's dogs are moved here too, and our own player is shoved if somebody has had enough.
+   */
+  function step(ctx, dt, events = []) {
+    ctx.quiet = (step.quiet = (step.quiet || 0) - dt);
+    for (const w of list) {
+      if (w.off) continue;
+      if (!w.remote) {
+        w.shove = Math.max(0, w.shove - dt);
+        if (w.slot === GOOSE) {
+          w.sayT -= dt; w.px = w.x; w.py = w.y; w.pa = w.a;
+          stepGoose(world, w, ctx.players, ctx.cars, ctx.loose, dt, events, speakGoose);
+          pushOut(world, w, ctx.cars);
+          clearOfCars(w, ctx.cars);
+        } else walkOne(w, ctx, dt);
+        const d = ctx.players.reduce((n, p) => Math.min(n, Math.hypot(p.x - w.x, p.y - w.y)), Infinity);
+        if (d > FOLK.gone) { w.gone = true; remove(w); continue; }
+      }
+      if (w.pet && (!w.remote || !w.loose)) stepDog(world, w, ctx.cars, ctx.loose, dt, events);
+      else if (w.pet) clearOfCars(w.pet, ctx.cars);
+      // the shove lands on whoever it was meant for, on their own device
+      if (w.shove > 0 && w.target === ctx.id && !w.shoved) { w.shoved = true; events.push({ type: 'shove', x: w.x, y: w.y }); }
+      else if (!(w.shove > 0)) w.shoved = false;
+    }
+    step.quiet = ctx.quiet;
+    honks.length = 0;
+    hatch(ctx);
+    const here = list.filter(w => !w.off && w.slot !== GOOSE && Math.hypot(w.x - ctx.me.x, w.y - ctx.me.y) < FOLK.near).length;
+    if (here < (ctx.want ?? FOLK.want) && ctx.spawning !== false) spawn(ctx);
+  }
+
+  function prefill(ctx) {
+    for (let n = 0; n < (ctx.want ?? FOLK.want) * 3 && active().length < (ctx.want ?? FOLK.want); n++) spawn(ctx, 8);
+  }
+
+  return { list, ground, decks, step, prefill, spawn, fill, remove, active, tether: w => tether(world, w),
+    honk: (x, y, id) => honks.push({ x, y, id }), clear: () => list.forEach(remove) };
+}

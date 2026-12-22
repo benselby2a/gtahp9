@@ -6,6 +6,7 @@ import { enterCar } from './game.js';
 import { nearSeg } from './util.js';
 import { shareTraffic, HANDOVER } from './sharetraffic.js';
 import { corners } from './vehicles.js';
+import { shareFolk } from './sharefolk.js';
 
 const SEND = 100, IDLE = 1000, GONE_QUIET = 5000, CLAIM_WAIT = 2000;
 const rolling = c => Math.abs(c.vx) > 0.01 || Math.abs(c.vy) > 0.01 || Math.abs(c.w) > 0.01;
@@ -17,7 +18,7 @@ export function createShare(game, send) {
   const peers = new Map(), tracks = new Map();
   let me = 0, mySeq = Infinity, sent = 0, lastKey = '', pending = null, horn = false;
   let loose = new Set(), smashed = [], events = [], joined = 0;
-  const traffic = game.traffic && shareTraffic(game);
+  const traffic = game.traffic && shareTraffic(game), folk = game.folk && shareFolk(game);
   const say = m => send(JSON.stringify(m));
   // so that what others break gets mended here too
   const solids = new Map(game.world.trees.map(t => [t.id, t]));
@@ -70,7 +71,7 @@ export function createShare(game, send) {
       me = m.id;
       mySeq = Infinity;
       peers.clear();
-      if (m.peers.length) { reset(); traffic?.reset(me); joined = now; }       // their town is the real one
+      if (m.peers.length) { reset(); traffic?.reset(me); folk?.reset(); joined = now; }       // their town is the real one
       else for (const i of [...tracks.keys()]) settle(i);
       // the room's clock, so that everyone has the same time of day and the same trains
       if (m.now) game.clockOffset = m.now - Date.now();
@@ -115,6 +116,7 @@ export function createShare(game, send) {
     if (!p) return;
     if (m.kind === SNAPSHOT && m.to !== me) return;
     traffic?.hear(m.traffic, m.from, m.time, me, now);
+    folk?.hear(m.folk, m.from, me, now);
     for (const id of m.smashed) {
       if (game.world.broken.has(id)) continue;
       game.world.broken.add(id);
@@ -133,7 +135,7 @@ export function createShare(game, send) {
     p.clock.hear(m.time, now);
     p.foot = m.foot;
     p.walk.add({ time: m.time, x: m.x, y: m.y, a: m.a, lv: m.lv });
-    if (m.horn) events.push({ type: 'horn', x: m.x, y: m.y });
+    if (m.horn) events.push({ type: 'horn', x: m.x, y: m.y, from: m.from });
     for (const s of m.cars) {
       const c = game.cars[s.i];
       if (!c || c === game.car) continue;
@@ -175,11 +177,12 @@ export function createShare(game, send) {
     game.cars.forEach((c, i) => { if (!c.driver && !c.remote && rolling(c)) rollers.add(i); });
     // one last message for anything that has just stopped
     for (const i of new Set([...rollers, ...loose])) if (!game.cars[i].driver && !game.cars[i].remote) moving.push(i);
-    const s = self(now), list = moving.slice(0, 30).map(describe), theirs = traffic?.records(me) || [];
+    const s = self(now), list = moving.slice(0, 30).map(describe), theirs = traffic?.records(me) || [], people = folk?.records(me) || [];
     const key = JSON.stringify([s.foot, s.x.toFixed(1), s.y.toFixed(1), s.a.toFixed(2), list.map(c => [c.i, c.x.toFixed(1), c.y.toFixed(1), c.a.toFixed(2)]),
-      theirs.map(t => [t.slot, t.owner, t.gone, t.driven, t.mood, t.x.toFixed(1), t.y.toFixed(1)])]);
+      theirs.map(t => [t.slot, t.owner, t.gone, t.driven, t.mood, t.x.toFixed(1), t.y.toFixed(1)]),
+      people.map(w => [w.slot, w.owner, w.gone, w.set, w.line, w.part, w.x.toFixed(1), w.y.toFixed(1)])]);
     if (key === lastKey && !horn && !smashed.length && now - sent < IDLE) return;
-    send(pack({ ...s, kind: STATE, horn, cars: list, smashed, traffic: theirs }));
+    send(pack({ ...s, kind: STATE, horn, cars: list, smashed, traffic: theirs, folk: people }));
     loose = rollers;
     lastKey = key;
     sent = now;
@@ -213,6 +216,7 @@ export function createShare(game, send) {
     }
 
     if (me && traffic) events.push(...traffic.update(me, peers, now));
+    if (me) folk?.update(me, peers, now);
     if (me) sendState(now);
     return events.splice(0);
   }
@@ -241,6 +245,7 @@ export function createShare(game, send) {
       for (const c of game.cars) if (c.driver === 'peer') Object.assign(c, { driver: null, owner: null, remote: false });
       peers.clear();
       traffic?.keep();
+      folk?.keep();
       game.clockOffset = null;
       me = 0;
       pending = null;

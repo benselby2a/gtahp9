@@ -39,6 +39,7 @@ function room(count) {
   const play = seconds => {
     for (let n = 0; n < seconds * 30; n++) {
       now += 1000 / 30;
+      performance.now = () => now;      // one clock for everything, so every run is the same
       while (wire.length && wire[0].at <= now) {
         const m = wire.shift();
         for (const q of players) if (q.here && q.id !== m.from) q.share.binary(m.bytes.buffer, now);

@@ -8,6 +8,8 @@ import { addFurniture } from './furniture.js';
 import { createTrains } from './trains.js';
 import { createLoose } from './loose.js';
 import { SOLO_START } from './daynight.js';
+import { createFolk } from './townsfolk.js';
+import { createCats } from './animals.js';
 
 const START_NAME = 'Vinny & Ted';
 const PARKED = 90;
@@ -22,7 +24,9 @@ export function createGame(map) {
   const cars = [createCar('hatch', start.car.x, start.car.y, start.car.a, 0)];
   parkCars(world, cars, start);
   const game = { world, start, person, cars, car: null, time: 0, repairs: [], events: [], all: cars,
-    traffic: createTraffic(world), trains: createTrains(map), carriages: [], queue: [], loose: createLoose(), clock: SOLO_START, clockOffset: null, want: undefined };
+    traffic: createTraffic(world), trains: createTrains(map), carriages: [], queue: [], loose: createLoose(), clock: SOLO_START, clockOffset: null, want: undefined, wantFolk: undefined };
+  game.folk = createFolk(world);
+  game.cats = createCats(world, cars.slice(1), game.folk.ground.quiet);
   return game;
 }
 
@@ -35,15 +39,45 @@ function trafficContext(game, now) {
   const where = players(game);
   const people = [...(game.share?.peers.values() || [])].filter(p => p.shown && p.foot).map(p => ({ ...p.person, person: true }));
   if (!game.car) people.push({ x: game.person.x, y: game.person.y, lv: game.person.lv, person: true });
+  // drivers stop for anybody crossing
+  for (const w of game.folk.list) if (!w.off && roadAt(game.world, w.x, w.y)) people.push({ x: w.x, y: w.y, lv: 0 });
   return { id: game.share?.id || 1, me: where[0], players: where, cars: game.all, people, want: game.want, spawning: !game.share?.settling(now) };
 }
 const everything = game => [...game.cars, ...game.traffic.active()];
+
+function folkContext(game, now) {
+  const id = game.share?.id || 1, p = game.car || game.person;
+  const who = (id, o, foot) => ({ id, x: o.x, y: o.y, lv: o.lv, foot, speed: Math.hypot(o.vx, o.vy) });
+  const players = [who(id, p, !game.car)];
+  for (const q of game.share?.peers.values() || []) {
+    if (!q.shown) continue;
+    const car = !q.foot && game.all.find(c => c.owner === q.id && c.driver === 'peer');
+    players.push(who(q.id, car || q.person, !!q.foot));
+  }
+  return { id, me: players[0], players, cars: game.all, loose: game.loose, want: game.wantFolk, spawning: !game.share?.settling(now) };
+}
+
+/** Somebody has sounded a horn: people nearby have views. */
+export function honked(game, x, y, id = game.share?.id || 1) {
+  game.folk.honk(x, y, id);
+}
+
+// Gerald, or somebody feisty, has had enough of you.
+function shoved(game) {
+  for (const e of game.events) {
+    if (e.type !== 'shove') continue;
+    if (game.car) { game.car.jolt = 1; continue; }
+    const p = game.person, dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
+    p.vx += dx / d * 9; p.vy += dy / d * 9;
+  }
+}
 
 /** Fill the streets before the first look at them. */
 export function startTraffic(game) {
   game.all = everything(game);
   game.traffic.prefill(trafficContext(game, 0));
   game.all = everything(game);
+  game.folk.prefill(folkContext(game, 0));
 }
 
 /** Outside Vinny & Ted: a hatchback at the kerb and you on the pavement beside it. */
@@ -203,6 +237,9 @@ export function stepGame(game, input, dt) {
     const c = game.car;
     Object.assign(game.person, { px: game.person.x, py: game.person.y, x: c.x, y: c.y, lv: c.lv, a: c.a, pa: c.pa });
   } else stepPerson(game.world, game.person, input, game.all, dt);
+  game.folk.step(folkContext(game, performance.now()), dt, game.events);
+  game.cats.step(game.clock, game.all, game.world.broken, dt);
+  shoved(game);
   spills(game);
   game.loose.step(game.world, game.all, dt);
   repair(game);

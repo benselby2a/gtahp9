@@ -1,0 +1,130 @@
+import { test, run, assert, DT, flatWorld, MAP } from './helpers.js';
+import { createWorld, buildingAt, roadAt } from '../js/world.js';
+import { createCar } from '../js/vehicles.js';
+import { createGame, stepGame, startTraffic } from '../js/game.js';
+import { createDecks, wordsFor, SET } from '../js/chatter.js';
+import { LINES } from '../js/text.js';
+import { stack, colourFor } from '../js/stack.js';
+import { quietZones } from '../js/pavements.js';
+import { danger, clearOfCars, stepGoose } from '../js/animals.js';
+import { ANIMALS } from '../js/animals.js';
+import { GOOSE } from '../js/townsfolk.js';
+import { rng } from '../js/util.js';
+
+const quietGame = () => {
+  const game = createGame(MAP);
+  startTraffic(game);
+  game.want = 0;
+  game.traffic.clear();
+  game.cars.length = 0;
+  return game;
+};
+const place = (p, x, y) => Object.assign(p, { x, y, px: x, py: y, vx: 0, vy: 0 });
+
+test('enough jokes, all short, and none repeats until its set is used up', () => {
+  assert.ok(LINES[SET.passing].list.length >= 60);
+  assert.ok(LINES[SET.chat].list.flat().length >= 60);
+  assert.ok(LINES[SET.dog].list.length >= 20);
+  const all = Object.values(LINES).flatMap(s => s.list.flat());
+  assert.deepEqual(all.filter(t => t.length > 60), []);
+  const decks = createDecks(rng(1)), n = LINES[SET.chat].list.length;
+  assert.equal(new Set(Array.from({ length: n }, () => decks.draw(SET.chat))).size, n);
+  assert.ok(wordsFor(SET.blocked, decks.draw(SET.blocked, 3)));
+});
+
+test('standing in somebody’s way never stops them for more than 5 seconds', () => {
+  const game = quietGame();
+  let tried = 0, stuck = 0;
+  for (let i = 0; i < 25; i++) {
+    const w = game.folk.active().filter(o => !o.loose && o.slot !== GOOSE)[i];
+    if (!w) break;
+    place(game.person, w.x + 400, w.y);
+    w.owner = 1;
+    place(game.person, w.x, w.y);
+    for (let n = 0; n < 30; n++) { place(game.person, w.x + 30, w.y); stepGame(game, {}, DT); }
+    if (w.off || w.speed < 0.5) continue;
+    tried++;
+    const at = { x: w.x + Math.cos(w.a) * 1.2, y: w.y + Math.sin(w.a) * 1.2 };
+    Object.assign(w, { cool: 99, state: 0, sayT: 0 });      // not stopping for a chat
+    const from = { x: w.x, y: w.y };
+    for (let n = 0; n < 5 / DT; n++) { place(game.person, at.x, at.y); stepGame(game, {}, DT); }
+    if (Math.hypot(w.x - from.x, w.y - from.y) < 1.5) stuck++;
+  }
+  assert.ok(tried > 10, `only ${tried} tried`);
+  assert.ok(stuck <= 1, `${stuck} of ${tried} did not get by`);
+});
+
+test('nothing with four legs, or Gerald, is ever run over', () => {
+  const world = flatWorld(createWorld);
+  const random = rng(3);
+  let hits = 0;
+  for (let go = 0; go < 200; go++) {
+    const car = createCar(go % 2 ? 'bus' : 'sport', -20, (random() - 0.5) * 3, 0);
+    const speed = 5 + random() * 35;
+    car.vx = speed;
+    const beast = { x: 0, y: 0, leap: null };
+    for (let i = 0; i < 90; i++) {
+      car.x += speed * DT;
+      const flee = danger(beast.x, beast.y, [car]);
+      if (flee) beast.leap = { x: flee.x * 8, y: flee.y * 8 };
+      if (beast.leap) { beast.x += beast.leap.x * DT; beast.y += beast.leap.y * DT; }
+      clearOfCars(beast, [car]);
+      if (Math.abs(beast.x - car.x) < car.spec.len / 2 && Math.abs(beast.y - car.y) < car.spec.wid / 2) hits++;
+    }
+  }
+  assert.equal(hits, 0);
+  assert.ok(world);
+});
+
+test('leads never stretch over a road or into a building, and nobody is near a school', () => {
+  const game = createGame(MAP);
+  startTraffic(game);
+  const quiet = quietZones(game.world);
+  assert.deepEqual(game.folk.ground.paths.filter(p => p.p.some((x, i) => !(i % 2) && quiet(x, p.p[i + 1]))), []);
+  let dogs = 0, long = 0, inHouse = 0, across = 0, most = 0;
+  for (let i = 0; i < 90 * 30; i++) {
+    stepGame(game, {}, 1 / 30);
+    if (i % 15) continue;
+    most = Math.max(most, game.folk.active().length);
+    for (const w of game.folk.active()) {
+      if (!w.pet || w.loose || w.pet.leap) continue;
+      const d = w.pet, mx = (d.x + w.x) / 2, my = (d.y + w.y) / 2;
+      dogs++;
+      long += Math.hypot(d.x - w.x, d.y - w.y) > ANIMALS.lead + 0.3;
+      inHouse += !!buildingAt(game.world, mx, my) && !buildingAt(game.world, w.x, w.y);
+      across += !!roadAt(game.world, mx, my, 0, -1) && !roadAt(game.world, w.x, w.y);
+    }
+  }
+  assert.ok(dogs > 100, `${dogs} dog sightings`);
+  assert.ok(most >= 25, `only ${most} people`);
+  assert.deepEqual({ long, inHouse, across }, { long: 0, inHouse: 0, across: 0 });
+});
+
+test('Gerald chases a walker, who can get away', () => {
+  const world = flatWorld(createWorld);
+  const g = { x: 0, y: 10, a: 0, rest: 0, hiss: 0, chased: 0, wander: 0, tx: 0, ty: 10 };
+  const p = { id: 1, x: 10, y: 10, lv: 0, foot: true };
+  let near = Infinity, said = 0;
+  for (let i = 0; i < 6 / DT; i++) {
+    stepGoose(world, g, [p], [], { list: [] }, DT, [], () => said++);
+    near = Math.min(near, Math.hypot(g.x - p.x, g.y - p.y));
+  }
+  assert.ok(near < 1.2, `got to ${near.toFixed(1)} m`);
+  assert.ok(said > 0 && g.rest > 0, 'honked, then gave it a rest');
+});
+
+test('bubbles stack without covering one another', () => {
+  const boxes = [0, 1, 2, 3].map(i => ({ x: 100 + i * 10, y: 300 + i * 5, w: 200, h: 44 }));
+  const overlap = ys => boxes.some((a, i) => boxes.some((b, j) => i < j && ys[i] !== null && ys[j] !== null && ys[i] < ys[j] + b.h && ys[j] < ys[i] + a.h));
+  const ys = stack(boxes, 700);
+  assert.ok(!ys.includes(null) && !overlap(ys));
+  assert.equal(ys[3], 315, 'the lowest stays where it was');
+  // no room above: they go below instead
+  boxes.forEach(b => { b.y = 4; });
+  const low = stack(boxes, 700);
+  assert.ok(!low.includes(null) && !overlap(low));
+  const taken = new Map();
+  assert.equal(new Set([1, 2, 3, 4].map(id => colourFor(taken, id, ['a', 'b', 'c', 'd']))).size, 4);
+});
+
+await run('folk');

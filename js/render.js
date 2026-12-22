@@ -13,6 +13,7 @@ import { createStreet } from './streetview.js';
 import { createTrainView } from './trainview.js';
 import { createNight } from './night.js';
 import { createBubbles } from './bubbles.js';
+import { createFolkView } from './folkview.js';
 import { rng, SEED, lerp, wrap, clamp, inPoly, nearSeg } from './util.js';
 import { roadAt, buildingAt, MAIN } from './world.js';
 import { BUSINESSES, MADE_UP, SIGNS, ROAD_CLOSED, SHOUTS, ARGUE, JACKED } from './text.js';
@@ -23,10 +24,10 @@ const FOV = 40, TAN = Math.tan(FOV * Math.PI / 360);
 const CHASE = { tilt: 0.88, low: 0.33, lead: 0.2, span: 19, widen: 0.6 };
 const SIGN_NEAR = 95, SIGN_FAR = 140;
 export const LEVELS = [
-  { ratio: 2, shadows: true, windows: true, trees: 1, detail: 2, wheels: true, traffic: 20 },
-  { ratio: 1.5, shadows: true, windows: true, trees: 1, detail: 2, wheels: true, traffic: 20 },
-  { ratio: 1.25, shadows: true, windows: true, trees: 0.6, detail: 1, wheels: true, traffic: 16 },
-  { ratio: 1, shadows: false, windows: false, trees: 0.4, detail: 0, wheels: false, traffic: 12 },
+  { ratio: 2, shadows: true, windows: true, trees: 1, detail: 2, wheels: true, traffic: 20, folk: 25 },
+  { ratio: 1.5, shadows: true, windows: true, trees: 1, detail: 2, wheels: true, traffic: 20, folk: 25 },
+  { ratio: 1.25, shadows: true, windows: true, trees: 0.6, detail: 1, wheels: true, traffic: 16, folk: 20 },
+  { ratio: 1, shadows: false, windows: false, trees: 0.4, detail: 0, wheels: false, traffic: 12, folk: 14 },
 ];
 
 export function createRenderer(canvas, game) {
@@ -44,6 +45,7 @@ export function createRenderer(canvas, game) {
   scene.add(person, ring);
   const signs = makeSigns(game.world);
   const traffic = createTrafficView(scene, game), street = createStreet(scene, town, game), drawTrains = createTrainView(scene, game);
+  const folk = createFolkView(scene, game);
   const night = createNight(scene, camera, town, game), bubbles = createBubbles(document.getElementById('bubbles'), camera);
   const view = { span: 40, x: game.person.x, y: game.person.y, shake: 0, level: 0, yaw: 0, tilt: 0 };
 
@@ -62,6 +64,7 @@ export function createRenderer(canvas, game) {
     for (const m of town.trees) m.count = Math.ceil(m.instanceMatrix.count * q.trees);
     town.detail.setLevel(q.detail);
     game.want = q.traffic;
+    game.wantFolk = q.folk;
     resize();
   }
 
@@ -136,11 +139,12 @@ export function createRenderer(canvas, game) {
     traffic.draw(blend, dt, view, LEVELS[view.level].wheels);
     street.update(dt);
     drawTrains();
+    folk.draw(blend, dt, view);
     const driven = traffic.driven();
     game.cars.forEach((c, i) => { if (c.driver) driven.push([cars[i], c]); });
     night.update(driven);
     camera.updateMatrixWorld();
-    bubbles(speakers(), me);
+    bubbles([...speakers(), ...folk.speakers()], me);
     renderer.render(scene, camera);
   }
 
@@ -150,10 +154,10 @@ export function createRenderer(canvas, game) {
       if (c.off || c.ai.mood < 2) continue;
       const lines = c.ai.mood === 3 ? ARGUE : SHOUTS, on = c.ai.mood === 3 && traffic.driverAt(c);
       // over the driver once they are out, otherwise over the car
-      out.push({ text: lines[c.ai.line % lines.length], x: on ? on.x : c.x, y: (c.lv ? DECK_Y : 0) + (on ? 2.2 : 1.6), z: on ? on.z : c.y,
+      out.push({ id: 'c' + c.slot, text: lines[c.ai.line % lines.length], x: on ? on.x : c.x, y: (c.lv ? DECK_Y : 0) + (on ? 2.2 : 1.6), z: on ? on.z : c.y,
         r: on ? 1 : c.spec.len / 2 });
     }
-    for (const t of traffic.thrown()) out.push({ text: JACKED[t.line % JACKED.length], x: t.x, y: t.y + 2.2, z: t.z, r: 1 });
+    for (const t of traffic.thrown()) out.push({ id: 't' + t.line, text: JACKED[t.line % JACKED.length], x: t.x, y: t.y + 2.2, z: t.z, r: 1 });
     return out;
   }
 

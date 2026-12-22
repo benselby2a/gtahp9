@@ -30,7 +30,7 @@ export function stepPerson(world, p, control, cars, dt) {
   if (p.lv === 0 && (buildingAt(world, p.x, p.y) || !insideMap(world, p.x, p.y))) { p.x = p.px; p.y = p.py; }
 }
 
-function pushOut(world, p, cars) {
+export function pushOut(world, p, cars) {
   const R = WALK.radius;
   for (const s of world.solids.near(p.x, p.y, R + 0.5)) {
     if (s.lv !== null && s.lv !== p.lv) continue;

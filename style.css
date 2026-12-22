@@ -74,5 +74,6 @@ h1 { margin: 0; font-size: clamp(36px, 12vw, 58px); line-height: 1.05; color: #f
 
 .bubble { position: fixed; left: 0; top: 0; width: max-content; max-width: min(230px, 62vw); background: #fffdf2; color: #2b2233; border: 3px solid #2b2233; border-radius: 14px; padding: 4px 10px; font-size: 14px; line-height: 1.25; text-align: center; pointer-events: none !important; }
 .bubble span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.bubble::before { content: ''; position: absolute; top: 100%; left: var(--tail, 50%); width: 3px; margin-left: -1.5px; height: var(--stalk, 0px); background: #2b2233; }
 .bubble::after { content: ''; position: absolute; top: 100%; left: var(--tail, 50%); margin-left: -8px; border: 8px solid transparent; border-top: 10px solid #2b2233; border-bottom: 0; }
 body:not(.playing) #bubbles { visibility: hidden; }

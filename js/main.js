@@ -1,11 +1,11 @@
 // Start-up and the fixed 60-steps-a-second loop.
 import { NAME, UI, LOADING } from './text.js';
-import { createGame, stepGame, getInOrOut, startTraffic, spillLoad } from './game.js';
+import { createGame, stepGame, getInOrOut, startTraffic, spillLoad, honked } from './game.js';
 import { createRenderer, LEVELS } from './render.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { createQuality } from './quality.js';
-import { unlock, horn, thud, alarm, beep } from './audio.js';
+import { unlock, horn, thud, alarm, beep, bark } from './audio.js';
 import { createShare } from './share.js';
 import { createLobby } from './lobby.js';
 import { createFriends } from './friends.js';
@@ -75,7 +75,7 @@ function start() {
     if (action === 'getin') getInOrOut(game);
     else if (action === 'map') hud.toggleMap();
     else if (action === 'closemap') hud.toggleMap(false);
-    else if (action === 'horn' && game.car) { horn(); game.share.horn(); }
+    else if (action === 'horn' && game.car) { horn(); game.share.horn(); honked(game, game.car.x, game.car.y); }
   }
 
   function frame(now) {
@@ -95,10 +95,12 @@ function start() {
         if (e.type === 'crash' && (e.car === game.car || e.other === game.car)) thud(e.speed);
         if (e.type === 'alarm' && earshot(e.car) < 60) alarm();
         if (e.type === 'honk') honk(e);
+        if (e.type === 'bark' && earshot(e) < 30) bark(1 - earshot(e) / 30);
       }
       for (const e of game.share.step(now - owed * 1000, game.events)) {
         if (e.type === 'horn') {
           if (earshot(e) < 80) horn(0.5);
+          honked(game, e.x, e.y, e.from);
         } else if (e.type === 'honk') honk(e);
         else if (e.type === 'spill') spillLoad(game, e.car);
         else view.effect(e);
