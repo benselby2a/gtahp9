@@ -1,8 +1,13 @@
 // The player, the cars and getting in and out of them. No drawing here.
-import { rng, SEED, nearSeg } from './util.js';
+import { rng, SEED, nearSeg, inPoly } from './util.js';
 import { createWorld, roadAt, surfaceAt, buildingAt, insideMap, clampToMap, MAIN } from './world.js';
 import { createCar, stepCars, speedOf, corners, segmentContact, TYPES } from './vehicles.js';
 import { createPerson, stepPerson } from './people.js';
+import { createTraffic, SHOPS } from './traffic.js';
+import { addFurniture } from './furniture.js';
+import { createTrains } from './trains.js';
+import { createLoose } from './loose.js';
+import { SOLO_START } from './daynight.js';
 
 const START_NAME = 'Vinny & Ted';
 const PARKED = 90;
@@ -10,12 +15,35 @@ const REPAIR_DISTANCE = 120;
 
 export function createGame(map) {
   const world = createWorld(map);
+  addFurniture(world);
   const start = findStart(world);
   const person = createPerson(start.person.x, start.person.y);
   person.a = start.person.a;
   const cars = [createCar('hatch', start.car.x, start.car.y, start.car.a, 0)];
   parkCars(world, cars, start);
-  return { world, start, person, cars, car: null, time: 0, repairs: [], events: [] };
+  const game = { world, start, person, cars, car: null, time: 0, repairs: [], events: [], all: cars,
+    traffic: createTraffic(world), trains: createTrains(map), carriages: [], loose: createLoose(), clock: SOLO_START, clockOffset: null, want: undefined };
+  return game;
+}
+
+const spot = o => ({ x: o.x, y: o.y });
+/** Where every player is, ourselves first. */
+function players(game) {
+  return [spot(game.car || game.person), ...[...(game.share?.peers.values() || [])].filter(p => p.shown).map(p => spot(p.person))];
+}
+function trafficContext(game, now) {
+  const where = players(game);
+  const people = [...(game.share?.peers.values() || [])].filter(p => p.shown && p.foot).map(p => ({ ...p.person, person: true }));
+  if (!game.car) people.push({ x: game.person.x, y: game.person.y, lv: game.person.lv, person: true });
+  return { id: game.share?.id || 1, me: where[0], players: where, cars: game.all, people, want: game.want, spawning: !game.share?.settling(now) };
+}
+const everything = game => [...game.cars, ...game.traffic.active()];
+
+/** Fill the streets before the first look at them. */
+export function startTraffic(game) {
+  game.all = everything(game);
+  game.traffic.prefill(trafficContext(game, 0));
+  game.all = everything(game);
 }
 
 /** Outside Vinny & Ted: a hatchback at the kerb and you on the pavement beside it. */
@@ -62,9 +90,9 @@ function parkCars(world, cars, start) {
     const t = 7 / len + random() * (1 - 14 / len), side = random() < 0.5 ? 1 : -1;
     const ux = (bx - ax) / len, uy = (by - ay) / len, off = e.w / 2 - TYPES[type].wid / 2 - 0.1;
     const x = ax + (bx - ax) * t - uy * side * off, y = ay + (by - ay) * t + ux * side * off;
-    if (!clear(x, y, gap) || !insideMap(world, x, y)) return false;
+    if (!clear(x, y, gap) || !insideMap(world, x, y) || (type === 'bus' && e.w < 7)) return false;
     const car = createCar(type, x, y, Math.atan2(uy, ux) + (side > 0 ? Math.PI : 0), Math.floor(random() * 6));
-    for (const s of world.solids.near(x, y, 4)) if (s.kind !== 'tree' && s.lv === 0 && segmentContact(car, s)) return false;
+    for (const s of world.solids.near(x, y, 7)) if (s.r === undefined && s.lv === 0 && segmentContact(car, s)) return false;
     if (MAIN.has(e.t) && random() < 0.6) return false;
     cars.push(car);
     return true;
@@ -73,6 +101,28 @@ function parkCars(world, cars, start) {
   const near = roads.filter(e => Math.hypot(e.p[0] - start.car.x, e.p[1] - start.car.y) < 220);
   for (const type of ['sport', 'suv', 'van']) for (let n = 0; n < 300 && !tryPark(near[Math.floor(random() * near.length)], type, 14); n++);
   for (let n = 0; n < 4000 && cars.length < PARKED; n++) tryPark(roads[Math.floor(random() * roads.length)], kinds[cars.length % kinds.length], 45);
+  // the odd ones out, within a stroll of the start
+  const wide = world.map.edges.filter(e => (e.t === 'residential' || MAIN.has(e.t)) && !e.l && !e.o && e.w >= 6 && Math.hypot(e.p[0] - start.car.x, e.p[1] - start.car.y) < 450);
+  for (const type of ['taxi', 'float', 'tractor', 'bus', 'delivery']) for (let n = 0; n < 600 && !tryPark(wide[Math.floor(random() * wide.length)], type, 12); n++);
+  cars[cars.length - 1].colour = SHOPS.indexOf('vinny');
+  parkBadly(world, cars, random, clear);
+}
+
+// 4x4s across two spaces, as is traditional.
+function parkBadly(world, cars, random, clear) {
+  const lots = world.map.areas.filter(a => a.k === 'bays' || a.k === 'park_lot');
+  let count = 0;
+  for (let n = 0; n < 1500 && count < 14 && lots.length; n++) {
+    const a = lots[Math.floor(random() * lots.length)];
+    const i = 2 * Math.floor(random() * (a.p.length / 2)), j = 2 * Math.floor(random() * (a.p.length / 2));
+    const k = 0.25 + random() * 0.5, x = a.p[i] + (a.p[j] - a.p[i]) * k, y = a.p[i + 1] + (a.p[j + 1] - a.p[i + 1]) * k;
+    if (!inPoly(a.p, x, y) || !clear(x, y, 7) || roadAt(world, x, y, 0, -0.5)?.e.t === 'residential') continue;
+    const e = (i + 2) % a.p.length, along = Math.atan2(a.p[e + 1] - a.p[i + 1], a.p[e] - a.p[i]);
+    const car = createCar('suv', x, y, along + Math.PI / 2 + (random() - 0.5) * 0.7, Math.floor(random() * 6));
+    let blocked = false;
+    for (const s of world.solids.near(x, y, 5)) if (s.lv === 0 && s.r === undefined && segmentContact(car, s)) blocked = true;
+    if (!blocked) { cars.push(car); count++; }
+  }
 }
 
 /** The car you could get into from where you stand, or null. */
@@ -81,7 +131,7 @@ export function carInReach(game) {
   const p = game.person;
   let best = null, bestD = 1.8;
   for (const c of game.cars) {
-    if (c.driver || c.lv !== p.lv || Math.abs(c.x - p.x) > 5 || Math.abs(c.y - p.y) > 5 || speedOf(c) > 4) continue;
+    if (c.driver || c.lv !== p.lv || Math.abs(c.x - p.x) > 8 || Math.abs(c.y - p.y) > 8 || speedOf(c) > 4) continue;
     const pts = corners(c);
     const d = Math.min(...pts.map((a, i) => nearSeg(p.x, p.y, ...a, ...pts[(i + 1) % 4]).d));
     if (d < bestD) { best = c; bestD = d; }
@@ -114,7 +164,7 @@ function getOut(game) {
   for (const [f, s] of [[0, -out], [0, out], [-c.spec.len / 2 - 0.8, 0], [c.spec.len / 2 + 0.8, 0]]) {
     const x = c.x + cos * f - sin * s, y = c.y + sin * f + cos * s;
     if (c.lv === 0 && (buildingAt(game.world, x, y) || !insideMap(game.world, x, y))) continue;
-    if (game.cars.some(o => o !== c && o.lv === c.lv && Math.hypot(o.x - x, o.y - y) < o.spec.wid / 2 + 0.3)) continue;
+    if (game.all.some(o => o !== c && !o.off && o.lv === c.lv && Math.hypot(o.x - x, o.y - y) < o.spec.wid / 2 + 0.3)) continue;
     Object.assign(p, { x, y, px: x, py: y, vx: 0, vy: 0, lv: c.lv, a: c.a, pa: c.a });
     c.driver = null;
     game.car = null;
@@ -128,22 +178,45 @@ function getOut(game) {
 export function stepGame(game, input, dt) {
   game.time += dt;
   game.events.length = 0;
-  stepCars(game.world, game.cars, () => input, dt, game.events);
+  game.clock = game.clockOffset === null ? game.clock + dt : (Date.now() + game.clockOffset) / 1000;
+  game.all = everything(game);
+  game.traffic.step(trafficContext(game, performance.now()), dt, game.events);
+  game.all = game.all.filter(c => !c.off);
+  stepCars(game.world, game.all, c => c.ai ? c.control : input, dt, game.events);
+  game.carriages = game.trains.carriages(game.clock);
+  game.trains.hit(game.carriages, game.all, game.car ? null : game.person, game.events);
   if (game.car) {
     const c = game.car;
     Object.assign(game.person, { px: game.person.x, py: game.person.y, x: c.x, y: c.y, lv: c.lv, a: c.a, pa: c.pa });
-  } else stepPerson(game.world, game.person, input, game.cars, dt);
+  } else stepPerson(game.world, game.person, input, game.all, dt);
+  spills(game);
+  game.loose.step(game.world, game.all, dt);
   repair(game);
 }
 
-// Broken hedges, fences and saplings come back once nobody is looking.
+// A delivery van that takes a real knock loses its load, once.
+function spills(game) {
+  const found = [];
+  for (const e of game.events) {
+    if (e.type !== 'crash' || e.speed < 4) continue;
+    for (const c of [e.car, e.other]) if (c?.ai?.kind === 'delivery' && !c.ai.spilled && !c.remote) { c.ai.spilled = true; found.push(c); }
+  }
+  for (const car of found) spillLoad(game, car, game.events);
+}
+
+export function spillLoad(game, car, events) {
+  game.loose.spill(car, SHOPS[car.colour % SHOPS.length]);
+  events?.push({ type: 'spilled', x: car.x, y: car.y });
+}
+
+// Broken hedges, fences, saplings and street furniture come back once nobody is near.
 function repair(game) {
   for (const e of game.events) if (e.type === 'smash') game.repairs.push(e.solid);
-  const p = game.person, n = game.repairs.length;
+  const n = game.repairs.length;
   if (!n) return;
   const s = game.repairs[Math.floor(game.time * 60) % n];
   const x = s.x ?? s.ax, y = s.y ?? s.ay;
-  if (Math.hypot(x - p.x, y - p.y) < REPAIR_DISTANCE) return;
+  if (players(game).some(p => Math.hypot(x - p.x, y - p.y) < REPAIR_DISTANCE)) return;
   game.world.broken.delete(s.id);
   game.repairs.splice(game.repairs.indexOf(s), 1);
   game.events.push({ type: 'repair', solid: s });

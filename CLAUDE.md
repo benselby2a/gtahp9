@@ -42,13 +42,17 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/render.js` | camera, moving things, signs on screen |
 | `js/town.js` | puts the town together in tiles; bridges; makes close-up detail near you |
 | `js/buildings.js`, `js/ground.js`, `js/plants.js` | houses and shops; ground, roads and markings; trees, hedges, fences |
-| `js/cars.js`, `js/figures.js` | car models, wheels and brake lights; people built from parts (`lookFor`) |
+| `js/cars.js`, `js/bigcars.js`, `js/figures.js` | car models, wheels and brake lights; people built from parts (`lookFor`) |
 | `js/mesh.js`, `js/shapes.js` | drawing helpers for the fixed town and for moving models |
 | `js/art.js` | signs, name tags, the ring, flying bits |
 | `js/input.js` | keyboard, touch, gamepad (mouse aim in stage 4) |
 | `js/hud.js`, `js/quality.js` | minimap, big map, buttons; automatic detail levels |
 | `js/audio.js`, `js/text.js`, `js/util.js` | sound; words; maths and seeded random |
-| `js/traffic.js`, `js/police.js`, `js/missions.js` | planned: stages 3a, 4, 5 |
+| `js/roads.js`, `js/traffic.js`, `js/drivers.js` | traffic lanes; driving, queuing, giving way; tempers and delivery drops |
+| `js/police.js`, `js/missions.js` | planned: stages 4, 5 |
+| `js/furniture.js`, `js/loose.js`, `js/trains.js`, `js/daynight.js` | breakable street things; spilt loads; trains; time of day |
+| `js/trafficview.js`, `js/streetview.js`, `js/trainview.js`, `js/night.js`, `js/bubbles.js` | what each of those looks like; speech bubbles |
+| `js/sharetraffic.js` | who looks after which traffic car, and handing it over |
 | `js/protocol.js` | what client and server share: codes, names, limits, binary update |
 | `js/net.js`, `js/share.js`, `js/smooth.js` | socket and reconnecting; shared-town rules; smoothing |
 | `js/lobby.js`, `js/friends.js` | title screen choices and room panel; other players on screen |

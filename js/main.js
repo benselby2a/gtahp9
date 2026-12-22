@@ -1,11 +1,11 @@
 // Start-up and the fixed 60-steps-a-second loop.
 import { NAME, UI, LOADING } from './text.js';
-import { createGame, stepGame, getInOrOut } from './game.js';
+import { createGame, stepGame, getInOrOut, startTraffic, spillLoad } from './game.js';
 import { createRenderer, LEVELS } from './render.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { createQuality } from './quality.js';
-import { unlock, horn, thud, alarm } from './audio.js';
+import { unlock, horn, thud, alarm, beep } from './audio.js';
 import { createShare } from './share.js';
 import { createLobby } from './lobby.js';
 import { createFriends } from './friends.js';
@@ -36,6 +36,16 @@ function start() {
   const hud = createHud(game, params.has('fps') ? {} : null);
   const quality = createQuality(LEVELS.length, view.setQuality);
   if (params.has('fps')) $('fps').hidden = false;
+  startTraffic(game);
+  // ?hour=22 starts the clock at that time of day
+  if (params.has('hour')) game.clock = +params.get('hour') * 60;
+
+  let beeped = 0;
+  const earshot = e => { const me = game.car || game.person; return Math.hypot(e.x - me.x, e.y - me.y); };
+  function honk(e) {
+    const d = earshot(e);
+    if (d < 50 && performance.now() - beeped > 700) { beeped = performance.now(); beep(1 - d / 60); }
+  }
 
   let playing = false, last = performance.now(), owed = 0;
   addEventListener('resize', () => { view.resize(); hud.resize(); });
@@ -82,13 +92,15 @@ function start() {
       for (const e of game.events) {
         view.effect(e);
         if (e.type === 'crash' && (e.car === game.car || e.other === game.car)) thud(e.speed);
-        if (e.type === 'alarm') alarm();
+        if (e.type === 'alarm' && earshot(e.car) < 60) alarm();
+        if (e.type === 'honk') honk(e);
       }
       for (const e of game.share.step(now - owed * 1000, game.events)) {
         if (e.type === 'horn') {
-          const me = game.car || game.person;
-          if (Math.hypot(e.x - me.x, e.y - me.y) < 80) horn(0.5);
-        } else view.effect(e);
+          if (earshot(e) < 80) horn(0.5);
+        } else if (e.type === 'honk') honk(e);
+        else if (e.type === 'spill') spillLoad(game, e.car);
+        else view.effect(e);
       }
       // so that four people don't start out standing inside each other
       if (!spread && game.share.id) {

@@ -8,17 +8,22 @@ import { personModel, walk } from './figures.js';
 import { marker, signModel, debris } from './art.js';
 import { isVinny } from './buildings.js';
 import { speedOf } from './vehicles.js';
+import { createTrafficView } from './trafficview.js';
+import { createStreet } from './streetview.js';
+import { createTrainView } from './trainview.js';
+import { createNight } from './night.js';
+import { createBubbles } from './bubbles.js';
 import { rng, SEED, lerp, wrap, clamp, inPoly, nearSeg } from './util.js';
 import { roadAt, buildingAt, MAIN } from './world.js';
-import { BUSINESSES, MADE_UP, SIGNS, ROAD_CLOSED } from './text.js';
+import { BUSINESSES, MADE_UP, SIGNS, ROAD_CLOSED, SHOUTS, ARGUE } from './text.js';
 
 const FOV = 40, TAN = Math.tan(FOV * Math.PI / 360);
 const SIGN_NEAR = 95, SIGN_FAR = 140;
 export const LEVELS = [
-  { ratio: 2, shadows: true, windows: true, trees: 1, detail: 2, wheels: true },
-  { ratio: 1.5, shadows: true, windows: true, trees: 1, detail: 2, wheels: true },
-  { ratio: 1.25, shadows: true, windows: true, trees: 0.6, detail: 1, wheels: true },
-  { ratio: 1, shadows: false, windows: false, trees: 0.4, detail: 0, wheels: false },
+  { ratio: 2, shadows: true, windows: true, trees: 1, detail: 2, wheels: true, traffic: 20 },
+  { ratio: 1.5, shadows: true, windows: true, trees: 1, detail: 2, wheels: true, traffic: 20 },
+  { ratio: 1.25, shadows: true, windows: true, trees: 0.6, detail: 1, wheels: true, traffic: 16 },
+  { ratio: 1, shadows: false, windows: false, trees: 0.4, detail: 0, wheels: false, traffic: 12 },
 ];
 
 export function createRenderer(canvas, game) {
@@ -35,6 +40,8 @@ export function createRenderer(canvas, game) {
   const person = personModel(), ring = marker(), bits = debris(scene);
   scene.add(person, ring);
   const signs = makeSigns(game.world);
+  const traffic = createTrafficView(scene, game), street = createStreet(scene, town, game), drawTrains = createTrainView(scene, game);
+  const night = createNight(scene, camera, town, game), bubbles = createBubbles(document.getElementById('bubbles'), camera);
   const view = { span: 40, x: game.person.x, y: game.person.y, shake: 0, level: 0, yaw: 0 };
 
   function resize() {
@@ -51,6 +58,7 @@ export function createRenderer(canvas, game) {
     for (const m of town.windows) m.visible = q.windows;
     for (const m of town.trees) m.count = Math.ceil(m.instanceMatrix.count * q.trees);
     town.detail.setLevel(q.detail);
+    game.want = q.traffic;
     resize();
   }
 
@@ -118,16 +126,36 @@ export function createRenderer(canvas, game) {
     updateSigns(view.x, view.y);
     town.detail.update(view.x, view.y);
     bits.update(dt);
+    traffic.draw(blend, dt, view, LEVELS[view.level].wheels);
+    street.update(dt);
+    drawTrains();
+    const driven = traffic.driven();
+    game.cars.forEach((c, i) => { if (c.driver) driven.push([cars[i], c]); });
+    night.update(driven);
+    camera.updateMatrixWorld();
+    bubbles(speakers(), me);
     renderer.render(scene, camera);
+  }
+
+  function speakers() {
+    const out = [];
+    for (const c of game.traffic.cars) {
+      if (c.off || c.ai.mood < 2) continue;
+      const lines = c.ai.mood === 3 ? ARGUE : SHOUTS, on = c.ai.mood === 3 && traffic.driverAt(c);
+      out.push({ text: lines[c.ai.line % lines.length], x: on ? on.x : c.x, y: (c.lv ? DECK_Y : 0) + 3, z: on ? on.z : c.y });
+    }
+    return out;
   }
 
   function effect(e) {
     const mine = e.car && e.car === game.car;
     if (e.type === 'smash') {
       setBroken(town, e.solid.id, true);
-      bits.burst(e.x, e.y, e.solid.kind === 'fence' ? 0x9c7a52 : 0x47833d, 10);
+      if (e.solid.kind === 'prop') { street.knock(e.solid, e.vx, e.vy); bits.burst(e.x, e.y, 0xd8dbe0, 6, 0.2); }
+      else bits.burst(e.x, e.y, e.solid.kind === 'fence' ? 0x9c7a52 : 0x47833d, 10);
       if (mine) view.shake = Math.max(view.shake, 0.5);
-    } else if (e.type === 'broken') setBroken(town, e.solid.id, true);
+    } else if (e.type === 'alarm') traffic.alarm(e.car);
+    else if (e.type === 'spilled') bits.burst(e.x, e.y, 0xc29a62, 8, 0.3); else if (e.type === 'broken') setBroken(town, e.solid.id, true);
     else if (e.type === 'repair') setBroken(town, e.solid.id, false);
     else if (e.type === 'crash') {
       bits.burst(e.x, e.y, 0xffd84a, Math.min(14, Math.round(e.speed)), 0.22);

@@ -5,7 +5,7 @@ import * as THREE from '../lib/three.module.min.js';
 export function marker() {
   const m = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.1, 24), new THREE.MeshBasicMaterial({ color: 0xffe14a, transparent: true, opacity: 0.8, depthTest: false }));
   m.rotation.x = -Math.PI / 2;
-  m.renderOrder = 5;
+  m.renderOrder = 70;       // above the dark of night
   return m;
 }
 
@@ -88,7 +88,7 @@ export function nameTag(name, colour) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false }));
-  sprite.renderOrder = 6;
+  sprite.renderOrder = 71;
   sprite.userData.aspect = canvas.width / canvas.height;
   return sprite;
 }

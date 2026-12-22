@@ -8,11 +8,17 @@ export const TYPES = {
   suv:   { len: 4.7, wid: 2.0, mass: 2.2, accel: 8,  top: 29, reverse: 8, brake: 19, grip: 9, slide: 2.2, turn: 2.2, offroad: 0.85 },
   sport: { len: 4.3, wid: 1.9, mass: 1.3, accel: 15, top: 44, reverse: 9, brake: 27, grip: 6, slide: 1.2, turn: 2.9, offroad: 0.4 },
   van:   { len: 5.2, wid: 2.1, mass: 2.6, accel: 6.5, top: 27, reverse: 7, brake: 14, grip: 8, slide: 2.0, turn: 2.0, offroad: 0.55 },
+  taxi:     { len: 4.6, wid: 1.9, mass: 1.5, accel: 9,  top: 30, reverse: 8, brake: 21, grip: 8, slide: 1.8, turn: 2.6, offroad: 0.55 },
+  delivery: { len: 5.2, wid: 2.1, mass: 2.6, accel: 6.5, top: 27, reverse: 7, brake: 14, grip: 8, slide: 2.0, turn: 2.0, offroad: 0.55 },
+  bus:      { len: 10,  wid: 2.5, mass: 9,   accel: 3.5, top: 20, reverse: 5, brake: 11, grip: 9, slide: 2.5, turn: 1.4, offroad: 0.4 },
+  float:    { len: 3.9, wid: 1.9, mass: 2.4, accel: 3,  top: 6.7, reverse: 3, brake: 12, grip: 9, slide: 3,   turn: 2.6, offroad: 0.5 },
+  tractor:  { len: 4.2, wid: 2.3, mass: 3.2, accel: 4,  top: 11,  reverse: 5, brake: 14, grip: 9, slide: 3,   turn: 2.3, offroad: 1 },
 };
 export const CRASH = {
   wallBounce: 0.08, carBounce: 0.25, wallFriction: 0.22, carFriction: 0.3, inertia: 1.6,
   bang: 7,                                   // closing speed that counts as a crash
   hedge: 0.6, fence: 0.75, sapling: 0.72,    // share of speed kept when smashing through
+  prop: 0.85,
   breakSpeed: 3,
 };
 const STEP = 0.3;              // furthest anything moves between collision checks
@@ -24,7 +30,7 @@ export function createCar(type, x, y, a, colour = 0) {
 
 export const speedOf = c => Math.hypot(c.vx, c.vy);
 export const forwardSpeed = c => c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a);
-const moving = c => !c.remote && (c.driver || Math.abs(c.vx) > 0.01 || Math.abs(c.vy) > 0.01 || Math.abs(c.w) > 0.01);
+const moving = c => !c.remote && !c.rail && (c.driver || Math.abs(c.vx) > 0.01 || Math.abs(c.vy) > 0.01 || Math.abs(c.w) > 0.01);
 
 export function corners(c, grow = 0) {
   const cos = Math.cos(c.a), sin = Math.sin(c.a), l = c.spec.len / 2 + grow, w = c.spec.wid / 2 + grow;
@@ -90,21 +96,38 @@ export function stepCars(world, cars, controls, dt, events = []) {
     active.push(c);
   }
   const steps = Math.max(1, Math.ceil(fastest * 2 * dt / STEP)), h = dt / steps;
+  const order = new Map(cars.map((c, i) => [c, i])), busy = new Set(active);
+  // another player's car can knock traffic off its line, though we don't move theirs
+  const visitors = cars.filter(c => c.remote && c.driver === 'peer');
   for (let i = 0; i < steps; i++) {
     for (const c of active) { c.x += c.vx * h; c.y += c.vy * h; c.a = wrap(c.a + c.w * h); }
     for (const c of active) {
       for (const o of cars) {
-        if (o === c || o.lv !== c.lv || (active.includes(o) && cars.indexOf(o) < cars.indexOf(c))) continue;
-        if (Math.abs(o.x - c.x) > 7 || Math.abs(o.y - c.y) > 7) continue;
+        if (o === c || o.lv !== c.lv || (busy.has(o) && order.get(o) < order.get(c))) continue;
+        if (!near(c, o)) continue;
         // another player's car: only move our own, they work out theirs
         if (o.remote) {
           const { x, y, vx, vy, w } = o;
-          hitCar(c, o, events);
+          if (hitCar(c, o, events)) c.bumped = true;
           Object.assign(o, { x, y, vx, vy, w });
           continue;
         }
-        const wasStill = !moving(o);
-        if (hitCar(c, o, events) && wasStill) { active.push(o); if (!o.driver) events.push({ type: 'alarm', car: o }); }
+        const wasStill = !busy.has(o);
+        if (!hitCar(c, o, events)) continue;
+        c.bumped = o.bumped = true;
+        if (wasStill) {
+          o.rail = false;
+          busy.add(o); active.push(o);
+          if (!o.driver) events.push({ type: 'alarm', car: o });
+        }
+      }
+    }
+    for (const o of visitors) {
+      for (const c of cars) {
+        if (!c.rail || c.remote || c.lv !== o.lv || !near(o, c)) continue;
+        const { x, y, vx, vy, w } = o;
+        if (hitCar(c, o, events)) { c.bumped = true; c.rail = false; busy.add(c); active.push(c); }
+        Object.assign(o, { x, y, vx, vy, w });
       }
     }
     for (const c of active) for (let n = 0; n < 2; n++) if (!hitSolids(world, c, events)) break;
@@ -119,6 +142,11 @@ export function stepCars(world, cars, controls, dt, events = []) {
   return events;
 }
 
+const near = (a, b) => {
+  const r = (a.spec.len + b.spec.len) / 2 + 1;
+  return Math.abs(a.x - b.x) < r && Math.abs(a.y - b.y) < r;
+};
+
 const inertia = c => c.spec.mass * (c.spec.len ** 2 + c.spec.wid ** 2) / 12 * CRASH.inertia;
 
 // ---------------------------------------------------------------- walls, hedges, trees
@@ -128,16 +156,16 @@ function hitSolids(world, c, events) {
   for (const s of world.solids.near(c.x, c.y, r)) {
     if (s.lv !== null && s.lv !== c.lv) continue;
     if (s.id !== undefined && world.broken.has(s.id)) continue;
-    const contact = s.kind === 'tree' ? circleContact(c, s.x, s.y, s.r) : segmentContact(c, s);
+    const contact = s.r !== undefined ? circleContact(c, s.x, s.y, s.r) : segmentContact(c, s);
     if (!contact) continue;
-    const breakable = s.kind === 'hedge' || s.kind === 'fence' || (s.kind === 'tree' && s.r < SAPLING);
+    const breakable = s.kind === 'hedge' || s.kind === 'fence' || s.kind === 'prop' || (s.kind === 'tree' && s.r < SAPLING);
     if (breakable && speedOf(c) > CRASH.breakSpeed) {
       world.broken.add(s.id);
       const keep = s.kind === 'tree' ? CRASH.sapling : CRASH[s.kind];
       const heavy = clamp(1.1 / c.spec.mass, 0.4, 1);      // vans barely notice
       const k = 1 - (1 - keep) * heavy;
       c.vx *= k; c.vy *= k;
-      events.push({ type: 'smash', solid: s, x: contact.x, y: contact.y, car: c });
+      events.push({ type: 'smash', solid: s, x: contact.x, y: contact.y, car: c, vx: c.vx, vy: c.vy });
       continue;
     }
     push(c, contact, events);
@@ -213,6 +241,18 @@ function impulse(c, rx, ry, jx, jy) {
 }
 
 // ---------------------------------------------------------------- car against car
+/** Do two cars (anything with x, y, a and spec) overlap by more than the slack? */
+export function overlaps(a, b, slack = 0) {
+  const pa = corners(a, -slack), pb = corners(b);
+  for (const car of [a, b]) {
+    for (const [ax, ay] of [[Math.cos(car.a), Math.sin(car.a)], [-Math.sin(car.a), Math.cos(car.a)]]) {
+      const A = pa.map(([x, y]) => x * ax + y * ay), B = pb.map(([x, y]) => x * ax + y * ay);
+      if (Math.max(...B) <= Math.min(...A) || Math.max(...A) <= Math.min(...B)) return false;
+    }
+  }
+  return true;
+}
+
 function hitCar(a, b, events) {
   const pa = corners(a), pb = corners(b);
   let depth = Infinity, nx = 0, ny = 0;

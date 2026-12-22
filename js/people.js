@@ -35,7 +35,7 @@ function pushOut(world, p, cars) {
   for (const s of world.solids.near(p.x, p.y, R + 0.5)) {
     if (s.lv !== null && s.lv !== p.lv) continue;
     if (s.kind === 'hedge' || (s.id !== undefined && world.broken.has(s.id))) continue;
-    if (s.kind === 'tree') {
+    if (s.r !== undefined) {
       const dx = p.x - s.x, dy = p.y - s.y, d = Math.hypot(dx, dy), min = R + s.r;
       if (d < min && d > 0) { p.x += dx / d * (min - d); p.y += dy / d * (min - d); }
       continue;
@@ -48,7 +48,8 @@ function pushOut(world, p, cars) {
     if (n.d < R && n.d > 0) { p.x += (p.x - n.x) / n.d * (R - n.d); p.y += (p.y - n.y) / n.d * (R - n.d); }
   }
   for (const c of cars) {
-    if (c.lv !== p.lv || Math.abs(c.x - p.x) > 4 || Math.abs(c.y - p.y) > 4) continue;
+    const reach = c.spec.len / 2 + 2;
+    if (c.lv !== p.lv || Math.abs(c.x - p.x) > reach || Math.abs(c.y - p.y) > reach) continue;
     const cos = Math.cos(c.a), sin = Math.sin(c.a), l = c.spec.len / 2 + R, w = c.spec.wid / 2 + R;
     const f = (p.x - c.x) * cos + (p.y - c.y) * sin, s = -(p.x - c.x) * sin + (p.y - c.y) * cos;
     if (Math.abs(f) >= l || Math.abs(s) >= w) continue;

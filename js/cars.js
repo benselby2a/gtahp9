@@ -1,8 +1,10 @@
-// The four kinds of car: curved bodies, windscreens, wheels that turn and steer, brake lights.
+// The kinds of car: curved bodies, windscreens, wheels that turn and steer, brake lights.
 // How a car is moving is read off the screen's own copy of it, so rooms send nothing extra.
 import * as THREE from '../lib/three.module.min.js';
 import { shapes, material } from './shapes.js';
 import { wrap, clamp, lerp } from './util.js';
+import { isBig, bigGeometry } from './bigcars.js';
+import { LIVERIES } from './text.js';
 
 export const PAINT = [0xd8433b, 0x2f6fd0, 0xf2c13c, 0x39a06a, 0xf3f1ea, 0x8a52b8];
 const GLASS = 0x2d4256, SHINE = 0x7fa6c4, TYRE = 0x1d1b22, HUB = 0xb9bcc4, TRIM = 0x2a2830;
@@ -14,13 +16,21 @@ const BODY = {
   suv:   [[-0.5, 0.42], [-0.47, 0.49], [0.34, 0.5], [0.45, 0.47], [0.5, 0.36]],
   sport: [[-0.5, 0.4], [-0.45, 0.49], [-0.26, 0.5], [-0.02, 0.44], [0.22, 0.49], [0.36, 0.45], [0.46, 0.31], [0.5, 0.14]],
   van:   [[-0.5, 0.47], [-0.48, 0.5], [0.34, 0.5], [0.45, 0.46], [0.5, 0.36]],
+  bus:     [[-0.5, 0.48], [-0.48, 0.5], [0.48, 0.5], [0.5, 0.47]],
+  float:   [[-0.5, 0.47], [-0.48, 0.5], [0.46, 0.49], [0.5, 0.4]],
+  tractor: [[-0.45, 0.45], [-0.3, 0.5], [0.1, 0.4], [0.48, 0.28], [0.5, 0.2]],
 };
+BODY.taxi = BODY.suv;
+BODY.delivery = BODY.van;
+export const LIVERY_PAINT = [0x3f7a4a, 0xf08a28, 0x8fbf3c, 0x1f4f86, 0xf3f1ea, 0x1f5a41];   // in the order of the businesses
 // cab: [rear, front] at the waist and at the roof, as shares of the length; h: its height
 const CAB = {
   hatch: { low: [-0.41, 0.2], high: [-0.35, 0.02], h: 0.52, body: 0.56 },
   suv:   { low: [-0.46, 0.18], high: [-0.43, 0.04], h: 0.66, body: 0.7 },
   sport: { low: [-0.3, 0.14], high: [-0.17, -0.06], h: 0.36, body: 0.4 },
+  taxi:  { low: [-0.44, 0.17], high: [-0.4, 0.04], h: 0.72, body: 0.62 },
 };
+const isVan = type => type === 'van' || type === 'delivery';
 
 function outline(half, len, wid, inset = 1) {
   const left = half.map(([x, z]) => [x * len * inset, z * wid * inset]);
@@ -34,16 +44,18 @@ function cabRing(back, front, half) {
 const wheelSpots = (len, wid) => [1, -1].flatMap(end => [1, -1].map(side => ({ x: end * len * 0.31, z: side * (wid / 2 - 0.09), front: end > 0 })));
 
 function bodyGeometry(type, spec, colour, wheels) {
-  const l = spec.len, w = spec.wid, paint = PAINT[colour % PAINT.length], s = shapes();
+  if (isBig(type)) return bigGeometry(type, spec);
+  const l = spec.len, w = spec.wid, s = shapes();
+  const paint = type === 'delivery' ? LIVERY_PAINT[colour % LIVERY_PAINT.length] : type === 'taxi' ? 0x2e2b36 : PAINT[colour % PAINT.length];
   const dark = new THREE.Color(paint).multiplyScalar(0.78).getHex();
   if (wheels) for (const q of wheelSpots(l, w)) s.wheel(q.x, WHEEL.r, q.z, WHEEL.r, WHEEL.wide, TYRE, HUB);
-  const half = BODY[type], body = type === 'van' ? 0.75 : CAB[type].body, base = 0.3, top = base + body;
+  const half = BODY[type], body = isVan(type) ? 0.75 : CAB[type].body, base = 0.3, top = base + body;
   const full = outline(half, l, w, 0.98), waist = top - 0.16;
   s.loft(outline(half, l, w, 0.95), full, base, base + 0.18, TRIM, TRIM);       // the skirt
   s.loft(full, full, base + 0.18, waist, paint);
   s.loft(full, outline(half, l, w, 0.9), waist, top, paint);                    // rounded shoulders
 
-  if (type === 'van') {
+  if (isVan(type)) {
     const back = outline([[-0.49, 0.45], [-0.47, 0.48], [0.14, 0.48]], l, w);
     s.loft(back, outline([[-0.48, 0.41], [-0.46, 0.44], [0.13, 0.44]], l, w), top, top + 1.15, paint);
     s.loft(cabRing(l * 0.15, l * 0.36, w * 0.45), cabRing(l * 0.15, l * 0.24, w * 0.4), top, top + 0.72, GLASS, paint);
@@ -69,13 +81,16 @@ function bodyGeometry(type, spec, colour, wheels) {
       }
       s.box(-l * 0.47, top + 0.27, 0, 0.36, 0.08, w, TRIM);                     // spoiler
     }
+    if (type === 'taxi') {
+      s.box(l * (cab.high[0] + cab.high[1]) / 2, y + 0.24, 0, 0.45, 0.26, 0.9, 0xf2c13c, 0xffe27a);
+    }
     if (type === 'suv') {
       for (const z of [w * 0.29, -w * 0.29]) s.box(l * (cab.high[0] + cab.high[1]) / 2, y + 0.17, z, l * 0.44, 0.08, 0.09, TRIM);
       for (const x of [-0.3, -0.16, -0.02]) s.box(l * x, y + 0.17, 0, 0.09, 0.06, w * 0.6, TRIM);
       s.wheel(-l / 2 - 0.05, top - 0.15, 0, 0.3, 0.2, TYRE, HUB);
     }
   }
-  const nose = type === 'van' ? l * 0.33 : l * CAB[type].low[1];
+  const nose = isVan(type) ? l * 0.33 : l * CAB[type].low[1];
   for (const z of [1, -1]) {
     s.box(nose - 0.05, top + 0.08, z * (w / 2 + 0.08), 0.18, 0.13, 0.22, paint);            // wing mirrors
     const lamp = z * w * (type === 'sport' ? 0.17 : 0.26);
@@ -89,6 +104,35 @@ function bodyGeometry(type, spec, colour, wheels) {
 
 const cache = new Map();
 const cached = (key, make) => cache.get(key) || cache.set(key, make()).get(key);
+
+// The name and slogan on a delivery van's roof, where they can be read from above.
+function roofSign(spec, i) {
+  const mesh = new THREE.Mesh(
+    cached('roof', () => new THREE.PlaneGeometry(spec.len * 0.62, spec.wid * 0.82).rotateX(-Math.PI / 2)),
+    cached('livery' + i, () => {
+      const canvas = document.createElement('canvas'), c = canvas.getContext('2d'), { name, slogan } = LIVERIES[i];
+      canvas.width = 256; canvas.height = 136;
+      c.fillStyle = '#' + LIVERY_PAINT[i].toString(16).padStart(6, '0');
+      c.fillRect(0, 0, 256, 136);
+      c.fillStyle = i === 4 ? '#1f4f86' : '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      const size = (text, px) => { c.font = `700 ${px}px 'Trebuchet MS', system-ui, sans-serif`; return Math.min(px, px * 244 / c.measureText(text).width); };
+      c.font = `700 ${size(name, 46)}px 'Trebuchet MS', system-ui, sans-serif`;
+      c.fillText(name, 128, slogan ? 46 : 68);
+      if (slogan) {
+        const words = slogan.split(' '), half = Math.ceil(words.length / 2);
+        [words.slice(0, half), words.slice(half)].forEach((line, n) => {
+          const text = line.join(' ');
+          c.font = `700 ${size(text, 22)}px 'Trebuchet MS', system-ui, sans-serif`;
+          c.fillText(text, 128, 90 + n * 26);
+        });
+      }
+      const map = new THREE.CanvasTexture(canvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshBasicMaterial({ map });
+    }));
+  mesh.position.set(-spec.len * 0.17, 2.25, 0);
+  return mesh;
+}
 
 const flat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide });
 function shadowOf(type, spec) {
@@ -107,6 +151,7 @@ export function carModel(type, spec, colour) {
   const key = type + colour;
   const group = new THREE.Group();
   const body = new THREE.Mesh(cached(key, () => bodyGeometry(type, spec, colour, true)), material);
+  if (type === 'delivery') group.add(roofSign(spec, colour % LIVERIES.length));
   group.add(shadowOf(type, spec), body);
   group.userData = { type, spec, colour, body, wheels: null, lamps: null, roll: 0, steer: 0, speed: 0, braking: 0, live: false };
   return group;
@@ -138,7 +183,7 @@ const lit = new THREE.MeshBasicMaterial({ color: 0xff3426 });
 const glow = new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 0.35, depthWrite: false });
 function makeLamps(group) {
   const u = group.userData, l = u.spec.len, w = u.spec.wid;
-  const top = 0.3 + (u.type === 'van' ? 0.75 : CAB[u.type].body);
+  const top = 0.3 + (isVan(u.type) ? 0.75 : CAB[u.type]?.body ?? 0.8);
   u.lamps = new THREE.Group();
   const lamp = cached('lamp', () => new THREE.BoxGeometry(0.24, 0.24, 0.46));
   const pool = cached('pool', () => new THREE.CircleGeometry(0.55, 12).rotateX(-Math.PI / 2));
@@ -163,7 +208,7 @@ export function animateCar(group, car, dt, lively) {
   if (u.braking > 0 && !u.lamps) makeLamps(group);
   if (u.lamps) u.lamps.visible = u.braking > 0;
 
-  const live = lively && (driven || Math.abs(speed) > 0.3);
+  const live = lively && !isBig(u.type) && (driven || Math.abs(speed) > 0.3);
   if (live !== u.live) {
     u.live = live;
     if (live && !u.wheels) makeWheels(group);

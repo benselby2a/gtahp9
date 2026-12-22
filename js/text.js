@@ -104,3 +104,39 @@ export const MADE_UP = {
   property: ['Offers In Excess', 'Deceptively Spacious'],
   other: OTHER,
 };
+
+// Delivery vans, in the order of SHOPS in traffic.js. The jokes are about the village, never the business.
+export const LIVERIES = [
+  { name: 'Waitrose', slogan: 'Please mind the hydrangeas' },
+  { name: 'Sainsbury’s', slogan: 'Knock twice. The dog is shy' },
+  { name: 'Dobbies Garden Centre', slogan: 'Gnomes travel at their own risk' },
+  { name: 'Greggs', slogan: 'Still warm. Please don’t chase' },
+  { name: 'The Old Town Friar', slogan: 'Gerald, this is not for you' },
+  { name: 'Vinny & Ted', slogan: '' },
+];
+
+// What drivers shout. Kept short enough to read while driving.
+export const SHOUTS = [
+  'Some of us have a jam to judge!',
+  'I heard you the first time.',
+  'This is a bus stop of the mind!',
+  'You’ve dented my Tuesday.',
+  'Sorry! No, you hit me. Sorry.',
+  'That’s going in the newsletter.',
+  'I only washed it on Sunday!',
+  'Mind the paintwork. It’s beige!',
+  'I shall be raising this.',
+  'Do you mind? I’m indicating.',
+  'My quiche was on that seat!',
+  'Honestly. In daylight.',
+];
+export const ARGUE = [
+  'Right. I’m writing your number down.',
+  'I’ve got all day. I’m retired.',
+  'Do you know who I know? Marjorie.',
+  'I’m not angry. I’m minuting it.',
+  'Look me in the headlights.',
+  'You’ve had my mirror AND my faith.',
+  'We’ll see what the committee says.',
+  'I was in a perfectly good mood.',
+];

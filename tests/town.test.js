@@ -1,0 +1,141 @@
+import { MAP, assert, test, run, DT, flatWorld } from './helpers.js';
+import { createGame, stepGame, startTraffic } from '../js/game.js';
+import { createShare } from '../js/share.js';
+import { pack, unpack } from '../js/protocol.js';
+import { createWorld } from '../js/world.js';
+import { addFurniture } from '../js/furniture.js';
+import { createTrains, TRAIN } from '../js/trains.js';
+import { createCar, stepCars } from '../js/vehicles.js';
+import { hourAt, darkness, SOLO_START } from '../js/daynight.js';
+
+test('traffic and broken furniture survive the trip', () => {
+  const t = { slot: 30, owner: 2, epoch: 9, gone: false, rail: true, spilled: true, type: 5, colour: 3, x: 1.5, y: -2, a: 1, vx: 3, vy: -4, link: 700, s: 31.5, lat: -2.3, serial: 200, mood: 3, line: 40, drop: 7.5 };
+  const m = unpack(pack({ time: 1, x: 0, y: 0, a: 0, lv: 0, traffic: [t], smashed: ['f41'] }));
+  assert.deepEqual(m.smashed, ['f41']);
+  for (const k in t) assert.ok(typeof t[k] === 'number' ? Math.abs(m.traffic[0][k] - t[k]) < 0.1 : m.traffic[0][k] === t[k], k);
+});
+
+// four games joined by a pretend room, with the delay of a real one
+function room(count) {
+  let now = 1000;
+  const wire = [], players = [];
+  for (let id = 1; id <= count; id++) {
+    const game = createGame(MAP);
+    const p = { id, game, here: true };
+    p.share = game.share = createShare(game, data => {
+      if (typeof data === 'string') return;
+      const bytes = new Uint8Array(data.slice(0));
+      bytes[0] = id;
+      wire.push({ at: now + 150, bytes, from: id });
+    });
+    players.push(p);
+  }
+  const peer = id => ({ id, seq: id, name: 'p' + id, colour: 0, car: null });
+  startTraffic(players[0].game);
+  for (const p of players) {
+    p.share.message({ t: 'welcome', id: p.id, peers: players.slice(0, p.id - 1).map(q => peer(q.id)) }, now);
+    for (const q of players.slice(0, p.id - 1)) q.share.message({ t: 'join', peer: peer(p.id) }, now);
+  }
+  const play = seconds => {
+    for (let n = 0; n < seconds * 30; n++) {
+      now += 1000 / 30;
+      while (wire.length && wire[0].at <= now) {
+        const m = wire.shift();
+        for (const q of players) if (q.here && q.id !== m.from) q.share.binary(m.bytes.buffer, now);
+      }
+      for (const p of players) {
+        if (!p.here) continue;
+        stepGame(p.game, {}, 1 / 30);
+        p.share.step(now, p.game.events);
+      }
+    }
+  };
+  const move = (p, x, y) => Object.assign(p.game.person, { x, y, px: x, py: y });
+  return { players, play, move, get now() { return now; } };
+}
+
+/** Slots that the players disagree about: not on every screen, or not owned exactly once. */
+function muddle(players) {
+  const bad = [];
+  for (let slot = 0; slot < 96; slot++) {
+    const here = players.filter(p => p.here).map(p => p.game.traffic.cars[slot]);
+    const on = here.filter(c => !c.off), owners = on.filter(c => !c.remote).length;
+    if (on.length && (on.length !== here.length || owners !== 1)) bad.push(`${slot}: on ${on.length}, owners ${owners}`);
+  }
+  return bad;
+}
+
+test('four players hand traffic about without doubling or losing any', () => {
+  const { players, play, move } = room(4);
+  const { x, y } = players[0].game.person;
+  players.forEach((p, i) => move(p, x + i * 3, y));
+  play(5);
+  const lasting = new Map();
+  const watch = seconds => {
+    for (let n = 0; n < seconds; n++) {
+      play(1);
+      const bad = muddle(players);
+      for (const [k, v] of lasting) if (!bad.includes(k)) lasting.delete(k); else lasting.set(k, v + 1);
+      for (const k of bad) if (!lasting.has(k)) lasting.set(k, 1);
+      assert.ok([...lasting.values()].every(v => v < 3), `muddled: ${bad.slice(0, 4).join('; ')}`);
+    }
+  };
+  watch(10);
+  assert.ok(players[0].game.traffic.active().length >= 15, 'hardly any traffic');
+  // they swap places and drift apart, so cars change hands
+  move(players[1], x + 120, y); move(players[2], x - 120, y + 40);
+  watch(15);
+  move(players[0], x + 130, y); move(players[1], x, y);
+  watch(15);
+  assert.ok(players.every(p => p.game.traffic.active().some(c => !c.remote)), 'somebody has nothing to look after');
+  // one walks out: the others take on their cars
+  players[0].here = false;
+  for (const p of players.slice(1)) p.share.message({ t: 'leave', id: 1 }, 1e9);
+  watch(10);
+});
+
+test('furniture knocked over is knocked over for everyone', () => {
+  const house = room(2), { players, play } = house;
+  const [a, b] = players;
+  play(1);
+  const me = a.game.person;
+  const prop = a.game.world.props.find(p => Math.hypot(p.x - me.x, p.y - me.y) < 90);
+  a.game.events.push({ type: 'smash', solid: prop });
+  a.game.world.broken.add(prop.id);
+  a.share.step(house.now, a.game.events);
+  play(1);
+  assert.ok(b.game.world.broken.has(prop.id));
+});
+
+test('a car knocks a bin flying and is barely slowed', () => {
+  const world = flatWorld(createWorld, { points: [['w', 0, 0]] });
+  addFurniture(world);
+  const car = createCar('hatch', -8, 0, 0);
+  car.driver = 'test'; car.vx = 15;
+  const events = [];
+  for (let i = 0; i < 60; i++) stepCars(world, [car], () => ({ throttle: 1 }), DT, events);
+  assert.ok(events.some(e => e.type === 'smash' && e.solid.type === 'bin'));
+  assert.ok(car.vx > 10, `slowed to ${car.vx}`);
+});
+
+test('trains run to the clock, stop at the station and clear the line', () => {
+  const trains = createTrains(MAP);
+  let stopped = null;
+  for (let t = 0; t < TRAIN.every && !stopped; t++) stopped = trains.carriages(t).find(c => c.v === 0);
+  assert.ok(stopped, 'never stops');
+  assert.ok(Math.hypot(stopped.x - MAP.pois.station.x, stopped.y - MAP.pois.station.y) < 90);
+  let moving = null, at = 0;
+  for (; !moving && at < TRAIN.every; at++) moving = trains.carriages(at).find(c => c.v > 20);
+  const car = createCar('van', moving.x, moving.y, 0);
+  const events = [];
+  trains.hit([moving], [car], null, events);
+  assert.ok(events.length && Math.hypot(car.x - moving.x, car.y - moving.y) > 2);
+});
+
+test('it starts in daylight and gets dark at night', () => {
+  assert.equal(darkness(hourAt(SOLO_START)), 0);
+  assert.equal(darkness(1), 1);
+  assert.ok(darkness(19) > 0 && darkness(19) < 1);
+});
+
+await run('town');

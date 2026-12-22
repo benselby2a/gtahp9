@@ -59,7 +59,7 @@ export class Room extends DurableObject {
     const me = { id, key, v: version, seq: Date.now(), name: cleanName(q.get('n')), colour: cleanColour(q.get('c')), car: null };
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment(me);
-    server.send(JSON.stringify({ t: 'welcome', id, peers: here.map(peer) }));
+    server.send(JSON.stringify({ t: 'welcome', id, now: Date.now(), peers: here.map(peer) }));
     this.tell({ t: 'join', peer: peer(me) }, server);
     return new Response(null, { status: 101, webSocket: client });
   }

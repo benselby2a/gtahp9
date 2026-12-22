@@ -104,11 +104,11 @@ Arcade physics, not a simulation: no realistic crumpling, no demolished building
 
 | Van | Slogan | Spills |
 |---|---|---|
-| Waitrose | "Your substitutions have been judged" | Quinoa, avocados |
-| Sainsbury's | "Something was missing. It still is" | Oranges |
-| Dobbies Garden Centre | "We know where your gnome lives" | Compost, gnomes |
-| Greggs | "Still warm, legally" | Sausage rolls, which every dog in range chases |
-| The Old Town Friar | "Freshly caught, we're told" | Fish and chips, which attract Gerald |
+| Waitrose | "Please mind the hydrangeas" | Quinoa, avocados |
+| Sainsbury's | "Knock twice. The dog is shy" | Oranges |
+| Dobbies Garden Centre | "Gnomes travel at their own risk" | Compost, gnomes |
+| Greggs | "Still warm. Please don't chase" | Sausage rolls, which every dog in range chases |
+| The Old Town Friar | "Gerald, this is not for you" | Fish and chips, which attract Gerald |
 | Vinny & Ted | Name only | Barrels that roll downhill |
 
 - **Cats** sit on walls, bins and warm car bonnets, ignore everyone, and stroll across the road at the worst moment. Some ride on a parked car until you drive off, then step down in disgust.

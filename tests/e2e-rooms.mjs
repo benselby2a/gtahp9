@@ -93,6 +93,9 @@ try {
   await wait(e, () => document.querySelector('#roomstatus').textContent.includes('full'));
   await inRoom(a, 4);
 
+  // the newcomers see the first player's traffic
+  await wait(b, () => window.bucks.game.traffic.cars.some(c => !c.off && c.remote));
+
   // two reach for the same car
   await Promise.all([a.keyboard.press('e'), b.keyboard.press('e')]);
   await wait(a, () => !!window.bucks.game.car || window.bucks.game.cars[0].driver === 'peer');

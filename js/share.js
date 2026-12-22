@@ -4,6 +4,7 @@ import { pack, unpack, STATE, SNAPSHOT } from './protocol.js';
 import { clock, track } from './smooth.js';
 import { enterCar } from './game.js';
 import { nearSeg } from './util.js';
+import { shareTraffic, HANDOVER } from './sharetraffic.js';
 import { corners } from './vehicles.js';
 
 const SEND = 100, IDLE = 1000, GONE_QUIET = 5000, CLAIM_WAIT = 2000;
@@ -15,7 +16,8 @@ export function createShare(game, send) {
   const home = game.cars.map(still);
   const peers = new Map(), tracks = new Map();
   let me = 0, mySeq = Infinity, sent = 0, lastKey = '', pending = null, horn = false;
-  let loose = new Set(), smashed = [], events = [];
+  let loose = new Set(), smashed = [], events = [], joined = 0;
+  const traffic = game.traffic && shareTraffic(game);
   const say = m => send(JSON.stringify(m));
   // so that what others break gets mended here too
   const solids = new Map(game.world.trees.map(t => [t.id, t]));
@@ -68,8 +70,10 @@ export function createShare(game, send) {
       me = m.id;
       mySeq = Infinity;
       peers.clear();
-      if (m.peers.length) reset();       // their town is the real one
+      if (m.peers.length) { reset(); traffic?.reset(); joined = now; }       // their town is the real one
       else for (const i of [...tracks.keys()]) settle(i);
+      // the room's clock, so that everyone has the same time of day and the same trains
+      if (m.now) game.clockOffset = m.now - Date.now();
       for (const c of game.cars) if (c.driver === 'peer') Object.assign(c, { driver: null, remote: false });
       for (const p of m.peers) newPeer(p);
       if (game.car) say({ t: 'claim', car: game.cars.indexOf(game.car) });
@@ -110,6 +114,7 @@ export function createShare(game, send) {
     const m = unpack(buffer), p = m && peers.get(m.from);
     if (!p) return;
     if (m.kind === SNAPSHOT && m.to !== me) return;
+    traffic?.hear(m.traffic, m.from, m.time, me, now);
     for (const id of m.smashed) {
       if (game.world.broken.has(id)) continue;
       game.world.broken.add(id);
@@ -170,10 +175,11 @@ export function createShare(game, send) {
     game.cars.forEach((c, i) => { if (!c.driver && !c.remote && rolling(c)) rollers.add(i); });
     // one last message for anything that has just stopped
     for (const i of new Set([...rollers, ...loose])) if (!game.cars[i].driver && !game.cars[i].remote) moving.push(i);
-    const s = self(now), list = moving.slice(0, 30).map(describe);
-    const key = JSON.stringify([s.foot, s.x.toFixed(1), s.y.toFixed(1), s.a.toFixed(2), list.map(c => [c.i, c.x.toFixed(1), c.y.toFixed(1), c.a.toFixed(2)])]);
+    const s = self(now), list = moving.slice(0, 30).map(describe), theirs = traffic?.records(me) || [];
+    const key = JSON.stringify([s.foot, s.x.toFixed(1), s.y.toFixed(1), s.a.toFixed(2), list.map(c => [c.i, c.x.toFixed(1), c.y.toFixed(1), c.a.toFixed(2)]),
+      theirs.map(t => [t.slot, t.owner, t.gone, t.mood, t.x.toFixed(1), t.y.toFixed(1)])]);
     if (key === lastKey && !horn && !smashed.length && now - sent < IDLE) return;
-    send(pack({ ...s, kind: STATE, horn, cars: list, smashed }));
+    send(pack({ ...s, kind: STATE, horn, cars: list, smashed, traffic: theirs }));
     loose = rollers;
     lastKey = key;
     sent = now;
@@ -206,6 +212,7 @@ export function createShare(game, send) {
       Object.assign(c, { x: s.x, y: s.y, a: s.a, lv: s.lv, vx: stale ? 0 : s.vx, vy: stale ? 0 : s.vy, w: stale ? 0 : s.w });
     }
 
+    if (me && traffic) events.push(...traffic.update(me, peers, now));
     if (me) sendState(now);
     return events.splice(0);
   }
@@ -220,6 +227,8 @@ export function createShare(game, send) {
   return {
     peers,
     get id() { return me; },
+    /** A moment after joining, before starting any traffic of our own. */
+    settling: now => !!me && peers.size > 0 && now - joined < HANDOVER.settle,
     message,
     binary,
     step(now, stepEvents) { lastNow = now; return step(now, stepEvents); },
@@ -231,6 +240,8 @@ export function createShare(game, send) {
       for (const i of [...tracks.keys()]) settle(i);
       for (const c of game.cars) if (c.driver === 'peer') Object.assign(c, { driver: null, owner: null, remote: false });
       peers.clear();
+      traffic?.keep();
+      game.clockOffset = null;
       me = 0;
       pending = null;
       sent = 0;
