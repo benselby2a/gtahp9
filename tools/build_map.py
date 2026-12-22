@@ -1,0 +1,215 @@
+"""Compile osm/*.json (from fetch_overture.py) into ../map.js for the game.
+
+Metres, x east, y south, origin at HP9 1TS. Two road levels: 0 = ground (or underpass), 1 = on a bridge deck.
+"""
+import json, math, os, re, collections
+from shapely.geometry import shape, LineString, Point, Polygon, MultiPolygon
+from shapely.ops import transform, substring, unary_union, linemerge
+from shapely.strtree import STRtree
+
+H = os.path.dirname(os.path.abspath(__file__))
+LAT, LON, R = 51.59945, -0.65386, 1609.344
+KX, KY = 111320 * math.cos(math.radians(LAT)), 111250
+load = lambda n: json.load(open(f'{H}/osm/{n}.json'))
+proj = lambda g: transform(lambda x, y, z=None: ((x - LON) * KX, (LAT - y) * KY), g)
+geo = lambda r: proj(shape(r['g']))
+name = lambda r: (r.get('names') or {}).get('primary') or ''
+AREA = Point(0, 0).buffer(R + 90, 64)
+r1 = lambda v: round(v, 1)
+flat = lambda cs: [r1(v) for c in cs for v in c[:2]]
+
+WIDTH = dict(motorway=11.5, trunk=9.5, primary=8.4, secondary=8, tertiary=7.4, unclassified=6, residential=6.8,
+             service=5, track=3.2, footway=1.8, path=1.5, bridleway=2, cycleway=2.2, steps=2, living_street=6)
+DRIVE = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'service', 'track', 'living_street'}
+MPH = dict(motorway=70, trunk=40, primary=30, secondary=30, tertiary=30, unclassified=30, residential=30, service=12, track=10)
+
+
+def ruled(rules, a, b):
+    """values of a linear-referenced rule list that cover the middle of [a, b]"""
+    m = (a + b) / 2
+    return [x for x in rules or [] if not x.get('between') or x['between'][0] <= m <= x['between'][1]]
+
+
+# ---------------------------------------------------------------- roads and rail
+nodes, nid, edges, rails = [], {}, [], []
+
+
+def node(key, p):
+    if key not in nid:
+        nid[key] = len(nodes); nodes.append([r1(p[0]), r1(p[1])])
+    return nid[key]
+
+
+raw = []                                        # (start key, end key, line, props)
+for s in load('segment'):
+    if s['subtype'] not in ('road', 'rail'): continue
+    line = geo(s)
+    if not line.intersects(AREA) or line.length < .5: continue
+    cls = s['class']
+    if s['subtype'] == 'rail':
+        if cls not in ('standard_gauge', 'unknown') : continue
+    elif cls not in WIDTH: continue
+    cuts = {0.0: None, 1.0: None}
+    for rl in ('level_rules', 'road_flags', 'rail_flags'):
+        for x in s.get(rl) or []:
+            for t in x.get('between') or []: cuts.setdefault(t, None)
+    for c in s['connectors']: cuts[c['at']] = c['connector_id']
+    ts = sorted(cuts)
+    for a, b in zip(ts, ts[1:]):
+        if (b - a) * line.length < .05: continue
+        g = substring(line, a, b, normalized=True)
+        lv = [x['value'] for x in ruled(s.get('level_rules'), a, b)]
+        flags = [f for x in ruled(s.get('road_flags'), a, b) for f in x['values']]
+        lv = lv[0] if lv else (1 if 'is_bridge' in flags else -1 if 'is_tunnel' in flags else 0)
+        back = fwd = True; private = False
+        for x in ruled(s.get('access_restrictions'), a, b):
+            w = x.get('when') or {}
+            if x['access_type'] == 'denied' and not w.get('mode') and not w.get('using'):
+                if w.get('heading') == 'backward': back = False
+                elif w.get('heading') == 'forward': fwd = False
+        sub = ([x['value'] for x in ruled(s.get('subclass_rules'), a, b)] + [s.get('subclass')])[0]
+        sp = ruled(s.get('speed_limits'), a, b)
+        sp = next((x['max_speed']['value'] for x in sp if x.get('max_speed')), None)
+        ka, kb = (cuts[t] or f"{s['id']}@{t}" for t in (a, b))
+        raw.append([ka, kb, g, dict(k=s['subtype'], t=cls, sub=sub, l=lv, n=name(s), o=0 if back and fwd else 1 if fwd else -1, s=sp)])
+
+# Whatever crosses over an underpass becomes a bridge deck, and the underpass becomes ground level.
+under = [(g, p) for _, _, g, p in raw if p['l'] < 0]
+out = []
+for ka, kb, g, p in raw:
+    if p['l'] != 0: out.append([ka, kb, g, p]); continue
+    hits = [g.project(g.intersection(u).centroid) for u, q in under
+            if (p['k'] == 'rail' or p['t'] in ('motorway', 'trunk', 'primary')) and g.crosses(u)]
+    if not hits: out.append([ka, kb, g, p]); continue
+    lo, hi = max(0, min(hits) - 13), min(g.length, max(hits) + 13)
+    for i, (a, b, l) in enumerate([(0, lo, 0), (lo, hi, 1), (hi, g.length, 0)]):
+        if b - a > .3:
+            out.append([ka if a == 0 else f'{ka}|{kb}|{a:.2f}', kb if b == g.length else f'{ka}|{kb}|{b:.2f}', substring(g, a, b), dict(p, l=l)])
+for ka, kb, g, p in out:
+    if not g.intersects(AREA): continue
+    p['l'] = 1 if p['l'] > 0 else 0
+    c = g.intersection(AREA)
+    parts = [c] if c.geom_type == 'LineString' else [x for x in getattr(c, 'geoms', []) if x.geom_type == 'LineString']
+    for i, q in enumerate(parts):
+        if q.length < .3: continue
+        q = q.simplify(.12); cs = list(q.coords); g0, g1 = g.coords[0], g.coords[-1]
+        near = lambda u, v: math.dist(u[:2], v[:2]) < .2
+        if p['k'] == 'rail': rails.append(dict(p=flat(cs), l=p['l'], u=int(p['t'] == 'unknown'))); continue
+        a = node(ka if near(cs[0], g0) else (ka, kb, i, 'a'), cs[0]); b = node(kb if near(cs[-1], g1) else (ka, kb, i, 'b'), cs[-1])
+        cs[0], cs[-1] = nodes[a], nodes[b]
+        if p['o'] < 0: a, b = b, a; cs = cs[::-1]
+        e = dict(a=a, b=b, t=p['t'], w=WIDTH[p['t']], p=flat(cs))
+        if p['t'] == 'service' and p['sub'] == 'driveway': e['w'] = 3.4; e['d'] = 1
+        if p['t'] == 'service' and p['sub'] == 'parking_aisle': e['d'] = 1
+        if p['o']:
+            e['o'] = 1
+            if p['t'] in ('trunk', 'primary', 'secondary', 'tertiary'): e['w'] = 7
+            elif p['t'] == 'residential': e['w'] = 5
+        if p['n']: e['n'] = p['n']
+        if p['l']: e['l'] = 1
+        if p['t'] in DRIVE: e['s'] = p['s'] or MPH.get(p['t'], 30)
+        edges.append(e)
+deg = collections.Counter(n for e in edges for n in (e['a'], e['b']))
+
+# one long polyline for the train
+main = linemerge([LineString(list(zip(r['p'][::2], r['p'][1::2]))) for r in rails if not r['u']])
+main = sorted(getattr(main, 'geoms', [main]), key=lambda g: -g.length)
+track = flat(main[0].coords) if main else []
+
+# ---------------------------------------------------------------- buildings
+road_core = unary_union([LineString(list(zip(e['p'][::2], e['p'][1::2]))).buffer(e['w'] / 2 - .6) for e in edges
+                         if e['t'] in DRIVE and not e.get('d') and e['t'] not in ('track',) and not e.get('l')])
+buildings = []; cut = 0
+DULL = re.compile(r'school|nursery|childcare|solicit|hospice|funeral|st thomas', re.I)
+for b in load('building'):
+    if b.get('is_underground') or (b.get('level') or 0) > 0: continue
+    g = geo(b)
+    if not g.intersects(AREA) or g.area < 9: continue
+    k = b.get('class') or ''
+    open_ = k in ('roof', 'shelter')
+    if not open_ and g.intersects(road_core):
+        g = g.difference(road_core); cut += 1
+        if g.geom_type != 'Polygon': g = max(getattr(g, 'geoms', []), key=lambda x: x.area, default=None)
+        if g is None or g.area < 9: continue
+    g = Polygon(g.exterior).simplify(.35)
+    if not g.is_valid or g.is_empty: continue
+    cs = list(g.exterior.coords)[:-1]
+    if Polygon(cs).exterior.is_ccw: cs = cs[::-1]
+    h = b.get('height') or (b.get('num_floors') or 0) * 3 or (2.6 if g.area < 45 else 6.5)
+    if k in ('garage', 'garages', 'shed'): h = 2.6
+    if k == 'church': h = max(h, 11)
+    o = dict(p=flat(cs), h=r1(min(max(h, 2.4), 15)))
+    kind = {'retail': 'r', 'church': 'c', 'house': 'h', 'terrace': 'h', 'semidetached_house': 'h', 'detached': 'h',
+            'garage': 'g', 'garages': 'g', 'shed': 'g', 'apartments': 'a', 'roof': 'o', 'shelter': 'o'}.get(k)
+    if not kind and k: kind = 'a'
+    if kind: o['k'] = kind
+    if name(b) and not DULL.search(name(b)): o['n'] = name(b)
+    buildings.append(o)
+
+# ---------------------------------------------------------------- land cover
+KIND = {}
+for ks, v in {'wood forest': 'wood', 'scrub': 'scrub', 'meadow grassland grass': 'meadow', 'farmland': 'farm', 'farmyard': 'yard',
+              'pitch recreation_ground track': 'pitch', 'residential': 'res', 'retail commercial industrial institutional stadium': 'com',
+              'garages construction brownfield quarry': 'dirt', 'park garden schoolyard religious cemetery grave_yard school university kindergarten playground golf_course theme_park': 'park',
+              'allotments greenhouse_horticulture': 'allot', 'pedestrian': 'paved', 'parking parking_space': 'park_lot',
+              'swimming_pool': 'pool', 'pond water basin': 'water'}.items():
+    for k in ks.split(): KIND[k] = v
+areas, points, lines = [], [], []
+for f in ('land_use', 'land', 'water', 'infrastructure'):
+    for r in load(f):
+        c = r.get('class'); t = r['g']['type']
+        if 'Polygon' in t and c in KIND:
+            k = KIND[c]
+            if c == 'grass' : k = 'grass'
+            if c == 'pitch': k = 'sport'
+            if f == 'infrastructure' and c == 'parking_space': k = 'bays'
+            if f == 'water' and c == 'sea': continue
+            g = geo(r).buffer(0).intersection(AREA)
+            for q in getattr(g, 'geoms', [g]):
+                if q.geom_type != 'Polygon' or q.area < 6: continue
+                q = q.simplify(.5 if q.area > 900 else .2)
+                o = dict(k=k, z=round(q.area), p=flat(list(q.exterior.coords)[:-1]))
+                inn = [flat(list(i.coords)[:-1]) for i in q.interiors if Polygon(i).area > 25]
+                if inn: o['i'] = inn
+                if name(r) and q.area > 500: o['n'] = name(r)
+                areas.append(o)
+        elif t == 'Point':
+            k = {'tree': 't', 'bench': 'b', 'post_box': 'p', 'bus_stop': 's', 'traffic_signals': 'l', 'crossing': 'z', 'waste_basket': 'w'}.get(c)
+            g = geo(r)
+            if k and g.within(AREA): points.append([k, r1(g.x), r1(g.y)])
+        elif t == 'LineString':
+            k = {'hedge': 'h', 'fence': 'f', 'wall': 'w', 'tree_row': 't', 'platform': 'p', 'stream': 'r', 'river': 'r'}.get(c)
+            g = geo(r).intersection(AREA)
+            if k:
+                for q in getattr(g, 'geoms', [g]):
+                    if q.geom_type == 'LineString' and q.length > 1: lines.append(dict(k=k, p=flat(q.simplify(.3).coords)))
+areas.sort(key=lambda a: -a['z'])
+
+# ---------------------------------------------------------------- named places used by the game
+want = {
+    'station': ('Beaconsfield Railway Station', 'Beaconsfield Station'), 'bekonscot': ('Bekonscot Model Village', 'Bekonscot Model Village'),
+    'townhall': ('Town Hall', 'Town Hall'), 'nfts': ('National Film and Television School', 'Film School'), 'church': ('St Mary and All Saints', "St Mary & All Saints"),
+    'saracens': ('Royal Saracens Head', 'Royal Saracens Head'), 'waitrose': ('Waitrose', 'Waitrose'), 'golf': ('Beaconsfield Golf Club', 'Golf Club'),
+    'hallbarn': ('Hall Barn', 'Hall Barn'), 'rugby': ('Beaconsfield Rugby Club clubhouse', 'Rugby Club'), 'cricket': ('Beaconsfield Cricket Club', 'Cricket Club'),
+    'library': ('Beaconsfield Library', 'Library'), 'walkwood': ('Walk Wood', 'Walk Wood'), 'holtspur': ('Holtspur United Reformed Church', 'Holtspur Parade'),
+    'curzon': ('The Curzon Centre', 'Curzon Centre'), 'dobbies': ('Dobbies', 'Garden Centre'), 'medical': ('Beaconsfield Medical Centre', 'Medical Centre'),
+    'tennis': ('Beaconsfield Tennis Club', 'Tennis Club'), 'hogback': ('Hogback Wood', 'Hogback Wood'), 'dipple': ('Dipple Wood', 'Dipple Wood'),
+    'butterfly': ('Holtspur Bottom Butterfly Reserve', 'Butterfly Reserve'), 'overs': ("Over's Farm", "Over's Farm"), 'chesterton': ('Chesterton Green', 'Chesterton Green'),
+    'springfield': ('Springfield Farm Quarry', 'Springfield Farm'), 'steakhouse': ('Miller & Carter', 'A40 Steakhouse'),
+}
+pois = {}
+for f in ('building', 'land_use', 'land', 'infrastructure', 'place'):
+    for r in load(f):
+        for k, (n, label) in want.items():
+            if k not in pois and name(r) == n:
+                g = geo(r); q = g.representative_point()
+                if math.hypot(q.x, q.y) < R + 60: pois[k] = dict(n=label, x=r1(q.x), y=r1(q.y))
+print('missing pois:', set(want) - set(pois))
+
+M = dict(R=round(R), lat=LAT, lon=LON, kx=KX, ky=KY, nodes=nodes, edges=edges, rails=rails, track=track, buildings=buildings, areas=areas, points=points, lines=lines, pois=pois)
+s = json.dumps(M, separators=(',', ':'), ensure_ascii=False)
+s = re.sub(r'(\d)\.0(?=[,\]}])', r'\1', s)
+open(H + '/../map.js', 'w').write('// Generated by tools/build_map.py. Map data (c) OpenStreetMap contributors, ODbL, via Overture Maps.\nwindow.MAP=' + s + ';\n')
+print(f'{len(nodes)} nodes, {len(edges)} edges, {len(buildings)} buildings ({cut} trimmed off roads), {len(areas)} areas, {len(points)} points, {len(lines)} lines, rails {len(rails)}, track {len(track)//2} pts {main[0].length if main else 0:.0f} m, map.js {len(s)//1024} KB')
+print(collections.Counter(e['t'] for e in edges), 'decks', [(e.get('n'), e['t']) for e in edges if e.get('l')])
+print({k: (v['x'], v['y']) for k, v in pois.items()})
