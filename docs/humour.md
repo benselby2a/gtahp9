@@ -48,6 +48,12 @@ The butt of the joke is pettiness and pomposity, never someone's background, bod
 - "He's a rescue. We rescued him from Gerrards Cross."
 - "She's not barking at you, she's barking at the parish boundary."
 
+**Cats and emergencies**
+- "That's Mr Tibbs. He has four homes and a better pension than me."
+- Paramedic: "On a scale of one to ten, how much are you making a fuss?"
+- Firefighter: "It's the same cat. It's always the same cat."
+- "Nine nine nine? Yes, it's about a hedge."
+
 **Council notices**
 - "The dog-waste bin will be moved four feet left. Objections run to nine pages."
 - "Item 1: apologies for absence. Received from nobody, and we noticed."

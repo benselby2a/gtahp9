@@ -48,6 +48,8 @@ What the game is. Build order is in the stage briefs; lines of dialogue are in `
 | Milk float | 15 mph, almost indestructible |
 | Tractor | Slow, ignores mud and hedges |
 | Police car | Fast, has a siren |
+| Ambulance | Quick but top-heavy, has a siren |
+| Fire engine | Huge, has a siren and a water cannon that shoves cars and soaks people |
 | Dodgem | Tiny, bounces off everything |
 
 All values live in one table so they can be tuned after each playtest.
@@ -57,7 +59,8 @@ All values live in one table so they can be tuned after each playtest.
 - **Traffic** keeps left, follows the road network, slows for bends, queues, gives way and honks. About 20 cars near each player.
 - **Pedestrians** use pavements, jump clear and complain. About 25 near each player.
 - **Dogs:** some pedestrians walk one on a lead (Labradors, spaniels, cockapoos, furious terriers). They bark, chase cars and pull owners off course. Loose dogs run in woods and parks with an owner shouting behind.
-- **Dogs can't be hurt.** They always leap clear, whatever hits or is thrown at them. From stage 4, trying earns a star at once.
+- **Cats** sit on walls, bins and warm car bonnets, ignore everyone, and stroll across the road at the worst moment. Some ride on a parked car until you drive off, then step down in disgust.
+- **Dogs and cats can't be hurt.** They always leap clear, whatever hits or is thrown at them. From stage 4, trying earns a star at once.
 - **The cast** (see `humour.md`) wander about as people you can meet, each with a usual haunt and their own lines: Marjorie at the Town Hall, Clive two steps behind her, Reverend Pippa and Desmond at the church, Joan by her tea urn, Old Walter on his tractor, PC Dabney near the police car. One of each, shared by everyone in a room.
 - **Gerald the goose** roams the Old Town and chases people on foot. Like the dogs, he can't be hurt. He can't be arrested either.
 - **Trains** run to a clock through the station and flatten anything on the line.
@@ -75,6 +78,9 @@ All values live in one table so they can be tuned after each playtest.
 | 5 | Front Page of the Local Paper | More police, roadblocks, helicopter searchlight |
 
 - **Police dog** from four stars: faster than a player on foot, but a thrown scone distracts it.
+- **Ambulance** comes to knocked-out people and gets them back on their feet. **Fire engine** comes to burning cars and puts them out. Both arrive whoever caused it, and don't chase you.
+- **Sirens:** traffic pulls over, slowly and with much waving. Every emergency vehicle can be stolen, siren included, for an instant three stars.
+- The fire engine starts from the real fire station in Holtspur, the ambulance from the medical centre, police cars from the Town Hall.
 - Stars fade once nobody can see you, faster in woods. Changing car helps.
 - **Arrested:** an officer stays next to you for 1.5 seconds while you are nearly still. You pay a fine and restart at the Town Hall.
 - **Knocked out:** health reaches zero. You pay a bill and restart at the medical centre.
@@ -100,6 +106,7 @@ All values live in one table so they can be tuned after each playtest.
 
 - **Co-op:** all six work with 1 to 4 players. Money is shared, deliveries can be split up, and a mission fails only if everyone is out.
 - **Dog jobs:** return lost dogs to their owners. Adopt one and it rides along with its head out of the window.
+- **Emergency jobs:** ambulance runs, car fires, and getting cats out of trees with the fire engine. The cat is always back up the tree next time.
 - **Side jobs:** taxi fares, 25 hidden gnomes, stunt course at the film studios.
 - **Parody shops (first draft):** Waitless, Painsbury's, Tedious Express, Wellies, Dregs, Majestipsy, Wobblies Garden Centre, The Royal Sausage Head, The Old Town Liar, The Overweight Labrador. No real business appears in a crime storyline.
 - **Running jokes:** growing potholes, tickets after 30 seconds of parking, 4x4s across two spaces, a librarian who only says "Ook", trains "delayed: leaves on a different line".
@@ -122,7 +129,7 @@ All values live in one table so they can be tuned after each playtest.
 | Thing | Controlled by |
 |---|---|
 | Your character and car | Your device |
-| Traffic, pedestrians, dogs, cast, Gerald, police | The nearest player's device; handed over with a margin so control doesn't flicker |
+| Traffic, pedestrians, dogs, cats, cast, Gerald, police, ambulances, fire engines | The nearest player's device; handed over with a margin so control doesn't flicker |
 | Missions, races, rounds, scores | The player who has been in the room longest; passes on if they leave |
 | Time of day, trains, fair, parked cars | Nobody: worked out from a shared clock and seed |
 | Membership, codes, 4-player limit | The Cloudflare room |

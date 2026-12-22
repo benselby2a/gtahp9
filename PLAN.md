@@ -28,8 +28,8 @@ Each stage ends on `main`, live on the site, with a list of things to try.
 |---|---|---|
 | 1. Driving | Walk and drive around the whole town, phone and desktop | `docs/stage-1.md` |
 | 2. Rooms | Up to 4 people driving together | `docs/stage-2.md` |
-| 3. Living town | Traffic, pedestrians, dogs, Gerald the goose, trains, day and night | `docs/stage-3.md` |
-| 4. Trouble | Weapons, damage, wanted levels, police | `docs/stage-4.md` |
+| 3. Living town | Traffic, pedestrians, dogs, cats, Gerald the goose, trains, day and night | `docs/stage-3.md` |
+| 4. Trouble | Weapons, damage, wanted levels, police, ambulance, fire engine | `docs/stage-4.md` |
 | 5. Story and modes | Characters, missions, the village cast, adoptable dogs, races, cops and robbers | `docs/stage-5.md` |
 | 6. Polish | Sound, detail, more jokes, settings | `docs/stage-6.md` |
 
