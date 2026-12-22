@@ -22,7 +22,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 - No map credit on screen (the user asked, 2026-12-22). The OpenStreetMap credit stays in `README.md`.
 
 ## Saving tokens
-- **Never open or print `map.js`, `tools/osm/` or `lib/`.** Query the map with a short Node script that prints a few lines.
+- **Never open or print `map.js`, `js/treedata.js`, `tools/osm/` or `lib/`.** Query the map with a short Node script that prints a few lines.
 - Search for what you need instead of reading whole files.
 - Tests print one line when they pass and only the failure when they don't.
 - Keep tests quick: no fixed sleeps where you can wait for a condition, and no drawing that nobody looks at.
@@ -38,6 +38,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/vehicles.js`, `js/people.js` | handling and crashes; walking (fighting later) |
 | `js/render.js` | moving things, signs on screen |
 | `js/camera.js` | the camera from above and from behind; sky and haze |
+| `js/treedata.js` | where the real trees are (from `tools/build_trees.py`) |
 | `js/deckheight.js` | how high a bridge is at each point |
 | `js/town.js` | puts the town together in tiles; bridges; makes close-up detail near you |
 | `js/buildingstyle.js` | what each part of town is built of: walls, roofs, beams |

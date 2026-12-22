@@ -14,7 +14,7 @@ const COATS = [0x2a2226, 0xd9822b, 0x8d9096, 0xf3f1ea];
 
 /** One mesh's worth of a person in a pose: legs and arms are angles, forwards is positive. */
 function posed(look, legs, arms) {
-  const model = personModel(look), [shadow, ...parts] = model.children;
+  const model = personModel(look, 0.6), [shadow, ...parts] = model.children;
   model.userData.legs.forEach((l, i) => { l.rotation.z = legs[i]; });
   model.userData.arms.forEach((a, i) => { a.rotation.z = arms[i]; });
   const pos = [], col = [];

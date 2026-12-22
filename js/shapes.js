@@ -7,12 +7,21 @@ const tmp = new THREE.Color();
 /** The light falls on the model itself, so it turns with it. */
 const shade = (nx, ny, nz) => ny > 0.5 ? 1.08 : ny < -0.5 ? 0.5 : 0.76 + 0.04 * nx + 0.13 * nz + 0.3 * Math.max(0, ny);
 
-export function shapes() {
+/** The same light without the steps, for round things. */
+const glow = (nx, ny, nz) => 0.76 + 0.04 * nx + 0.13 * nz + (ny > 0 ? 0.32 : 0.26) * ny;
+const CREASE = 0.62;      // edges sharper than this (the cosine of the turn) stay sharp
+
+/** fine: how many sides round things have, as a share of the most. */
+export function shapes(fine = 1) {
   const pos = [], col = [];
-  function tri(a, b, c, colour, k) {
-    tmp.setHex(colour).multiplyScalar(k);
-    for (const v of [a, b, c]) { pos.push(v[0], v[1], v[2]); col.push(tmp.r, tmp.g, tmp.b); }
+  /** k: how light it is, or one for each corner. */
+  function tri(a, b, c, colour, k, kb = k, kc = k) {
+    tmp.setHex(colour);
+    const { r, g, b: bl } = tmp;
+    pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    col.push(r * k, g * k, bl * k, r * kb, g * kb, bl * kb, r * kc, g * kc, bl * kc);
   }
+  const sides = n => Math.max(6, Math.round(n * fine));
   /** A solid between two rings of [x, z] points (the same number of each), with a lid. */
   function loft(low, high, y0, y1, colour, lid = colour) {
     const n = low.length;
@@ -23,17 +32,46 @@ export function shapes() {
       cx += high[i][0] / n; cz += high[i][1] / n; hx += a[0] / n; hz += a[1] / n;
     }
     const turn = area > 0 ? 1 : -1;
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n;
-      const dx = low[j][0] - low[i][0], dz = low[j][1] - low[i][1], len = Math.hypot(dx, dz) || 1;
+    // which way each side faces, so that gentle corners can be shaded round
+    const face = low.map((a, i) => {
+      const b = low[(i + 1) % n], c = high[(i + 1) % n], d = high[i], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) || 1;
       const nx = turn * dz / len, nz = -turn * dx / len;
       // how far the face leans back, so that sloping glass catches the sky
-      const lean = ((low[i][0] + low[j][0] - high[i][0] - high[j][0]) / 2) * nx + ((low[i][1] + low[j][1] - high[i][1] - high[j][1]) / 2) * nz;
-      const rise = y1 - y0, slant = Math.hypot(rise, lean) || 1, flat = rise / slant;
-      const k = shade(nx * flat, Math.max(0, lean / slant), nz * flat);
+      const lean = ((a[0] + b[0] - d[0] - c[0]) / 2) * nx + ((a[1] + b[1] - d[1] - c[1]) / 2) * nz;
+      const slant = Math.hypot(y1 - y0, lean) || 1, flat = (y1 - y0) / slant;
+      return [nx * flat, Math.max(0, lean / slant), nz * flat];
+    });
+    const corner = (f, g) => {
+      if (f[0] * g[0] + f[1] * g[1] + f[2] * g[2] < CREASE) return shade(...f);
+      const x = f[0] + g[0], y = f[1] + g[1], z = f[2] + g[2], len = Math.hypot(x, y, z);
+      return shade(x / len, y / len, z / len);
+    };
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, k = corner(face[i], face[(i + n - 1) % n]), l = corner(face[i], face[j]);
       const a = [low[i][0], y0, low[i][1]], b = [low[j][0], y0, low[j][1]], c = [high[j][0], y1, high[j][1]], d = [high[i][0], y1, high[i][1]];
-      tri(a, b, c, colour, k); tri(a, c, d, colour, k);
+      tri(a, b, c, colour, k, l, l); tri(a, c, d, colour, k, l, k);
       tri([cx, y1, cz], d, c, lid, 1.08);
+    }
+  }
+  /** Something round all over, turned as if on a lathe: rings of [y, rx, rz, x and z off centre] from the bottom up. */
+  function turned(x, z, rings, colour, sidesFull = 16) {
+    const n = sides(sidesFull), at = (r, i) => { const a = i / n * Math.PI * 2; return [x + (r[3] || 0) + Math.cos(a) * r[1], r[0], z + (r[4] || 0) + Math.sin(a) * r[2]]; };
+    const light = rings.map((r, q) => {
+      const up = rings[Math.min(q + 1, rings.length - 1)], down = rings[Math.max(q - 1, 0)], rise = up[0] - down[0], lean = (down[1] + down[2] - up[1] - up[2]) / 2;
+      return i => {
+        const a = i / n * Math.PI * 2, nx = Math.cos(a) / Math.max(r[1], 0.001), nz = Math.sin(a) / Math.max(r[2], 0.001), m = Math.hypot(nx, nz);
+        const len = Math.hypot(rise, lean) || 1;
+        return glow(nx / m * rise / len, lean / len, nz / m * rise / len);
+      };
+    });
+    for (let q = 0; q + 1 < rings.length; q++) for (let i = 0; i < n; i++) {
+      const a = at(rings[q], i), b = at(rings[q], i + 1), c = at(rings[q + 1], i + 1), d = at(rings[q + 1], i), k = light[q], l = light[q + 1];
+      tri(a, b, c, colour, k(i), k(i + 1), l(i + 1)); tri(a, c, d, colour, k(i), l(i + 1), l(i));
+    }
+    const top = rings.at(-1), low = rings[0];
+    for (let i = 0; i < n; i++) {
+      if (top[1] > 0.02) tri([x + (top[3] || 0), top[0], z + (top[4] || 0)], at(top, i), at(top, i + 1), colour, 1.08);
+      if (low[1] > 0.02) tri([x + (low[3] || 0), low[0], z + (low[4] || 0)], at(low, i), at(low, i + 1), colour, 0.5);
     }
   }
   const rect = (x, z, w, d) => [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]];
@@ -42,10 +80,30 @@ export function shapes() {
     return [x + Math.cos(a) * rx, z + Math.sin(a) * rz];
   });
   return {
-    loft, rect, ring,
+    loft, rect, ring, turned,
+    /** A ball, or an egg. */
+    ball(x, y, z, rx, ry, rz, colour, n = 12) {
+      const m = Math.max(4, Math.round(n * fine / 2));
+      turned(x, z, Array.from({ length: m + 1 }, (_, i) => { const a = -Math.PI / 2 + i / m * Math.PI, c = Math.max(0.0005, Math.cos(a)); return [y + Math.sin(a) * ry, rx * c, rz * c]; }), colour, n);
+    },
+    /** A box with its corners and top edge rounded off by r. */
+    soft(x, y, z, w, h, d, r, colour, lid = colour) {
+      const round = by => [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([sx, sz], q) => [0, 1, 2, 3].map(i => {
+        const a = (q + i / 3) * Math.PI / 2;
+        return [x + sx * (w / 2 - r) + Math.cos(a) * (r - by), z + sz * (d / 2 - r) + Math.sin(a) * (r - by)];
+      }));
+      const full = round(0), y0 = y - h / 2, y1 = y + h / 2;
+      loft(full, full, y0, y1 - r, colour);
+      loft(full, round(r * 0.3), y1 - r, y1 - r * 0.3, colour);
+      loft(round(r * 0.3), round(r), y1 - r * 0.3, y1, colour, lid);
+    },
     box(x, y, z, w, h, d, colour, lid) { const r = rect(x, z, w, d); loft(r, r, y - h / 2, y + h / 2, colour, lid); },
     /** A rounded post or limb: `n` sides, from y0 up to y1, narrowing to `top` of its width. */
-    post(x, z, rx, rz, y0, y1, colour, n = 8, top = 1, lid) { loft(ring(x, z, rx, rz, n), ring(x, z, rx * top, rz * top, n), y0, y1, colour, lid); },
+    post(x, z, rx, rz, y0, y1, colour, n = 8, top = 1, lid) {
+      // the bigger it is, the more it shows its sides
+      n = sides(Math.max(rx, rz) > 0.11 ? n * 2 : n + 2);
+      loft(ring(x, z, rx, rz, n), ring(x, z, rx * top, rz * top, n), y0, y1, colour, lid);
+    },
     /** A square bar from one point to another, for pillars, rails and handles. */
     strut(a, b, r, colour) {
       const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], len = Math.hypot(...d) || 1, f = d.map(v => v / len);
@@ -59,15 +117,21 @@ export function shapes() {
       }
     },
     /** A wheel on its side: round in x and y, `wide` along z. */
-    wheel(x, y, z, r, wide, colour, hub, n = 14) {
-      const at = (i, s, q = r) => { const a = (i + 0.5) / n * Math.PI * 2; return [x + Math.cos(a) * q, y + Math.sin(a) * q, z + s * wide / 2]; };
+    wheel(x, y, z, r, wide, colour, hub, n = 26) {
+      n = 2 * Math.round(sides(n) / 2);
+      const at = (i, out, q) => { const a = (i + 0.5) / n * Math.PI * 2; return [x + Math.cos(a) * q, y + Math.sin(a) * q, z + out]; };
+      const spokes = Math.max(1, Math.round(n / 10));
       for (let i = 0; i < n; i++) {
-        const a = (i + 1) / n * Math.PI * 2, k = shade(Math.cos(a), Math.sin(a), 0);
-        tri(at(i, -1), at(i + 1, -1), at(i + 1, 1), colour, k); tri(at(i, -1), at(i + 1, 1), at(i, 1), colour, k);
+        const k = [i, i + 1].map(j => { const a = (j + 0.5) / n * Math.PI * 2; return shade(Math.cos(a), Math.min(0.5, Math.sin(a)), 0); });
+        const band = (z0, q0, z1, q1, c, k0, k1 = k0) => { tri(at(i, z0, q0), at(i + 1, z0, q0), at(i + 1, z1, q1), c, k0, k1, k1); tri(at(i, z0, q0), at(i + 1, z1, q1), at(i, z1, q1), c, k0, k1, k0); };
+        const e = wide / 2;
+        band(-e * 0.8, r, e * 0.8, r, colour, ...k);
         for (const s of [-1, 1]) {
-          tri([x, y, z + s * wide / 2], at(i, s), at(i + 1, s), colour, 0.8);
-          tri([x, y, z + s * (wide / 2 + 0.01)], at(i, s * 1.04, r * 0.66), at(i + 1, s * 1.04, r * 0.66), i % 2 ? hub : 0x5d6068, 0.95);
-          tri([x, y, z + s * (wide / 2 + 0.02)], at(i, s * 1.07, r * 0.2), at(i + 1, s * 1.07, r * 0.2), hub, 1.05);
+          band(s * e * 0.8, r, s * e, r * 0.9, colour, k[0] * 1.15, k[1] * 1.15);       // the shoulder of the tyre
+          band(s * e, r * 0.9, s * e, r * 0.7, colour, 0.85);
+          band(s * e, r * 0.7, s * (e + 0.015), r * 0.62, hub, 1.05);                     // the rim
+          band(s * (e + 0.015), r * 0.62, s * (e - 0.01), 0, i % (spokes * 2) < spokes ? hub : 0x4d5058, 0.95);
+          band(s * (e + 0.03), r * 0.18, s * (e + 0.03), 0, hub, 1.08);
         }
       }
     },

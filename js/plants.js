@@ -24,15 +24,21 @@ function instanced(group, geometry, material, items, breakables) {
   return mesh;
 }
 
-function canopy() {
+/** fine: rounded and leafy, for close to; otherwise plain facets. */
+function canopy(fine) {
   const pos = [], col = [];
   const add = (r, x, y, z, k) => {
-    const g = new THREE.IcosahedronGeometry(r, 0).toNonIndexed(), p = g.attributes.position;
+    const g = new THREE.IcosahedronGeometry(r, fine ? 1 : 0).toNonIndexed(), p = g.attributes.position;
     for (let i = 0; i < p.count; i += 3) {
-      let up = 0, side = 0;
-      for (let j = 0; j < 3; j++) { up += p.getY(i + j) / r / 3; side += (p.getX(i + j) * light[0] + p.getZ(i + j) * light[1]) / r / 3; }
-      const s = k * (0.82 + 0.18 * up + 0.16 * side);
-      for (let j = 0; j < 3; j++) { pos.push(p.getX(i + j) + x, p.getY(i + j) * 0.7 + y, p.getZ(i + j) + z); col.push(s, s, s); }
+      const v = [0, 1, 2].map(j => [p.getX(i + j), p.getY(i + j), p.getZ(i + j)]);
+      const mean = [0, 1, 2].map(q => (v[0][q] + v[1][q] + v[2][q]) / 3);
+      for (const n of v) {
+        // lumps, the same wherever two faces meet; each face keeps a little of its own light, like leaves
+        const lump = fine ? 1 + 0.07 * Math.sin(n[0] / r * 7 + x * 9) * Math.sin(n[1] / r * 6 + 1) + 0.06 * Math.sin(n[2] / r * 8 + z * 5) : 1;
+        const [a, b, c] = fine ? n.map((q, k) => q * 0.6 + mean[k] * 0.4) : mean;
+        const s = k * (0.82 + 0.18 * b / r + 0.16 * (a * light[0] + c * light[1]) / r + (fine ? (lump - 1) * 1.6 : 0));
+        pos.push(n[0] * lump + x, n[1] * lump * 0.7 + y, n[2] * lump + z); col.push(s, s, s);
+      }
     }
   };
   // a crown of several clumps, lighter towards the top
@@ -56,21 +62,30 @@ function canopy() {
   return g;
 }
 
+const GROVE = 72;       // metres across: trees are drawn a square at a time, and only the nearest in full
 export function addTrees(world, group, breakables) {
   const random = rng(SEED + 3), byTile = new Map(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   for (const t of world.trees) {
-    const k = `${Math.floor(t.x / TILE)},${Math.floor(t.y / TILE)}`;
+    const k = `${Math.floor(t.x / GROVE)},${Math.floor(t.y / GROVE)}`;
     if (!byTile.has(k)) byTile.set(k, []);
     q.setFromAxisAngle(up, random() * 7);
     const tall = 1.7 + t.crown * 0.7;      // so that every trunk just reaches the ground
     m.compose(new THREE.Vector3(t.x, tall, t.y), q, new THREE.Vector3(t.crown, tall, t.crown));
-    byTile.get(k).push({ id: t.id, matrix: m.clone(), colour: new THREE.Color([0x3f8a3c, 0x4f9a3f, 0x367a3a, 0x63a743, 0x8a9a3a][Math.floor(random() * 5)]), order: random() });
+    byTile.get(k).push({ id: t.id, matrix: m.clone(), colour: new THREE.Color([0x3f8a3c, 0x4f9a3f, 0x367a3a, 0x63a743, 0x8a9a3a][Math.floor(random() * 5)]) });
   }
-  const geometry = canopy(), material = new THREE.MeshBasicMaterial({ vertexColors: true });
-  return [...byTile.values()].map(items => {
-    items.sort((a, b) => a.order - b.order);      // so thinning them out is even
-    return instanced(group, geometry, material, items, breakables);
+  const plain = canopy(false), fine = canopy(true), material = new THREE.MeshBasicMaterial({ vertexColors: true });
+  return [...byTile].map(([k, items]) => {
+    const mesh = instanced(group, plain, material, items, breakables), [tx, ty] = k.split(',').map(Number);
+    mesh.userData = { plain, fine, x: (tx + 0.5) * GROVE, y: (ty + 0.5) * GROVE };
+    return mesh;
   });
+}
+/** The trees of the tiles round you are drawn in full; the rest are too far off to tell. */
+export function nearTrees(trees, x, y, reach) {
+  for (const m of trees) {
+    const t = m.userData, off = Math.max(Math.abs(t.x - x), Math.abs(t.y - y)) - GROVE / 2;
+    m.geometry = off < reach ? t.fine : t.plain;
+  }
 }
 
 export function addBarriers(world, group, breakables) {

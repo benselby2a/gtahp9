@@ -9,14 +9,14 @@
 - Landmarks: church tower and graveyard, station canopies and footbridge, Town Hall, Bekonscot, film school, Vinny & Ted.
 - Settings (title screen and big map): volume, wheel or buttons, left-handed, reduced motion, colour-safe markers, key bindings, and the saved game on its own page.
 - One character each, made at the first Start or New game (`js/charscreen.js`): name, hair, colours, trait. Friends see it; traits are off in races and cops and robbers. Hair and clothes change in Settings.
-- First-time help in mission 1, with a gold route on the maps.
 - Screen: road name under the minimap; health and money side by side top right; job bar beside the map on phones.
 - A failed mission offers Try again (back beside its giver). Settings: Mission log. ! marks who has a job.
 - Player steering is eased (`HANDLING` in `js/vehicles.js`); Settings, Steering help straightens you along the road.
 - Solo games carry on where you left off (`js/resume.js`); a mission under way starts again.
 - Fewer cars out of the Old and New Town, side streets especially (`TRAFFIC.outside`, `quiet`).
-- Camera button (C) swaps between above and behind you (`js/camera.js`); bridges climb (`js/deckheight.js`). Cars, people, trees and street things redrawn in more detail.
+- Camera button (C) swaps between above and behind you (`js/camera.js`); bridges climb (`js/deckheight.js`). Models are smooth-shaded (`turned`, `ball`, `soft` in `js/shapes.js`): about 8,000 triangles a car, 6,000 a person; crowds and far trees less.
 - The offline copy (`sw.js`) checks every file against `files.json` (written by the commit hook) and fetches only what changed.
+- 73,000 trees: real ones from a satellite tree-height map (`tools/build_trees.py`), plus thick verges (`VERGES`, `VERGE_GAP` in `js/world.js`).
 - Buildings follow their area's look (`js/buildingstyle.js`). Next: real roofs from Environment Agency LIDAR (`b.r` in `js/buildings.js` is ready for them).
 - Both maps mark new missions (not ones you've done), side jobs, races and games; tap the big map to set a waypoint; a blue road line leads to it, or to the mission's next place; Cops and robbers can be started from its mark.
 - Driving jobs, races and cops and robbers fail (or put you out) if your car is destroyed.

@@ -41,7 +41,7 @@ export function createTrafficView(scene, game) {
 
   function driverFor(s, c) {
     if (!s.driver) {
-      s.driver = personModel(lookFor(c.slot * 31 + 5));
+      s.driver = personModel(lookFor(c.slot * 31 + 5), 0.6);
       s.parcel = new THREE.Mesh(box, card);
       s.parcel.position.set(0.45, 0.95, 0);
       s.driver.add(s.parcel);
@@ -69,7 +69,7 @@ export function createTrafficView(scene, game) {
     alarm(car) { flashes.set(car, 4); },
     /** The driver is out on the road, waving, while somebody else has the wheel. */
     jacked(c) {
-      const model = personModel(lookFor(c.slot * 31 + 5)), side = c.spec.wid / 2 + 1.1;
+      const model = personModel(lookFor(c.slot * 31 + 5), 0.6), side = c.spec.wid / 2 + 1.1;
       model.position.set(c.x - Math.sin(c.a) * side, heightAt(c.x, c.y, c.lv), c.y + Math.cos(c.a) * side);
       model.rotation.y = -(c.a - Math.PI / 2);
       scene.add(model);

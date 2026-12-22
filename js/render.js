@@ -4,7 +4,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { buildTown, underDeck } from './town.js';
 import { createCamera } from './camera.js';
 import { heightAt, slopeAt } from './deckheight.js';
-import { setBroken } from './plants.js';
+import { setBroken, nearTrees } from './plants.js';
 import { carModel, animateCar } from './cars.js';
 import { personModel, walk, dropPerson } from './figures.js';
 import { marker, signModel, debris } from './art.js';
@@ -31,11 +31,12 @@ import { roadAt, buildingAt, MAIN } from './world.js';
 import { BUSINESSES, MADE_UP, SIGNS, ROAD_CLOSED, SHOUTS, ARGUE, JACKED, YIELD } from './text.js';
 
 const SIGN_NEAR = 95, SIGN_FAR = 140;
+// leaves: how near a tile of trees must be, in metres, to be drawn in full
 export const LEVELS = [
-  { ratio: 2, shadows: true, windows: true, trees: 1, detail: 2, wheels: true, traffic: 20, folk: 25 },
-  { ratio: 1.5, shadows: true, windows: true, trees: 1, detail: 2, wheels: true, traffic: 20, folk: 25 },
-  { ratio: 1.25, shadows: true, windows: true, trees: 0.6, detail: 1, wheels: true, traffic: 16, folk: 20 },
-  { ratio: 1, shadows: false, windows: false, trees: 0.4, detail: 0, wheels: false, traffic: 12, folk: 14 },
+  { leaves: 25, ratio: 2, shadows: true, windows: true, detail: 2, wheels: true, traffic: 20, folk: 25 },
+  { leaves: 12, ratio: 1.5, shadows: true, windows: true, detail: 2, wheels: true, traffic: 20, folk: 25 },
+  { leaves: 0, ratio: 1.25, shadows: true, windows: true, detail: 1, wheels: true, traffic: 16, folk: 20 },
+  { leaves: -999, ratio: 1, shadows: false, windows: false, detail: 0, wheels: false, traffic: 12, folk: 14 },
 ];
 
 const CAR_SEEN = 150;      // metres: well beyond the edges of the picture at any zoom
@@ -70,7 +71,6 @@ export function createRenderer(canvas, game) {
     const q = LEVELS[level];
     for (const m of town.shadows) m.visible = q.shadows;
     for (const m of town.windows) m.visible = q.windows;
-    for (const m of town.trees) m.count = Math.ceil(m.instanceMatrix.count * q.trees);
     town.detail.setLevel(q.detail);
     game.want = q.traffic;
     game.wantFolk = q.folk;
@@ -154,6 +154,7 @@ export function createRenderer(canvas, game) {
 
     rig.update(x, y, me, car, me.pa + wrap(me.a - me.pa) * blend, dt);
 
+    nearTrees(town.trees, x, y, LEVELS[view.level].leaves);
     for (const d of town.decks) {
       const under = !view.chase && !me.lv && underDeck(d, x, y);
       d.mesh.material.opacity = lerp(d.mesh.material.opacity, under ? 0.35 : 1, Math.min(1, dt * 8));

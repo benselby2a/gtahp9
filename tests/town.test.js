@@ -166,4 +166,18 @@ test('the offline copy lists every file the game needs', async () => {
   assert.deepEqual(listed.filter(f => f !== './' && !existsSync(root + f)), []);
 });
 
+test('trees are thick, but nothing in the story is stuck in one', () => {
+  const g = createGame(MAP), spots = [], seen = new Set();
+  (function walk(o) {
+    if (!o || typeof o !== 'object' || seen.has(o)) return;
+    seen.add(o);
+    if (Number.isFinite(o.x) && Number.isFinite(o.y)) spots.push(o);
+    Object.values(o).forEach(walk);
+  })(g.story.places);
+  assert.ok(spots.length > 40, `${spots.length}`);
+  for (const { x, y } of spots) for (const t of g.world.solids.near(x, y, 2)) if (t.kind === 'tree') assert.ok(Math.hypot(t.x - x, t.y - y) > t.r + 0.35, `a tree on ${x},${y}`);
+  const cover = g.world.trees.reduce((sum, t) => sum + Math.PI * t.crown ** 2, 0);
+  assert.ok(cover > 2e6, `${cover}`);
+});
+
 await run('town');

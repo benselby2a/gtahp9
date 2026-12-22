@@ -37,8 +37,22 @@ const CAB = {
 CAB.police = CAB.watch = CAB.suv;
 const isVan = type => type === 'van' || type === 'delivery' || type === 'ambulance';
 
+/** A line eased through its points, with two more between each pair. */
+const curves = new Map();
+function curved(points) {
+  if (curves.has(points)) return curves.get(points);
+  const out = [], at = i => points[Math.max(0, Math.min(points.length - 1, i))];
+  for (let i = 0; i + 1 < points.length; i++) for (const t of [0, 1 / 3, 2 / 3]) {
+    const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    out.push([0, 1].map(k => b[k] + t * ((c[k] - a[k]) / 2 + t * (a[k] - 2.5 * b[k] + 2 * c[k] - d[k] / 2 + t * (1.5 * (b[k] - c[k]) + (d[k] - a[k]) / 2)))));
+  }
+  out.push(points.at(-1));
+  curves.set(points, out);
+  return out;
+}
+
 function outline(half, len, wid, inset = 1) {
-  const left = half.map(([x, z]) => [x * len * inset, z * wid * inset]);
+  const left = curved(half).map(([x, z]) => [x * len * inset, z * wid * inset]);
   return [...left, ...left.slice().reverse().map(([x, z]) => [x, -z])];
 }
 /** A six-cornered cab, pinched a little at each end. */
@@ -68,7 +82,7 @@ function dodgemGeometry(spec, colour) {
 function fittings(s, type, l, w, base, top, dark) {
   const van = isVan(type), sport = type === 'sport', side = w * 0.492;
   for (const z of [1, -1]) {
-    for (const q of [0.31, -0.31]) s.wheel(l * q, WHEEL.r + 0.02, z * (w / 2 - 0.13), WHEEL.r + 0.1, 0.24, 0x17151b, 0x17151b, 16);      // arches
+    for (const q of [0.31, -0.31]) s.wheel(l * q, WHEEL.r + 0.02, z * (w / 2 - 0.13), WHEEL.r + 0.1, 0.24, 0x17151b, 0x17151b);      // arches
     const doors = van ? [0.33, 0.13] : sport ? [0.13, -0.17] : [0.16, -0.06, -0.26];
     for (const x of doors) s.box(l * x, (base + top) / 2 + 0.06, z * side, 0.025, top - base - 0.3, 0.03, dark);
     for (let i = 1; i < doors.length; i++) s.box(l * doors[i] + 0.16, top - 0.2, z * (side + 0.02), 0.2, 0.045, 0.05, sport ? TRIM : 0xc9ccd4);      // handles
@@ -80,7 +94,7 @@ function fittings(s, type, l, w, base, top, dark) {
   // bumpers with a step in them, front and back
   for (const e of [1, -1]) {
     const half = e > 0 ? w * (sport ? 0.6 : 0.78) : w * 0.86;
-    s.box(e * (l / 2 - 0.02), base + 0.12, 0, 0.16, 0.2, half, TRIM);
+    s.soft(e * (l / 2 - 0.03), base + 0.12, 0, 0.2, 0.22, half, 0.07, TRIM);
     s.box(e * (l / 2 - 0.03), base + 0.24, 0, 0.1, 0.05, half * 0.96, 0x4a4854);
   }
   const mouth = w * (sport ? 0.24 : 0.4);
@@ -111,8 +125,13 @@ function bodyGeometry(type, spec, colour, wheels) {
   const half = BODY[type], body = isVan(type) ? 0.75 : CAB[type].body, base = 0.3, top = base + body;
   const full = outline(half, l, w, 0.98), waist = top - 0.16;
   s.loft(outline(half, l, w, 0.95), full, base, base + 0.18, TRIM, TRIM);       // the skirt
-  s.loft(full, full, base + 0.18, waist, paint);
-  s.loft(full, outline(half, l, w, 0.9), waist, top, paint);                    // rounded shoulders
+  // the sides swell a little, then turn in over rounded shoulders
+  const belly = outline(half, l, w, 1), tall = waist - base - 0.18;
+  s.loft(full, belly, base + 0.18, base + 0.18 + tall * 0.45, paint);
+  s.loft(belly, full, base + 0.18 + tall * 0.45, waist, paint);
+  [[0.98, 0], [0.968, 0.06], [0.945, 0.11], [0.915, 0.145], [0.88, 0.16]].forEach(([inset, y], i, all) => {
+    if (i) s.loft(outline(half, l, w, all[i - 1][0]), outline(half, l, w, inset), waist + all[i - 1][1], waist + y, paint);
+  });
 
   if (isVan(type)) {
     const back = outline([[-0.49, 0.45], [-0.47, 0.48], [0.14, 0.48]], l, w);
@@ -131,7 +150,10 @@ function bodyGeometry(type, spec, colour, wheels) {
       lowest.forEach(([x, z], i) => s.strut([x, top, z * side], [highest[i][0], y, highest[i][1] * side], i === 1 ? 0.035 : 0.05, paint));
       for (let i = 0; i < 2; i++) s.strut([highest[i][0], y, highest[i][1] * side], [highest[i + 1][0], y, highest[i + 1][1] * side], 0.03, dark);
     }
-    s.loft(cabRing(l * cab.high[0], l * cab.high[1], w * 0.38), cabRing(l * (cab.high[0] + 0.02), l * (cab.high[1] - 0.02), w * 0.33), y, y + 0.09, paint);
+    // a domed roof
+    const roof = k => { const mid = l * (cab.high[0] + cab.high[1]) / 2, long = l * (cab.high[1] - cab.high[0]) / 2 * k, wide = w * 0.385 * (0.35 + 0.65 * k);
+      return Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), f = 1 / Math.pow(c ** 6 + q ** 6, 1 / 6); return [mid + c * f * long, q * f * wide]; }); };
+    [[1, 0], [0.985, 0.035], [0.94, 0.065], [0.84, 0.085], [0.6, 0.097]].forEach(([k, up], i, all) => { if (i) s.loft(roof(all[i - 1][0]), roof(k), y + all[i - 1][1], y + up, paint); });
     // a streak of light across the windscreen
     const glint = t => [lerp(l * cab.low[1], l * cab.high[1], t) + 0.02, lerp(top, y, t) + 0.015];
     const [ax, ay] = glint(0.25), [bx, by] = glint(0.62);
@@ -166,10 +188,13 @@ function bodyGeometry(type, spec, colour, wheels) {
   fittings(s, type, l, w, base, top, dark);
   const nose = isVan(type) ? l * 0.33 : l * CAB[type].low[1];
   for (const z of [1, -1]) {
-    s.box(nose - 0.05, top + 0.08, z * (w / 2 + 0.08), 0.18, 0.13, 0.22, paint);            // wing mirrors
+    s.soft(nose - 0.05, top + 0.08, z * (w / 2 + 0.08), 0.16, 0.14, 0.24, 0.045, paint);     // wing mirrors, and their glass
+    s.box(nose - 0.135, top + 0.075, z * (w / 2 + 0.08), 0.012, 0.09, 0.17, SHINE);
     const lamp = z * w * (type === 'sport' ? 0.17 : 0.26);
-    s.box(l / 2 - 0.1, top - 0.08, lamp, 0.22, 0.2, 0.36, 0xfff3b0, 0xfffbe0);
-    s.box(-l / 2 + 0.06, top - 0.1, z * w * 0.33, 0.16, 0.2, 0.36, 0xa8241c, 0xc8352b);
+    s.soft(l / 2 - 0.1, top - 0.08, lamp, 0.23, 0.2, 0.38, 0.07, 0xd9dde4);
+    for (const d of [0.08, -0.08]) s.ball(l / 2 + 0.005, top - 0.09, lamp + d, 0.03, 0.065, 0.065, 0xfff3b0, 12);
+    s.soft(-l / 2 + 0.06, top - 0.1, z * w * 0.33, 0.17, 0.2, 0.37, 0.05, 0xb52a20, 0xc8352b);
+    s.box(-l / 2 - 0.028, top - 0.06, z * w * 0.33, 0.01, 0.05, 0.28, 0xe8604a);
   }
   s.box(l / 2 + 0.01, base + 0.24, 0, 0.04, 0.14, 0.5, 0xf4f4f0);                // number plates
   s.box(-l / 2 - 0.01, base + 0.24, 0, 0.04, 0.14, 0.5, 0xf2c13c);

@@ -20,6 +20,7 @@ const BEHIND = {
   fov: { tall: 66, wide: 54 }, rush: 9,        // degrees, and extra at full tilt
   span: 15,                                    // name tags and the like are sized for this
   centre: 28,                                  // metres ahead of you that the detail is centred on
+  under: 1.9,                                  // how high it goes beneath branches
   closest: 2.2, jut: 2.4,                      // nearest to you, and clear of any wall
 };
 /** How far you can see from behind, by detail level: [where the haze starts, where it ends]. */
@@ -36,7 +37,7 @@ export function createCamera(scene, game) {
     new THREE.MeshBasicMaterial({ color: COLOURS.grass, depthTest: false, depthWrite: false }));
   grass.renderOrder = -90;
   scene.add(sky, grass);
-  let room = 9, rush = 0;
+  let room = 9, rush = 0, stoop = 0;
 
   function swap(chase) {
     view.chase = chase;
@@ -93,6 +94,16 @@ export function createCamera(scene, game) {
     return far;
   }
 
+  /** Whether branches would come between the camera and you. */
+  function leafy(x, y, bx, by, far) {
+    for (const t of game.world.solids.near(x + bx * far * 0.6, y + by * far * 0.6, 6.5)) {
+      if (t.kind !== 'tree' || t.crown < 1.7 || game.world.broken.has(t.id)) continue;
+      const along = Math.max(0.5, Math.min(far + 0.5, (t.x - x) * bx + (t.y - y) * by));
+      if (Math.hypot(x + bx * along - t.x, y + by * along - t.y) < t.crown * 0.95) return true;
+    }
+    return false;
+  }
+
   function behind(x, y, me, car, heading, dt, fresh) {
     const s = car ? BEHIND.car : BEHIND.foot, len = car ? car.spec.len : 0;
     const off = wrap(Math.atan2(-Math.cos(heading), -Math.sin(heading)) - view.yaw);
@@ -106,7 +117,9 @@ export function createCamera(scene, game) {
     const space = clear(x, y, -fx, -fy, far, 1.2, up);
     room = fresh || space < room ? space : lerp(room, space, Math.min(1, dt * 2.5));
     // squeezed up against a wall, it looks down over your head instead
-    const lift = up + (far - room) * 0.45, jog = () => (Math.random() - 0.5) * view.shake * 0.3;
+    const low = leafy(x, y, -fx, -fy, room) ? 1 : 0;
+    stoop = fresh ? low : lerp(stoop, low, Math.min(1, dt * 3));
+    const lift = lerp(up + (far - room) * 0.45, BEHIND.under, stoop), jog = () => (Math.random() - 0.5) * view.shake * 0.3;
     camera.position.set(x - fx * room + jog(), view.floor + lift + jog(), y - fy * room + jog());
     const reach = room + s.ahead;
     camera.rotation.y = view.yaw;
