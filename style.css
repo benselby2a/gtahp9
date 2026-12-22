@@ -99,6 +99,8 @@ body:not(.playing) #bubbles { visibility: hidden; }
 #arms .name { flex: 1; }
 .driving #fight, .driving #arms, body:not(.touch) #attack { display: none; }
 body:not(.touch) #fight { bottom: 20px; }
+/* on foot the weapon and HIT fill the right edge, so Get in sits beside them */
+.touch:not(.driving) #getin { right: calc(120px + env(safe-area-inset-right)); bottom: calc(52px + env(safe-area-inset-bottom)); }
 #caught { position: fixed; inset: 0; display: grid; place-items: center; background: #2b223388; padding: 16px; z-index: 5; }
 #caught h2 { margin: 0; font-size: 30px; color: #ffd45c; }
 #caught button { margin-top: 14px; background: #2f8f55; }
