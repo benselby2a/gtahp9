@@ -1,0 +1,54 @@
+# GTA:Bucks
+
+Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or online rooms of up to 4.
+
+## Starting a session
+1. Read `PROGRESS.md`. It says which stage is next.
+2. Read that stage's brief, `docs/stage-N.md`. It names any other doc sections it needs.
+3. Don't read the other stage briefs or re-plan. Decisions in `PLAN.md` are settled.
+
+"Start the next stage" means: build the stage that `PROGRESS.md` lists as next, then stop for playtesting.
+
+## Rules
+- Always merge finished work to `main` and push. GitHub Pages serves the root of `main`.
+- Plain JavaScript modules, no build step, no CDN. three.js is stored in `lib/` at a fixed version.
+- One job per file. Split any file that passes about 500 lines.
+- Game rules never import three.js or touch the page, so they can be tested in Node.
+- All player-facing words live in `js/text.js`. The game's name is set once there and once in `index.html`.
+- Handling and tuning numbers live in one table per system.
+- Anything random that players must agree on comes from the shared seed, never `Math.random()`.
+- Real street and landmark names; parody business names, except Vinny & Ted. No real business in a crime storyline.
+- Schools and nurseries: plain unnamed buildings, no pedestrians, no missions.
+- Cartoon violence only: people are knocked out and get up again.
+- Don't write anyone's home address or postcode into the repo.
+- Keep the OpenStreetMap credit visible.
+
+## Saving tokens
+- **Never open or print `map.js`, `tools/osm/` or `lib/`.** Query the map with a short Node script that prints a few lines.
+- Search for what you need instead of reading whole files.
+- Tests print one line when they pass and only the failure when they don't.
+- Take screenshots only when the look has changed, at low resolution.
+- Don't start helper agents.
+
+## Planned files
+| File | Job |
+|---|---|
+| `js/main.js` | start-up, fixed 60 Hz loop |
+| `js/world.js` | map loading, collision grid, road network, routes |
+| `js/render.js`, `js/art.js` | scene and camera; models |
+| `js/input.js` | keyboard, mouse, touch, gamepad |
+| `js/vehicles.js`, `js/people.js` | handling; walking and fighting |
+| `js/traffic.js`, `js/police.js` | AI drivers and trains; wanted level |
+| `js/missions.js` | missions and side jobs |
+| `js/net.js`, `server/` | rooms on the client; Cloudflare Worker |
+| `js/hud.js`, `js/audio.js`, `js/text.js` | display; sound; words |
+| `tools/` | map download and build (Python) |
+| `tests/` | automated checks |
+
+Update this table when files are added or change job.
+
+## Ending a stage
+1. Run every check in the stage's "Done when" list.
+2. Update `PROGRESS.md`: what works, known oddities, what's next. Keep it under 40 lines by replacing old detail.
+3. Merge to `main`, push, and give the user a short list of things to try.
+4. After their feedback is fixed and merged, tell them it's a good time to `/clear`.

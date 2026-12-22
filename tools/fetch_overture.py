@@ -8,7 +8,7 @@ import json, math, os, sys
 from concurrent.futures import ThreadPoolExecutor
 import pyarrow.parquet as pq, s3fs, shapely
 
-LAT, LON, R = 51.59945, -0.65386, 1750      # HP9 1TS, one mile plus a margin
+LAT, LON, R = 51.59945, -0.65386, 1750      # map centre, one mile plus a margin
 dy = R / 111250; dx = R / (111320 * math.cos(math.radians(LAT)))
 BOX = (LON - dx, LAT - dy, LON + dx, LAT + dy)
 BUCKET = 'overturemaps-us-west-2/release/'

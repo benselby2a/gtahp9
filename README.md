@@ -1,8 +1,8 @@
-# GTA HP9
+# GTA:Bucks
 
 A top-down cartoon driving game set in Beaconsfield, for phones and desktops, with online rooms for up to 4 players.
 
-**Status:** planning. `index.html` is a holding page that draws the map data. See [PLAN.md](PLAN.md).
+**Status:** planning. `index.html` is a holding page that draws the map data. See [PLAN.md](PLAN.md) and [PROGRESS.md](PROGRESS.md).
 
 - `map.js`: roads, buildings and land cover, in metres (generated, don't edit)
 - `tools/fetch_overture.py`: downloads the source data to `tools/osm/` (not committed)

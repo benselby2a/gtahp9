@@ -1,0 +1,67 @@
+# Humour guide
+
+Gentle middle-England village comedy, in the spirit of *The Vicar of Dibley*: warm, daft, and fond of everyone in it. All lines are original. Never copy that show's characters, names, catchphrases or scenes.
+
+## How the jokes work
+- **Tiny stakes, enormous feelings.** A stolen car gets a shrug. A moved wheelie bin splits the village.
+- **Politeness under pressure.** People apologise to the car that hit them.
+- **Committees.** Nothing can happen without a sub-committee, and nothing happens with one.
+- **Oversharing.** Someone always adds one detail too many.
+- **The straight face.** Nobody knows they are funny.
+
+The butt of the joke is pettiness and pomposity, never someone's background, body, faith or income. No jokes about real residents, councillors or businesses. Keep it fit for a family sofa.
+
+## Recurring cast (all invented)
+| Who | What they do |
+|---|---|
+| **Marjorie Pelham-Tutt**, council chair | Has minuted every slight since 1987 |
+| **Clive Ormerod**, vice-chair | Seconds every motion, including the ones against him |
+| **Reverend Pippa Nettle** | Endlessly kind, terrible driver, runs the fête like a military campaign |
+| **Desmond**, verger | Overshares, always about his feet or the crypt |
+| **Joan Fettle**, tea urn | Bakes with whatever is in the shed. Nobody has ever finished a slice |
+| **Old Walter**, farmer | Answers every question with a story about a goose |
+| **PC Colin Dabney** | The entire local force on weekdays. Hates paperwork more than crime |
+| **Gerald**, a goose | Appears in Walter's stories, then in person. Cannot be arrested |
+
+## Where jokes appear
+- Pedestrian shouts, short enough to read while driving
+- Parish council notices between missions
+- Loading screens, mission briefings, arrest and hospital screens
+- Shop signs, road signs, church noticeboard, lost-cat posters
+- Local radio: *Three Counties and a Bit FM*
+- Achievement names
+
+**Amount:** at least 150 pedestrian lines, 40 council notices, 40 signs and 30 radio items by the end of stage 6. Don't repeat a line until its whole set has been used.
+
+## Tone samples
+**Pedestrians**
+- "I'm not angry. I'm just going to mention it to everyone."
+- "That was a listed bollard!"
+- "Sorry! Sorry. No, you hit me, but sorry."
+- "I shall be bringing this up under Any Other Business."
+- "You've had my wing mirror AND my faith in people."
+- "Mind the hydrangeas, I've only just forgiven them."
+
+**Council notices**
+- "Item 1: apologies for absence. Received from nobody, and we noticed."
+- "The motion to shorten meetings was discussed for three hours and deferred."
+- "The Best Kept Verge award is suspended pending an inquiry into scissors."
+- "Would whoever returned the church hall chairs please return the correct chairs."
+- "The Christmas lights sub-committee has dissolved over the word 'warm'."
+
+**Signs**
+- "Road closed. We don't know why either."
+- "Free range eggs. The hens have been told."
+- "Lost: one tortoise. Last seen Tuesday, so can't be far."
+- "Polite notice: this is the second notice."
+
+**Arrested:** "You have been fined £80 and made treasurer."
+
+**Knocked out:** "The nurse says you'll be fine. Joan has sent a cake. The nurse says to reconsider."
+
+**Wanted level drops:** "They've stopped for a cup of tea."
+
+**Radio**
+- "Traffic now, and there's a tractor. That's the traffic."
+- "Police seek a white van. Any white van. They'd like to move a sofa."
+- "Next on *Gardeners' Grievances*: Pam's back, and so is the bindweed."

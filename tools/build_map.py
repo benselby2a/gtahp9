@@ -1,6 +1,6 @@
 """Compile osm/*.json (from fetch_overture.py) into ../map.js for the game.
 
-Metres, x east, y south, origin at HP9 1TS. Two road levels: 0 = ground (or underpass), 1 = on a bridge deck.
+Metres, x east, y south, origin at the map centre. Two road levels: 0 = ground (or underpass), 1 = on a bridge deck.
 """
 import json, math, os, re, collections
 from shapely.geometry import shape, LineString, Point, Polygon, MultiPolygon
