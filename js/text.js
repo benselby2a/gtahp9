@@ -8,7 +8,6 @@ export const UI = {
   getOut: 'Get out',
   go: 'GO',
   brake: 'BRAKE',
-  horn: 'HORN',
   close: 'Close',
   friends: 'Play with friends',
   alone: 'Play alone',
