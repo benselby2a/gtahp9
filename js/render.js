@@ -1,4 +1,5 @@
 // The scene: draws whatever moves, and the signs. The camera is in camera.js.
+import { tall } from './screen.js';
 import * as THREE from '../lib/three.module.min.js';
 import { buildTown, underDeck } from './town.js';
 import { createCamera } from './camera.js';
@@ -60,7 +61,7 @@ export function createRenderer(canvas, game) {
 
   function resize() {
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LEVELS[view.level].ratio));
-    renderer.setSize(innerWidth, innerHeight, false);
+    renderer.setSize(innerWidth, tall(), false);
     rig.resize();
   }
 
@@ -245,7 +246,7 @@ export function createRenderer(canvas, game) {
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), point = new THREE.Vector3();
   /** The spot on the ground under a point on the screen, or null. */
   function groundAt(sx, sy) {
-    ray.setFromCamera(new THREE.Vector2(sx / innerWidth * 2 - 1, 1 - sy / innerHeight * 2), camera);
+    ray.setFromCamera(new THREE.Vector2(sx / innerWidth * 2 - 1, 1 - sy / tall() * 2), camera);
     return ray.ray.intersectPlane(ground, point) ? { x: point.x, y: point.z } : null;
   }
 

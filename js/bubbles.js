@@ -1,6 +1,7 @@
 // Speech bubbles over whoever is talking: upright, readable, and always above the speaker,
 // at most four at once with the nearest first. They never cover one another: a later one
 // stacks above, and when several are talking each has its own colour.
+import { tall } from './screen.js';
 import * as THREE from '../lib/three.module.min.js';
 import { clamp } from './util.js';
 import { stack, colourFor } from './stack.js';
@@ -23,7 +24,7 @@ export function createBubbles(parent, camera) {
   const onScreen = (x, y, z) => {
     v.set(x, y, z).project(camera);
     if (v.z > 1) return { x: -1, y: -1 };        // behind the camera
-    return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
+    return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * tall() };
   };
 
   /** speakers: [{ id, text, x, y (height), z, r (how far they stick out) }]; me: {x, y} on the ground. */
@@ -31,7 +32,7 @@ export function createBubbles(parent, camera) {
     up.set(0, 1, 0).applyQuaternion(camera.quaternion);      // towards the top of the screen
     const near = speakers.map(s => ({ ...s, d: Math.hypot(s.x - me.x, s.z - me.y), at: onScreen(s.x, s.y, s.z) }))
       // no bubble without a speaker to put it over
-      .filter(s => s.d < FAR && s.at.x > 0 && s.at.x < innerWidth && s.at.y > 0 && s.at.y < innerHeight)
+      .filter(s => s.d < FAR && s.at.x > 0 && s.at.x < innerWidth && s.at.y > 0 && s.at.y < tall())
       .sort((a, b) => a.d - b.d).slice(0, MOST);
     for (const id of colours.keys()) if (!near.some(s => s.id === id)) colours.delete(id);
 
@@ -51,7 +52,7 @@ export function createBubbles(parent, camera) {
     });
     for (let i = near.length; i < MOST; i++) pool[i].hidden = true;
 
-    const ys = stack(boxes, innerHeight);
+    const ys = stack(boxes, tall());
     boxes.forEach((b, i) => {
       const { el, s } = b, y = ys[i];
       el.hidden = y === null;

@@ -6,7 +6,7 @@ import { MODE_UI } from './text.js';
 
 export const LOOK = {
   mission: { colour: '#e8a000', letter: '!' },
-  again: { colour: '#6a6478', letter: '!' },
+  job: { colour: '#6a6478', letter: '!' },
   race: { colour: '#e8403a', letter: 'R' },
   cops: { colour: '#1b3a8a', letter: 'C' },
   stunt: { colour: '#0f8f8f', letter: 'S' },
@@ -19,8 +19,9 @@ export function marks(game) {
   const { story, modes } = game, places = story.places, pois = game.world.map.pois, out = [];
   if (modes.on) return out;
   for (const [who, at] of Object.entries(places.haunts)) {
-    const offer = story.offers(who)[0];
-    if (offer) out.push({ kind: offer.kind === 'mission' && !offer.again ? 'mission' : 'again', name: CAST[who].name, x: at.x, y: at.y });
+    // a mission you have done can still be played again, but isn't marked
+    const offer = story.offers(who).find(o => !o.again);
+    if (offer) out.push({ kind: offer.kind === 'mission' ? 'mission' : 'job', name: CAST[who].name, x: at.x, y: at.y });
   }
   for (const id of ROUTES) {
     const [x, y] = course(id, places, pois).route[0];

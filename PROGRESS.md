@@ -18,7 +18,7 @@
 - Camera button (C) swaps between above and behind you (`js/camera.js`); bridges climb (`js/deckheight.js`). Cars, people, trees and street things redrawn in more detail.
 - The offline copy (`sw.js`) checks every file against `files.json` (written by the commit hook) and fetches only what changed.
 - Buildings follow their area's look (`js/buildingstyle.js`). Next: real roofs from Environment Agency LIDAR (`b.r` in `js/buildings.js` is ready for them).
-- Both maps mark missions, races and games; tap the big map to set a waypoint; a blue road line leads to it, or to the mission's next place; Cops and robbers can be started from its mark.
+- Both maps mark new missions (not ones you've done), side jobs, races and games; tap the big map to set a waypoint; a blue road line leads to it, or to the mission's next place; Cops and robbers can be started from its mark.
 - Driving jobs, races and cops and robbers fail (or put you out) if your car is destroyed.
 - Shops are real businesses (`js/places.js`): Tesco Express, Waitrose and Sainsbury’s Local (food), Nuts About Bolts (tools, repair kit), Jolly Good Sport (ball, bat). A made-up stall near the start clears the wanted level.
 - Stages 1-5 (driving to rooms of 4). Tests: `node tests/run.js`, `node tests/e2e-rooms.mjs`.

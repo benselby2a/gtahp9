@@ -1,4 +1,5 @@
 // What sits on top of the game: minimap, big map, street name, buttons and frame counter.
+import { tall } from './screen.js';
 import { UI, MODE_UI } from './text.js';
 import { STORY_UI } from './storytext.js';
 import { COLOURS, cleanColour } from './protocol.js';
@@ -236,7 +237,7 @@ export function createHud(game, fps, guide = () => null) {
   bigCanvas.addEventListener('pointercancel', () => { drag = null; });
 
   function drawBig() {
-    const ratio = Math.min(devicePixelRatio || 1, 2), w = innerWidth * ratio, h = innerHeight * ratio;
+    const ratio = Math.min(devicePixelRatio || 1, 2), w = innerWidth * ratio, h = tall() * ratio;
     bigCanvas.width = w; bigCanvas.height = h;
     const c = bigCanvas.getContext('2d'), me = game.car || game.person;
     const pw = picture.canvas.width, ph = picture.canvas.height;

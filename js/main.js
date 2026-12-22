@@ -1,4 +1,5 @@
 // Start-up and the fixed 60-steps-a-second loop.
+import { watchHeight } from './screen.js';
 import { NAME, UI, LOADING } from './text.js';
 import { createGame, stepGame, getInOrOut, startTraffic, spillLoad, honked } from './game.js';
 import { createRenderer, LEVELS } from './render.js';
@@ -32,6 +33,7 @@ const STEP = 1 / 60;
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 
+watchHeight();
 let ready = false, broken = false;
 function broke(e) {
   // never got going: stay on the loading screen and offer another go

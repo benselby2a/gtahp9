@@ -1,3 +1,5 @@
+import { fullHeight } from '../js/screen.js';
+import { MODE_UI } from '../js/text.js';
 import { surveyDecks, heightAt, DECK_Y } from '../js/deckheight.js';
 import { whereNow, resume } from '../js/resume.js';
 import { marks, LOOK } from '../js/mapmarks.js';
@@ -210,12 +212,29 @@ test('bridges climb from the road at each end, and the camera choice is kept', (
   assert.equal(clean({ view: 'x' }).view, 'above');
 });
 
+test('a home-screen iPhone is filled to the bottom, and nothing else is stretched', () => {
+  const phone = { width: 402, height: 874 };
+  assert.equal(fullHeight(402, 812, phone, true), 874);
+  assert.equal(fullHeight(402, 874, phone, true), 874);
+  assert.equal(fullHeight(402, 700, phone, false), 700, 'in the browser');
+  assert.equal(fullHeight(874, 402, phone, true), 402, 'on its side');
+  assert.equal(fullHeight(402, 500, phone, true), 500, 'with the keyboard up');
+});
+
 test('the maps mark who has a mission, each race and the games', () => {
   const g = createGame(MAP);
   const kinds = () => marks(g).map(m => m.kind);
   assert.equal(kinds().filter(k => k === 'race').length, 3);
   for (const k of ['mission', 'cops', 'stunt']) assert.ok(kinds().includes(k), k);
   for (const m of marks(g)) assert.ok(LOOK[m.kind] && m.name && Number.isFinite(m.x + m.y), m.kind);
+  assert.deepEqual(Object.keys(MODE_UI.legend), Object.keys(LOOK), 'each mark is explained');
+  // once they are all done, only side jobs are left of the cast
+  const jobs = kinds().filter(k => k === 'job').length;
+  g.story.save.done = 63;
+  assert.ok(!kinds().includes('mission'));
+  const givers = Object.keys(g.story.places.haunts).filter(who => g.story.offers(who).some(o => o.kind !== 'mission'));
+  assert.equal(kinds().filter(k => k === 'job').length, givers.length);
+  assert.ok(givers.length >= jobs);
 });
 
 // a word taken out of the text files leaves "undefined" on screen

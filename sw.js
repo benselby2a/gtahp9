@@ -6,7 +6,7 @@ const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'map.js',
   'lib/three.module.min.js', 'lib/three.core.min.js',
   'icons/favicon-32.png', 'icons/favicon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png',
-  ...('animals armoury art audio bigcars bubbles buildings cars characters charscreen portrait chatter damage daynight drivers fair figures folkview friends furniture fxview game ground hud '
+  ...('animals armoury art audio bigcars bubbles buildings cars characters charscreen portrait screen chatter damage daynight drivers fair figures folkview friends furniture fxview game ground hud '
     + 'input lobby loose main mesh missiondata missions net night pavements people pigeons pilot places plants police protocol puddles quality reactions render rescue roads route5k save shapes share sharefolk '
     + 'sharetraffic skids smooth stack modedata engines mapmarks camera deckheight buildingstyle resume routeline scenery xmas settings settingsview savepanel help folktext noticetext landmarks shop shophud modehud modes story storyhud storytext storyview streetview shopsigns text town townsfolk traffic trafficview trains trainview trouble troublehud troubleview units update util vehicles version wake wanted weaponmodels weapons world')
     .split(' ').map(name => `js/${name}.js`),

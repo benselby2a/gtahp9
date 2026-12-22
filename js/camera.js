@@ -1,5 +1,6 @@
 // The camera: looking down from above, or riding behind you. Also the sky, the haze and the
 // grass to the horizon, which only the view from behind can see.
+import { tall } from './screen.js';
 import * as THREE from '../lib/three.module.min.js';
 import { speedOf } from './vehicles.js';
 import { buildingAt } from './world.js';
@@ -135,7 +136,7 @@ export function createCamera(scene, game) {
       else overhead(x, y, car, heading, dt);
       view.wasX = x; view.wasY = y;
     },
-    resize() { camera.aspect = innerWidth / innerHeight; lens(); },
+    resize() { camera.aspect = innerWidth / tall(); lens(); },
     setLevel(level) { view.level = level; lens(); },
   };
 }

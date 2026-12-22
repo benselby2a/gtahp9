@@ -222,7 +222,7 @@ export const BANGS = {
 export const MODE_UI = {
   games: 'Races and games',
   start: 'Start', clear: 'Clear', waypoint: 'Your waypoint',
-  legend: { mission: 'New mission', again: 'Replay or job', race: 'Race', cops: 'Cops and robbers', stunt: 'Stunts', fair: 'Fair' },
+  legend: { mission: 'New mission', job: 'Side job', race: 'Race', cops: 'Cops and robbers', stunt: 'Stunts', fair: 'Fair' },
   short: 'Games',
   close: 'Close',
   stop: 'Stop the game',
