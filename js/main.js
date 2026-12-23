@@ -24,6 +24,8 @@ import { createWake } from './wake.js';
 import { DAY } from './daynight.js';
 import { createStoryHud } from './storyhud.js';
 import { createModeHud } from './modehud.js';
+import { helpText } from './storyhud.js';
+import { keyOf } from './lockon.js';
 import { load, store, fresh, loadWhere, storeWhere, clearWhere } from './save.js';
 import { MAKER } from './storytext.js';
 import { whereNow, resume } from './resume.js';
@@ -183,6 +185,7 @@ async function start() {
     startAgain();
   });
 
+  let onSomebody = false;       // the mouse went down on a person, not on the ground
   let swing = false, wailed = 0, freeze = 0, feet = 0;
   // the nearest siren, heard now and again
   function sirens(now) {
@@ -210,6 +213,7 @@ async function start() {
     else if (action === 'map') hud.toggleMap();
     else if (action === 'closemap') { hud.toggleMap(false); tales.close(); sport.menu(false); shop.open(false); }
     else if (action === 'attack') swing = true;
+    else if (action === 'lock') { if (!game.car) game.trouble.lock.next(game.person, game.trouble.targets()); }
     else if (action === 'weapon') trouble.menu();
     else if (action === 'closearms') trouble.menu(false);
     else if (action.startsWith('pick')) trouble.pick(+action.slice(4) - 1);
@@ -238,7 +242,15 @@ async function start() {
       const { mx, my } = controls, cos = Math.cos(view.view.yaw), sin = Math.sin(view.view.yaw);
       controls.mx = mx * cos + my * sin; controls.my = my * cos - mx * sin;
     }
-    const aim = controls.aimAt && view.groundAt(controls.aimAt.x, controls.aimAt.y), me = game.person;
+    // tapped or clicked on somebody: they are who you mean from now on
+    for (const tap of input.taps.splice(0)) {
+      if (!playing || game.car || controls.mx === undefined) continue;
+      const on = view.pick(game.trouble.targets().filter(o => keyOf(o) && !(o.player && game.modes.secret(o.player.id, o.player.person))), tap.x, tap.y);
+      if (on) { game.trouble.lock.choose(on); navigator.vibrate?.(12); }
+      onSomebody = !!on;
+    }
+    if (!input.aiming) onSomebody = false;
+    const aim = controls.aimAt && !onSomebody && view.groundAt(controls.aimAt.x, controls.aimAt.y), me = game.person;
     game.trouble.aimAt = aim ? Math.atan2(aim.y - me.y, aim.x - me.x) : null;
     if (playing && (swing || controls.attack)) game.trouble.attack = true;
     // everything stops dead for an instant when a blow lands (never in a room: the clocks must agree)
@@ -293,6 +305,10 @@ async function start() {
     view.routeLine(hud.line);
     view.draw(owed / STEP, dt);
     if (playing) sirens(now);
+    // said once, the first time each matters
+    const tell = (bit, key) => { if (!(settings.told & bit)) { settings.told |= bit; keep(); trouble.say(helpText(key), 7); } };
+    if (playing && game.car && input.kind === 'touch' && settings.steering === 'thumb' && game.story.save.done) tell(1, 'thumb');
+    if (playing && !game.car && game.trouble.lock.state.at && game.trouble.weapons.state.swing > 0) tell(2, 'lock');
     trouble.update(dt);
     tales.update(dt);
     sport.update();

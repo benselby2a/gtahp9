@@ -65,14 +65,14 @@ export function createWeapons(game) {
     return best ? angleTo(from, best) : a;
   }
 
-  /** Swing or throw. targets: [{ x, y, lv, animal, ... }]. The blow lands a moment later, in step(). */
-  function attack(from, towards, targets) {
+  /** Swing or throw. targets: [{ x, y, lv, animal, ... }]. The blow lands a moment later, in step(). exact: straight at `towards`. */
+  function attack(from, towards, targets, exact = false) {
     if (state.ready > 0) return null;
     const w = WEAPONS[state.choice];
     state.ready = w.every;
     const level = targets.filter(t => (t.lv || 0) === (from.lv || 0));
     const used = state.choice;
-    const a = aim(from, towards ?? from.a, level, w.reach ? w.reach + 1 : w.range);
+    const a = exact ? towards : aim(from, towards ?? from.a, level, w.reach ? w.reach + 1 : w.range);
     from.a = a;
     const m = moveFor(used, state.blows);
     Object.assign(state, { used, move: m.move, swing: m.took, took: m.took, side: -state.side, blows: state.blows + 1, landed: false });

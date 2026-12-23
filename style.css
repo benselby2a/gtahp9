@@ -15,9 +15,15 @@ body:not(.playing) #hud { visibility: hidden; }
 #stickzone { position: absolute; left: 0; bottom: 0; width: 50%; height: 70%; display: none; }
 #stick { position: fixed; width: 132px; height: 132px; margin: -66px; border-radius: 50%; background: #2b223355; border: 3px solid #ffffffaa; display: none; pointer-events: none !important; }
 #knob { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; border-radius: 50%; background: #ffffffdd; transform: translate(-50%, -50%); }
-#stick.on { display: block; }
+#stick { left: calc(88px + env(safe-area-inset-left)); top: calc(100% - 112px - env(safe-area-inset-bottom)); position: absolute; }
+.touch #stick { display: block; opacity: 0.5; }
+.touch #stick.on { opacity: 1; }
+/* driving with one thumb: up is go, down is stop */
+.touch.driving.thumbdrive #stick::before, .touch.driving.thumbdrive #stick::after { position: absolute; left: 0; right: 0; text-align: center; font-size: 15px; line-height: 1; text-shadow: 0 0 3px #000; }
+.touch.driving.thumbdrive #stick::before { content: '▲'; top: 8px; color: #7be39a; }
+.touch.driving.thumbdrive #stick::after { content: '▼'; bottom: 8px; color: #ff8a7a; }
 /* in a car the joystick gives way to a steering wheel that stays put; the drag can be anywhere */
-#stick.wheel { display: none; }
+.touch #stick.wheel { display: none; }
 #wheel { position: absolute; left: calc(14px + env(safe-area-inset-left)); bottom: calc(44px + env(safe-area-inset-bottom)); display: none; align-items: center; gap: 2px; pointer-events: none !important; opacity: 0.92; }
 #wheel svg { width: clamp(100px, 29vw, 136px); height: auto; aspect-ratio: 1; }
 #wheel span { font-size: 13px; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
@@ -191,12 +197,20 @@ body:not(.touch) #job { bottom: 80px; right: 16px; }
 .touch.driving.steerbuttons #arrows { display: flex; }
 .touch.driving.steerbuttons #wheel, .touch.driving.steerbuttons #stickzone { display: none; }
 
+/* one thumb drives, so the other has only a brake, where HIT is on foot; Get out is where Get in was */
+.touch.driving.thumbdrive #wheel, .touch.driving.thumbdrive #go { display: none; }
+.touch.driving.thumbdrive #stickzone { left: 0; right: 0; width: 100%; }      /* either thumb will do */
+.touch.driving.thumbdrive #pedals { grid-template-columns: 92px; }
+.touch.driving.thumbdrive #brake { width: 92px; height: 92px; font-size: 18px; }
+.touch.driving.thumbdrive #getin { right: calc(120px + env(safe-area-inset-right)); bottom: calc(52px + env(safe-area-inset-bottom)); }
+
 /* left-handed: the thumbs change sides */
 .lefty #stickzone { left: auto; right: 0; }
+.lefty #stick { left: calc(100% - 88px - env(safe-area-inset-right)); }
 .lefty #wheel, .lefty #arrows { left: auto; right: calc(14px + env(safe-area-inset-right)); }
 .lefty #pedals, .lefty #fight { right: auto; left: calc(12px + env(safe-area-inset-left)); }
 .lefty.touch #getin, .lefty #job { right: auto; left: calc(14px + env(safe-area-inset-left)); }
-.lefty.touch:not(.driving) #getin { right: auto; left: calc(120px + env(safe-area-inset-left)); }
+.lefty.touch:not(.driving) #getin, .lefty.touch.driving.thumbdrive #getin { right: auto; left: calc(120px + env(safe-area-inset-left)); }
 .lefty #arms { right: auto; left: calc(116px + env(safe-area-inset-left)); }
 
 /* reduced motion */

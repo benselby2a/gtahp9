@@ -4,13 +4,15 @@ import { createWanted, inSight } from './wanted.js';
 import { createUnits, FOOT_KINDS } from './units.js';
 import { createPolice } from './police.js';
 import { createRescue } from './rescue.js';
-import { createWeapons, WEAPONS } from './weapons.js';
+import { createLock } from './lockon.js';
+import { createWeapons, WEAPONS, nearest } from './weapons.js';
 import { crashes, stepDamage, knock } from './damage.js';
 import { witness, fling, ATTACKED, DOWN, FIGHT } from './reactions.js';
 import { temperOf, GOOSE } from './townsfolk.js';
 import { onRoadNear } from './pilot.js';
 import { roadAt, buildingAt } from './world.js';
 import { pushOut } from './people.js';
+import { wrap } from './util.js';
 import { speedOf } from './vehicles.js';
 
 export const TROUBLE = {
@@ -28,8 +30,8 @@ const RESTART = { arrest: 'police', hospital: 'medical' };
 
 export function createTrouble(game) {
   const wanted = createWanted(game.world), units = createUnits(game), police = createPolice(game, units),
-    rescue = createRescue(game, units), weapons = createWeapons(game);
-  const t = { wanted, units, police, rescue, weapons, hp: TROUBLE.health, money: TROUBLE.money, safe: 0, hurtAt: -99,
+    rescue = createRescue(game, units), weapons = createWeapons(game), lock = createLock();
+  const t = { wanted, units, police, rescue, weapons, lock, hp: TROUBLE.health, money: TROUBLE.money, safe: 0, hurtAt: -99,
     crowd: TROUBLE.crowd, attack: false, aimAt: null, outbox: [], shots: [], reports: [], struck: new Map(), ram: 0, park: null, was: null, stars: 0 };
 
   const note = (type, more) => game.events.push({ type, ...more });
@@ -55,6 +57,16 @@ export function createTrouble(game) {
     // vehicles last, so that a ball meant for somebody beside one finds them first
     for (const c of game.all) if (!c.off && c !== game.car && Math.abs(c.x - me().x) < 30 && Math.abs(c.y - me().y) < 30) out.push({ x: c.x, y: c.y, lv: c.lv, car: c });
     return out;
+  }
+
+  /** Squared up to a car, with nobody in reach: it is the car you mean. */
+  function atCar(p, w, list) {
+    const on = lock.state.at;
+    if (!w.reach || !on || Math.hypot(on.x - p.x, on.y - p.y) < w.reach) return false;
+    return list.some(o => {
+      const at = o.car && o.lv === p.lv && nearest(o, p);
+      return at && Math.hypot(at.x - p.x, at.y - p.y) < w.reach && Math.abs(wrap(Math.atan2(at.y - p.y, at.x - p.x) - p.a)) < 0.8;
+    });
   }
 
   const EARLY = 0.2;       // seconds
@@ -327,10 +339,13 @@ export function createTrouble(game) {
     }
 
     const list = targets();
+    lock.step(car || t.hp <= 0 ? null : { x: game.person.x, y: game.person.y, a: game.person.a, lv: game.person.lv, id: myId() }, list,
+      { law: wanted.stars > 0, hidden: p => game.modes?.secret(p.id, p.person) });
     // a tap that comes a moment too soon is kept, not lost
     t.wish = t.attack ? EARLY : (t.wish || 0) - dt;
     if (t.wish > 0 && !car && t.hp > 0) {
-      const shot = weapons.attack(game.person, t.aimAt, list);
+      const w = WEAPONS[weapons.state.choice], p = game.person, on = t.aimAt === null && (lock.state.chosen || !atCar(p, w, list)) ? lock.aim(p, w) : null;
+      const shot = weapons.attack(p, on ?? t.aimAt, list, on !== null);
       if (shot) { t.wish = 0; t.shots.push(shot); note('swing', shot); }
     }
     t.attack = false;

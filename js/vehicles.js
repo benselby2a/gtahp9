@@ -34,6 +34,8 @@ export const HANDLING = {
   grip: 1.3, turn: 1.12,      // times the car's own
   answer: 13,                 // how fast the wheels follow your hands (9 for the computer)
   bite: 4,                    // m/s for full steering (7 for the computer)
+  coast: 5,                   // m/s² it slows by when you let go, with easy controls (1.5 without)
+  bend: 13, scrub: 9,         // and above this speed, how hard a sharp bend slows it
   weight: 9,                  // m/s per second that a sheer drop would give: how much hills help and hinder
 };
 
@@ -76,9 +78,10 @@ function drive(world, c, control, dt) {
     else if (f > -s.reverse) f += s.accel * 0.7 * t * dt;
   }
   if (c.driver === 'player' && !c.lv && !world.map.flat) f -= HANDLING.weight * climb(c.x, c.y, c.a) * dt;
-  if (!t) f -= Math.sign(f) * Math.min(Math.abs(f), (c.driver ? 1.5 : 7) * dt);   // parked cars have the brake on
+  if (!t) f -= Math.sign(f) * Math.min(Math.abs(f), (c.driver ? control.easy ? HANDLING.coast : 1.5 : 7) * dt);   // parked cars have the brake on
   f *= 1 - (soft ? 0.6 * (1 - s.offroad) : 0.02) * dt;
   if (f > top) f = Math.max(top, f - 12 * dt);
+  if (control.easy && f > HANDLING.bend) f = Math.max(HANDLING.bend, f - HANDLING.scrub * clamp(Math.abs(control.steer || 0) * 2 - 1, 0, 1) * (1 + s.accel / 10) * dt);
   if (control.handbrake) f -= Math.sign(f) * Math.min(Math.abs(f), 7 * dt);
 
   const mine = c.driver === 'player';

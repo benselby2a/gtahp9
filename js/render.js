@@ -21,6 +21,7 @@ import { createSkids } from './skids.js';
 import { createEffects } from './fxview.js';
 import { createFolkView } from './folkview.js';
 import { createTroubleView } from './troubleview.js';
+import { createLockView } from './lockview.js';
 import { createStoryView } from './storyview.js';
 import { createRouteLine } from './routeline.js';
 import { lookOf, lookKey } from './characters.js';
@@ -58,7 +59,7 @@ export function createRenderer(canvas, game) {
   scene.add(person, ring);
   const signs = createSigns(scene, game.world);
   const traffic = createTrafficView(scene, game), street = createStreet(scene, town, game), drawTrains = createTrainView(scene, game);
-  const folk = createFolkView(scene, game), trouble = createTroubleView(scene, game), story = createStoryView(scene, game);
+  const folk = createFolkView(scene, game), trouble = createTroubleView(scene, game), locked = createLockView(scene, game), story = createStoryView(scene, game);
   const routeLine = createRouteLine(scene, game);
   const skids = createSkids(scene), fx = createEffects(scene, game);
   const scenery = createScenery(scene, game), xmas = festive(new Date()) ? createXmas(scene, game) : null;
@@ -136,6 +137,7 @@ export function createRenderer(canvas, game) {
     drawTrains();
     folk.draw(blend, dt, view);
     trouble.draw(blend, dt, view);
+    locked(dt);
     story.draw(dt, view);
     skids.update(game.all, view, dt, LEVELS[view.level].wheels);
     fx.draw(dt, view);
@@ -228,6 +230,19 @@ export function createRenderer(canvas, game) {
     return { x: point.x, y: point.z };
   }
 
+  const spot = new THREE.Vector3();
+  /** Which of these is under a tap: the nearest on screen, within a thumb's width. */
+  function pick(list, sx, sy, within = 56) {
+    let best = null, least = within;
+    for (const o of list) {
+      spot.set(o.x, heightAt(o.x, o.y, o.lv || 0) + 1.1 + rise(o.x, o.y), o.y).project(camera);
+      if (spot.z > 1) continue;
+      const d = Math.hypot((spot.x + 1) / 2 * innerWidth - sx, (1 - spot.y) / 2 * tall() - sy);
+      if (d < least) { least = d; best = o; }
+    }
+    return best;
+  }
+
   setQuality(0);
-  return { renderer, scene, routeLine, draw, resize, setQuality, effect, view, groundAt, jolt: () => { view.shake = Math.max(view.shake, 0.35); } };
+  return { pick, renderer, scene, routeLine, draw, resize, setQuality, effect, view, groundAt, jolt: () => { view.shake = Math.max(view.shake, 0.35); } };
 }

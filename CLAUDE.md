@@ -57,7 +57,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/gait.js` | the weight in how you and cars move: leaning, guard, springs |
 | `js/mesh.js`, `js/shapes.js` | drawing helpers for the fixed town and for moving models |
 | `js/art.js` | signs, name tags, the ring, flying bits |
-| `js/input.js` | keyboard, touch, gamepad (mouse aim in stage 4) |
+| `js/input.js` | keyboard, touch (one thumb walks and drives, or wheel and pedals), mouse, gamepad |
 | `js/hud.js`, `js/quality.js` | minimap, big map, buttons; automatic detail levels |
 | `js/screen.js` | the screen's true height (home-screen iPhones report it short) |
 | `js/resume.js` | where you were when you left, and carrying on from there |
@@ -79,6 +79,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/trouble.js`, `js/wanted.js` | health, arrest, hospital, money, tickets; the wanted level |
 | `js/police.js`, `js/rescue.js`, `js/units.js`, `js/pilot.js` | wardens to helicopter; ambulance and fire engine; their slots and crews; driving them |
 | `js/weapons.js`, `js/reactions.js`, `js/damage.js` | fists and weapons; how people take being hit; dents to bang |
+| `js/lockon.js`, `js/lockview.js` | who you are aiming at, by itself or tapped; the marker round them |
 | `js/armoury.js`, `js/weaponmodels.js` | where weapons lie and which shops have them; what they look like |
 | `js/troubleview.js`, `js/troublehud.js` | what trouble looks like; health, stars, money, cards |
 | `js/charscreen.js`, `js/portrait.js` | making your character, and changing its look; the turning picture of it |

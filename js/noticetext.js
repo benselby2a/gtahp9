@@ -2,13 +2,13 @@
 
 export const SETTINGS_UI = {
   title: 'Settings', done: 'Done', back: 'Back', on: 'On', off: 'Off',
-  sound: 'Sound', steering: 'Steering', wheel: 'Wheel', buttons: 'Buttons',
+  sound: 'Sound', steering: 'Touch driving', steerings: { thumb: 'One thumb', wheel: 'Wheel and pedals', buttons: 'Buttons and pedals' }, easy: 'Easy controls',
   sky: 'Sky', skies: { clock: 'Clock', day: 'Day', night: 'Night' },
   view: 'Camera', above: 'From above', chase: 'From behind', lefty: 'Left-handed', still: 'Reduced motion', safe: 'Colour-safe markers',
   keys: 'Keys', keysAbout: 'Tap one, then press the new key. Arrows, Enter and Escape always work.', press: 'Press a key…', resetKeys: 'Put the keys back',
   actions: {
-    up: 'Forward', down: 'Back', left: 'Left', right: 'Right', handbrake: 'Handbrake', sprint: 'Run', getin: 'Get in or out',
-    hit: 'Hit or throw', weapon: 'Choose weapon', horn: 'Horn', map: 'Map', job: 'Talk or start a job', games: 'Races and games', repair: 'Repair at a garage', camera: 'Change camera',
+    up: 'Forward', down: 'Back', left: 'Left', right: 'Right', handbrake: 'Handbrake, or hit on foot', sprint: 'Run', getin: 'Get in or out',
+    hit: 'Hit or throw', weapon: 'Choose weapon', horn: 'Horn', map: 'Map', job: 'Talk or start a job', games: 'Races and games', repair: 'Repair at a garage', camera: 'Change camera', lock: 'Aim at somebody else',
   },
 };
 
@@ -18,10 +18,13 @@ export const HELP = {
   talk: { touch: 'That’s Marjorie. Tap Talk.', keys: 'That’s Marjorie. Press {key} to talk.' },
   take: { touch: 'Tap “Take the job”.', keys: 'Click “Take the job”.' },
   car: { touch: 'Walk to the car and tap Get in.', keys: 'Walk to the car and press {key}.' },
-  drive: { touch: 'Hold GO. Drag your left thumb sideways to steer. Follow the gold route.', keys: '{key} to go, arrows or A and D to steer. Follow the gold route.' },
+  drive: { touch: 'Hold a thumb down to go, and slide it to steer. Follow the gold route.', keys: '{key} to go, arrows or A and D to steer. Follow the gold route.' },
+  wheel: 'Hold GO. Drag your left thumb sideways to steer. Follow the gold route.',
   arrows: 'Hold GO. ◀ and ▶ steer. Follow the gold route.',
-  stuck: { touch: 'Stuck? Hold BRAKE to reverse.', keys: 'Stuck? Hold back to reverse.' },
+  stuck: { touch: 'Stuck? Pull your thumb back, or hold BRAKE, to reverse.', keys: 'Stuck? Hold back to reverse.' },
   out: 'Back in a car to carry on.',
+  thumb: 'New: one thumb drives. Hold it down to go, slide to steer, pull back to stop. The wheel is still in Settings.',
+  lock: { touch: 'You aim at whoever is marked. Tap somebody else to change it.', keys: 'You aim at whoever is marked. Click somebody else, or press {key}, to change it.' },
 };
 
 /** Behind the wheel, and at the garage. */

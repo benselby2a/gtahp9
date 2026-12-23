@@ -8,6 +8,7 @@ import { createShare } from '../js/share.js';
 import { DAMAGE } from '../js/damage.js';
 import { WANTED } from '../js/wanted.js';
 import { WEAPON } from '../js/weapons.js';
+import { stepCars } from '../js/vehicles.js';
 
 function game(quiet = true) {
   const g = createGame(MAP);
@@ -152,6 +153,44 @@ test('the bat swings, somebody goes down, and word gets about', () => {
   }
   assert.equal(w.state, DOWN);
   assert.ok(g.trouble.wanted.stars >= 1);
+});
+
+test('you lock on to somebody near, and a tap moves it to somebody else', () => {
+  const g = game(), [a, b] = g.folk.list, p = g.person, { lock, weapons } = g.trouble;
+  g.folk.fill(a, { seed: 1, x: p.x + 1.2, y: p.y });
+  g.folk.fill(b, { seed: 2, x: p.x - 6, y: p.y });
+  a.owner = b.owner = 1;
+  const hold = () => { if (a.state !== DOWN) place(a, p.x, p.y + 1.2); if (b.state !== DOWN) place(b, p.x - 6, p.y); };
+  p.a = p.pa = 0;
+  steps(g, 0.1, hold);
+  assert.equal(lock.state.at?.folk, a);
+  // facing the other way altogether, it still goes to them
+  p.a = p.pa = -Math.PI / 2;
+  g.trouble.attack = true;
+  steps(g, 0.3, hold);
+  assert.ok(a.hurt > 0, 'missed somebody right beside you');
+  lock.choose(g.trouble.targets().find(t => t.folk === b));
+  steps(g, 0.5, hold);
+  assert.equal(lock.state.at.folk, b);
+  weapons.give(WEAPON.ball); weapons.select(WEAPON.ball);
+  for (let n = 0; n < 2; n++) { g.trouble.attack = true; steps(g, 0.9, hold); }
+  assert.equal(b.state, DOWN);
+  steps(g, 0.1, hold);
+  assert.notEqual(lock.state.at?.folk, b, 'still on somebody out cold');
+});
+
+test('with easy controls a car slows for a sharp bend, and when you let go', () => {
+  const speed = control => {
+    const g = game();
+    assert.ok(getInOrOut(g));
+    const c = g.car;
+    c.vx = Math.cos(c.a) * 24; c.vy = Math.sin(c.a) * 24;
+    for (let i = 0; i < 24; i++) stepCars({ ...g.world, map: { ...g.world.map, flat: true } }, [c], () => control, DT);
+    return Math.hypot(c.vx, c.vy);
+  };
+  assert.ok(speed({ throttle: 1, steer: 1, easy: true }) < speed({ throttle: 1, steer: 1 }) - 2);
+  assert.ok(speed({ throttle: 0, steer: 0, easy: true }) < speed({ throttle: 0, steer: 0 }) - 1);
+  assert.ok(Math.abs(speed({ throttle: 1, steer: 0.2, easy: true }) - speed({ throttle: 1, steer: 0.2 })) < 0.1);
 });
 
 test('a fast car sends somebody flying, a slow one doesn’t, and they get up', () => {

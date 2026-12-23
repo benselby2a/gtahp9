@@ -19,11 +19,11 @@ const button = (text, act, className = '') => {
 };
 
 /** A line of help, for the controls in use. */
-function helpText(key) {
-  const line = key === 'drive' && document.body.classList.contains('steerbuttons') && document.body.classList.contains('touch') ? HELP.arrows : HELP[key];
+export function helpText(key) {
+  const line = key === 'drive' && document.body.classList.contains('touch') && settings.steering !== 'thumb' ? settings.steering === 'wheel' ? HELP.wheel : HELP.arrows : HELP[key];
   if (typeof line === 'string') return line;
   if (document.body.classList.contains('touch')) return line.touch;
-  const k = settings.keys, bound = { find: `${keyName(k.up)} ${keyName(k.left)} ${keyName(k.down)} ${keyName(k.right)}`, talk: keyName(k.getin), car: keyName(k.getin), drive: keyName(k.up) };
+  const k = settings.keys, bound = { find: `${keyName(k.up)} ${keyName(k.left)} ${keyName(k.down)} ${keyName(k.right)}`, talk: keyName(k.getin), car: keyName(k.getin), drive: keyName(k.up), lock: keyName(k.lock) };
   return line.keys.replace('{key}', bound[key]);
 }
 

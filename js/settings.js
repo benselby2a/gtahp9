@@ -2,7 +2,7 @@
 
 export const KEY_ACTIONS = {
   up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', handbrake: 'Space', sprint: 'ShiftLeft',
-  getin: 'KeyE', hit: 'KeyF', weapon: 'KeyQ', horn: 'KeyH', map: 'KeyM', job: 'KeyT', games: 'KeyG', repair: 'KeyR', camera: 'KeyC',
+  getin: 'KeyE', hit: 'KeyF', weapon: 'KeyQ', horn: 'KeyH', map: 'KeyM', job: 'KeyT', games: 'KeyG', repair: 'KeyR', camera: 'KeyC', lock: 'KeyX',
 };
 /** These work whatever you choose above, so nobody can lock themselves out. */
 export const ALSO = {
@@ -14,22 +14,26 @@ export const RESERVED = /^(Escape|Enter|Tab|Arrow|Digit|F\d)/;
 
 export const fresh = still => ({
   lefty: false,
-  steering: 'wheel',      // or 'buttons'
+  v: 2,                   // before this there was no 'thumb' to choose
+  steering: 'thumb',      // one thumb for everything; or 'wheel' or 'buttons', with pedals
+  easy: true,             // slows for sharp bends and when you let go; walking turns into running
   sound: 0.8,
   still: !!still,         // reduced motion
   safe: false,            // colour-safe markers
   sky: 'clock',           // how it looks: by the game's clock, or always 'day' or 'night'
   view: 'above',          // or 'chase', from behind
+  told: 0,                // which one-off hints have been given
   keys: { ...KEY_ACTIONS },
 });
 
 export function clean(data, still) {
   const out = fresh(still);
   if (!data || typeof data !== 'object') return out;
-  for (const k of ['lefty', 'still', 'safe']) if (typeof data[k] === 'boolean') out[k] = data[k];
-  if (data.steering === 'buttons') out.steering = 'buttons';
+  for (const k of ['lefty', 'still', 'safe', 'easy']) if (typeof data[k] === 'boolean') out[k] = data[k];
+  if (data.steering === 'buttons' || (data.steering === 'wheel' && data.v >= 2)) out.steering = data.steering;
   if (data.view === 'chase') out.view = 'chase';
   if (data.sky === 'day' || data.sky === 'night') out.sky = data.sky;
+  if (Number.isInteger(data.told)) out.told = data.told & 3;
   if (Number.isFinite(data.sound)) out.sound = Math.max(0, Math.min(1, data.sound));
   for (const action of Object.keys(KEY_ACTIONS)) {
     const code = data.keys?.[action];
