@@ -30,7 +30,10 @@ test('settings keep only what makes sense', () => {
   assert.equal(clean({ steering: 'wheel' }).steering, 'thumb');
   assert.equal(clean({ steering: 'wheel', v: 2 }).steering, 'wheel');
   assert.equal(clean({ steering: 'buttons' }).steering, 'buttons');
-  assert.equal(s.lefty, true);
+  // the joystick is on the right, unless the left has been chosen since that was so
+  assert.equal(fresh().lefty, true);
+  assert.equal(clean({ lefty: false, v: 2 }).lefty, true);
+  assert.equal(clean({ lefty: false, v: 3 }).lefty, false);
   assert.equal(s.still, false);
   assert.equal(s.keys.up, 'KeyW');
   assert.equal(s.keys.down, 'KeyI');

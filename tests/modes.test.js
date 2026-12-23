@@ -3,7 +3,7 @@ import { createGame, stepGame, startTraffic } from '../js/game.js';
 import { createShare } from '../js/share.js';
 import { course, patch, crawl, ROUTES, COPS, RACE, PUBS } from '../js/modedata.js';
 import { roadAt } from '../js/world.js';
-import { nextStops, legsTo, roadLine, inLane } from '../js/roadline.js';
+import { nextStops, legsTo, roadLine, inLane, aheadFrom } from '../js/roadline.js';
 
 function game() {
   const g = createGame(MAP);
@@ -139,6 +139,16 @@ test('the line keeps to the left-hand lane, whichever way you are going', () => 
   const { church, station } = MAP.pois, middle = roadLine(world, church, station), line = inLane(world, middle);
   assert.ok(line.every(p => p.every(Number.isFinite)) && Math.abs(long(line) - long(middle)) < long(middle) * 0.1, `${long(line)} of ${long(middle)}`);
   for (const [x, y] of line) assert.ok(roadAt(world, x, y, 0, 1) || roadAt(world, x, y, 1, 1), `off the road at ${x},${y}`);
+});
+
+test('the blue line begins in front of the car, never under or behind it', () => {
+  const line = [[0, 0], [20, 0], [20, 0], [20, 60]], near = (at, want) => assert.ok(Math.abs(aheadFrom(line, at, 3) - want) < 0.01, `${aheadFrom(line, at, 3)}, not ${want}`);
+  near({ x: 0, y: 0 }, 3);
+  near({ x: 10, y: 0 }, 13);
+  near({ x: 20, y: 0 }, 23);        // round the corner
+  near({ x: 20, y: 30 }, 53);
+  near({ x: 10, y: -8 }, 10);       // beside it: still nothing behind
+  near({ x: 20, y: 59 }, 80);       // there
 });
 
 test('the pub dash: any order, lines to the two nearest, and the most pubs wins', () => {

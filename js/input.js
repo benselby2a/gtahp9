@@ -62,7 +62,7 @@ export function createInput(root) {
   addEventListener('blur', letGo);
   document.addEventListener('visibilitychange', () => document.hidden && letGo());
 
-  // left half of the screen is the joystick, wherever the thumb lands
+  // one half of the screen (which, is in Settings) is the joystick, wherever the thumb lands
   const zone = root.querySelector('#stickzone');
   zone.addEventListener('pointerdown', e => {
     if (touch.stick || mode === 'buttons') return;

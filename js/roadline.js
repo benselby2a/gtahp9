@@ -112,6 +112,24 @@ export function nextStops(game, me) {
   return out;
 }
 
+const LOOK = 90;         // metres: further than anybody goes before the line is worked out again
+/** How far along a line the part still ahead of you begins: from where you are on it, clear of the car all round. */
+export function aheadFrom(line, at, clear) {
+  const here = along(line, at, 0, LOOK);
+  if (!here || here.d > clear) return here ? here.s : 0;
+  let gone = 0;
+  for (let i = 1; i < line.length; i++) {
+    const [ax, ay] = line[i - 1], [bx, by] = line[i], len = Math.hypot(bx - ax, by - ay);
+    if (len && gone + len > here.s && Math.hypot(bx - at.x, by - at.y) > clear) {
+      // where this stretch leaves the circle round you
+      const ux = (bx - ax) / len, uy = (by - ay) / len, t = (at.x - ax) * ux + (at.y - ay) * uy, off = Math.hypot(ax + ux * t - at.x, ay + uy * t - at.y);
+      return gone + Math.max(0, t + Math.sqrt(Math.max(0, clear * clear - off * off)));
+    }
+    gone += len;
+  }
+  return gone;
+}
+
 /** A line down the middle of the roads, moved over into the left-hand lane where the traffic drives. One-way streets have only the middle. */
 export function inLane(world, path) {
   const segs = [];

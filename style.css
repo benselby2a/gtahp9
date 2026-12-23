@@ -239,7 +239,7 @@ body.welcoming #goal { visibility: hidden; }
 .touch.driving.thumbdrive #brake { width: 92px; height: 92px; font-size: 18px; }
 .touch.driving.thumbdrive #getin { right: calc(120px + env(safe-area-inset-right)); bottom: calc(52px + env(safe-area-inset-bottom)); }
 
-/* left-handed: the thumbs change sides */
+/* joystick on the right (how it comes): the thumbs change sides */
 .lefty #stickzone { left: auto; right: 0; }
 .lefty #stick { left: calc(100% - 88px - env(safe-area-inset-right)); }
 .lefty #wheel, .lefty #arrows { left: auto; right: calc(14px + env(safe-area-inset-right)); }

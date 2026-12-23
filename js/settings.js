@@ -15,8 +15,8 @@ export const ALSO = {
 export const RESERVED = /^(Escape|Enter|Tab|Arrow|Digit|F\d)/;
 
 export const fresh = still => ({
-  lefty: false,
-  v: 2,                   // before this there was no 'thumb' to choose
+  lefty: true,            // the joystick on the right and the buttons on the left
+  v: 3,                   // before 2 there was no 'thumb' to choose; before 3 the joystick began on the left
   steering: 'thumb',      // one thumb for everything; or 'wheel' or 'buttons', with pedals
   easy: true,             // slows for sharp bends and when you let go; walking turns into running
   sound: 0.8,
@@ -33,6 +33,7 @@ export function clean(data, still) {
   const out = fresh(still);
   if (!data || typeof data !== 'object') return out;
   for (const k of ['lefty', 'still', 'safe', 'easy']) if (typeof data[k] === 'boolean') out[k] = data[k];
+  if (!(data.v >= 3)) out.lefty = true;      // an older 'left' was only what it came with
   if (data.steering === 'buttons' || (data.steering === 'wheel' && data.v >= 2)) out.steering = data.steering;
   if (data.view === 'chase') out.view = 'chase';
   if (data.sky === 'day' || data.sky === 'night') out.sky = data.sky;
