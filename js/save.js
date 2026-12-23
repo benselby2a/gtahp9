@@ -3,9 +3,9 @@
 import { cleanName } from './protocol.js';
 
 /** taught: whether you have done, or skipped, the job that shows you the controls.
-    made: whether a character has been made yet. hair to legs are places in the lists in characters.js. */
-export const fresh = () => ({ name: '', trait: 0, hair: 0, skin: 2, top: 0, legs: 0, made: 0, money: 200, done: 0, gnomes: 0, dog: 0, jobs: 0, taught: 0 });
-const LIMITS = { trait: 3, hair: 9, skin: 9, top: 9, legs: 9, made: 1, money: 9999999, done: 63, gnomes: 2 ** 25 - 1, dog: 1, jobs: 99999, taught: 1 };
+    made: whether a character has been made yet. hair to legs, and dye (hair colour), are places in the lists in characters.js. */
+export const fresh = () => ({ name: '', trait: 0, hair: 0, skin: 2, top: 0, legs: 0, made: 0, money: 200, done: 0, gnomes: 0, dog: 0, jobs: 0, taught: 0, dye: 0 });
+const LIMITS = { trait: 3, hair: 9, skin: 9, top: 9, legs: 9, made: 1, money: 9999999, done: 63, gnomes: 2 ** 25 - 1, dog: 1, jobs: 99999, taught: 1, dye: 9 };      // the order in a code: only ever add to the end
 const KEYS = Object.keys(LIMITS);
 // codes from before you could make a character. who was one of four, each with one of the traits
 const OLD_KEYS = ['who', 'money', 'done', 'gnomes', 'dog', 'jobs', 'picked'];
@@ -27,8 +27,8 @@ export function encode(save) {
 export function decode(code) {
   const bits = String(code || '').trim().toLowerCase().split('-');
   if (bits.shift() !== PREFIX.toLowerCase()) return null;
-  // taught came last, so a code from before it is one short
-  const sum = bits.pop(), old = bits.length === OLD_KEYS.length, keys = old ? OLD_KEYS : bits.length === KEYS.length ? KEYS.slice(0, -1) : KEYS;
+  // taught and then dye came last, so a code from before them is one or two short
+  const sum = bits.pop(), old = bits.length === OLD_KEYS.length, keys = old ? OLD_KEYS : KEYS.slice(0, Math.max(KEYS.length - 2, bits.length - 1));
   if (check(bits) !== sum || bits.length !== keys.length + (old ? 0 : 1)) return null;
   const hex = old ? '' : bits.pop();
   if (!bits.every(p => /^[0-9a-z]{1,6}$/.test(p)) || !/^([0-9a-f]{2}){0,48}$/.test(hex)) return null;

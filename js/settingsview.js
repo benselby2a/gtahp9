@@ -66,7 +66,7 @@ export function createSettingsView(game, { lesson }) {
 
   function changeLook() {
     const save = game.story.save;
-    askCharacter(save, ({ hair, top, legs }) => { Object.assign(save, { hair, top, legs }); store(save); }, { edit: true });
+    askCharacter(save, ({ hair, dye, top, legs }) => { Object.assign(save, { hair, dye, top, legs }); store(save); }, { edit: true });
   }
 
   function draw(focus) {

@@ -11,7 +11,7 @@ const css = c => '#' + c.toString(16).padStart(6, '0');
 /** now: the character to begin with. then(character) once it is finished; Back changes nothing. */
 export function askCharacter(now, then, { edit = false } = {}) {
   const root = document.getElementById('select'), back = document.activeElement;
-  const made = { name: cleanName(now.name), trait: now.trait, hair: now.hair, skin: now.skin, top: now.top, legs: now.legs };
+  const made = { name: cleanName(now.name), trait: now.trait, hair: now.hair, dye: now.dye, skin: now.skin, top: now.top, legs: now.legs };
   const card = el('div', 'card'), head = el('div', 'you'), canvas = el('canvas'), side = el('div'), said = el('p', 'said');
   said.setAttribute('role', 'alert');
   const portrait = createPortrait(canvas);

@@ -117,11 +117,17 @@ test('the story’s spots are on the map, clear of buildings and schools, and th
 });
 
 test('save codes come back as they went, and nonsense does not', () => {
-  const save = { ...fresh(), name: 'Zoë 🐶', trait: 3, hair: 8, skin: 9, top: 4, legs: 7, made: 1, money: 12345, done: 63, gnomes: 2 ** 25 - 1, dog: 1, jobs: 7, taught: 1 };
+  const save = { ...fresh(), name: 'Zoë 🐶', trait: 3, hair: 8, skin: 9, top: 4, legs: 7, made: 1, money: 12345, done: 63, gnomes: 2 ** 25 - 1, dog: 1, jobs: 7, taught: 1, dye: 6 };
   const code = encode(save);
   assert.ok(code.length < 80, code);
   assert.deepEqual(decode(` ${code.toLowerCase()} `), save);
   assert.equal(decode(code.slice(0, -1) + (code.endsWith('0') ? '1' : '0')), null);
+  // codes from before hair had a colour, and from before the tutorial too
+  const parts = code.toLowerCase().split('-').slice(1, -1), name = parts.pop();
+  for (const [short, lost] of [[1, { dye: 0 }], [2, { dye: 0, taught: 1 }]]) {
+    const older = [...parts.slice(0, -short), name];
+    assert.deepEqual(decode(['BKS', ...older, sum(older)].join('-')), { ...save, ...lost });
+  }
   for (const bad of ['', 'BKS', 'hello', null]) assert.equal(decode(bad), null);
 });
 
@@ -255,6 +261,7 @@ test('a save from before characters were made keeps its progress and asks for on
   assert.equal(clean({ who: 2, money: 5, picked: 1 }).trait, 2);
   assert.equal(clean({ made: 1, name: '  ' }).made, 0, 'nobody without a name');
   assert.equal(lookOf({ hair: 99, skin: 'x' }).style, 'short');
+  assert.deepEqual([lookOf({ dye: 3 }).hair, lookOf({}).hair], [PARTS.dye[3], 0x5a3b22], 'brown, as it was, until you choose');
   assert.ok(Object.values(PARTS).every(list => list.length === 10 && new Set(list).size === 10));
 });
 

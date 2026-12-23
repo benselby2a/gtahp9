@@ -46,7 +46,7 @@ export const TRAITS = [
 /** Making your character. */
 export const MAKER = {
   title: 'Who are you?', edit: 'Change your look', name: 'Your name', needName: 'You’ll need a name first.',
-  hair: 'Hair', skin: 'Skin', top: 'Top', legs: 'Trousers', trait: 'Trait',
+  hair: 'Hairstyle', dye: 'Hair colour', skin: 'Skin', top: 'Top', legs: 'Trousers', trait: 'Trait',
   styles: { short: 'Short', spiky: 'Spiky', curly: 'Curly', mohawk: 'Mohawk', bob: 'Bob', long: 'Long', bun: 'Bun', ponytail: 'Ponytail', pigtails: 'Pigtails', bald: 'Bald' },
   fair: 'Your trait stays until you start a new game. It’s off in races and Cops and robbers.',
   go: 'Start', save: 'Save', back: 'Back',
