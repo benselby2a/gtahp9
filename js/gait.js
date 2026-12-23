@@ -2,20 +2,20 @@
 // round a bend, a guard kept up after a fight, and a car's body rolling on its springs.
 import { walk } from './moves.js';
 import { holdsWell } from './weaponmodels.js';
-import { SWING, WEAPON, WEAPONS } from './weapons.js';
 import { settings } from './settings.js';
 import { clamp, wrap } from './util.js';
 
 const LEAN = { push: 0.028, bank: 0.05, most: 0.3, quick: 13 };       // radians for each m/s²
 const TURN = 24;           // how fast your body comes round to where you are going
 const GUARD = 1.1;         // seconds your fists stay up
+const FLINCH = 0.38;       // seconds a blow rocks you for
 const SPRINGS = { pitch: 0.0042, roll: 0.0052, most: 0.075, quick: 7 };
 
 export function createGait(game) {
   const me = { a: null, vx: 0, vy: 0, lean: 0, bank: 0, guard: 0 };
 
   function you(model, p, dt) {
-    const { swing, side, blows, choice } = game.trouble.weapons.state, fists = choice === WEAPON.fist, cos = Math.cos(p.a), sin = Math.sin(p.a);
+    const { swing, took, move, side, choice } = game.trouble.weapons.state, cos = Math.cos(p.a), sin = Math.sin(p.a);
     // a blow faces its target at once; otherwise you swing round
     const want = -model.rotation.y;
     if (me.a === null || swing > 0) me.a = want;
@@ -31,13 +31,14 @@ export function createGait(game) {
     const speed = Math.hypot(p.vx, p.vy), how = { lean: me.lean, bank: me.bank, side };
     if (swing > 0) {
       me.guard = GUARD;
-      how.k = 1 - swing / SWING;
-      // left, right, and then the boot
-      how.act = !fists ? WEAPONS[choice].reach ? 'swing' : 'throw' : blows % 3 ? 'punch' : 'kick';
+      how.k = 1 - swing / took;
+      how.act = move;
     } else {
       me.guard -= dt;
       how.act = holdsWell(choice) ? 'hold' : me.guard > 0 && speed < 5 ? 'guard' : null;
     }
+    const hurt = 1 - (game.time - game.trouble.hurtAt) / FLINCH;
+    if (hurt > 0 && hurt <= 1 && !settings.still) how.hit = hurt;
     walk(model, p.stride, speed, how);
   }
 

@@ -201,7 +201,7 @@ export const NOTICES = {
   report: 'Somebody has made a phone call.',
   animal: 'You swung at an animal. Everyone saw.',
 };
-export const WEAPON_NAMES = ['Cricket bat', 'Cricket balls', 'Scones', 'Bare hands', 'Hammer', 'Frying pan', 'Baguette'];
+export const WEAPON_NAMES = ['Cricket bat', 'Cricket balls', 'Scones', 'Bare hands', 'Hammer', 'Frying pan', 'Baguette', 'Rolling pin', 'Umbrella', 'Golf club', 'Tennis racket', 'Eggs', 'Wellies'];
 export const SHOP_NAMES = { hardware: 'Nuts About Bolts', sports: 'Jolly Good Sport', kitchen: 'Pots & Pardons', bakery: 'The Daily Crust' };
 
 /** What pops out of a crash, a smash or a puddle. */

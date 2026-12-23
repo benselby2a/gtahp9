@@ -44,7 +44,7 @@ export function createFolk(world, seed = SEED + 13) {
   function fill(w, { seed, dog = 0, loose = false, path = 0, s = 0, dir = 1, x, y }) {
     Object.assign(w, { off: false, gone: false, remote: false, seed, dog, loose, path, s, dir, x, y, px: x, py: y, a: 0, pa: 0, lv: 0, lat: 0, latT: 0,
       state: IDLE, set: 0, line: 0, part: 0, sayT: 0, target: 0, cool: 0, shoutCool: 0, cross: 0, crossT: 0, blocked: 0, ghost: 0, followed: 0, held: 0, met: false,
-      stuck: 0, speed: 0, leap: null, shove: 0, hurt: 0, downT: 0, timer: 0, punch: 0, rest: 0, hiss: 0, chased: 0, wander: 0, tx: x, ty: y, odd: (seed % 17) / 17,
+      stuck: 0, speed: 0, leap: null, shove: 0, hurt: 0, struck: 0, fly: null, rise: 0, downT: 0, timer: 0, punch: 0, rest: 0, hiss: 0, chased: 0, wander: 0, tx: x, ty: y, odd: (seed % 17) / 17,
       pet: dog ? { x, y, px: x, py: y, a: 0, leap: null, bark: 0, wander: 0, tx: x, ty: y, speed: 0 } : null });
   }
   const remove = w => { w.off = true; w.remote = false; w.pet = null; };
@@ -167,14 +167,14 @@ export function createFolk(world, seed = SEED + 13) {
   function react(w, ctx, dt) {
     w.sayT -= dt;
     w.px = w.x; w.py = w.y; w.pa = w.a;
-    const goal = behave(w, ctx.players, dt);
+    const goal = !(w.state !== DOWN && w.fly) && behave(w, ctx.players, dt);
     if (goal) {
       const d = Math.hypot(goal.x - w.x, goal.y - w.y) || 1, a = Math.atan2(goal.y - w.y, goal.x - w.x);
       const step = Math.min(d, goal.speed * dt);
       w.x += Math.cos(a) * step; w.y += Math.sin(a) * step;
       w.a = a;
     }
-    if (w.state === DOWN && w.fly) {
+    if (w.fly) {
       w.x += w.fly.x * dt; w.y += w.fly.y * dt;
       pushOut(world, w, []);
       if ((w.fly.t -= dt) <= 0) w.fly = null;
@@ -203,6 +203,7 @@ export function createFolk(world, seed = SEED + 13) {
     if (w.latT <= 0) w.lat = 0;
     if (w.crossT > 0 && (w.crossT -= dt) <= 0) w.cross = 0;
     if (w.state >= DOWN) return react(w, ctx, dt);
+    if (w.rise > 0) { w.rise -= dt; w.px = w.x; w.py = w.y; w.pa = w.a; w.speed = 0; return; }
     const onFoot = ctx.players.filter(p => p.foot && !p.lv && Math.abs(p.x - w.x) < 8 && Math.abs(p.y - w.y) < 8);
 
     // out of the way of traffic first

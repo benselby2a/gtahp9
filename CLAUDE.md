@@ -53,6 +53,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/buildings.js`, `js/ground.js`, `js/plants.js` | houses and shops; ground, roads and markings; trees, hedges, fences |
 | `js/cars.js`, `js/bigcars.js` | car models, wheels and brake lights |
 | `js/figures.js`, `js/bodies.js`, `js/moves.js` | people: looks (`lookFor`) and joints; the one skin over them; every way they move (`walk`, `ACTS`) |
+| `js/stride.js`, `js/knocks.js` | where feet are planted and how a leg bends to reach (tested in Node); being hit, falling and getting up, for anybody |
 | `js/gait.js` | the weight in how you and cars move: leaning, guard, springs |
 | `js/mesh.js`, `js/shapes.js` | drawing helpers for the fixed town and for moving models |
 | `js/art.js` | signs, name tags, the ring, flying bits |

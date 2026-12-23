@@ -151,7 +151,7 @@ export function createShare(game, send) {
         lv: 0, down: f.state === 2 ? 1 : 0, speed: f.state === 1 ? 4 : 0 };
     });
     for (const h of m.hits) if (h.to === me) events.push({ type: 'struck', hit: h, from: m.from });
-    for (const shot of m.shots) events.push({ type: 'shot', shot });
+    for (const shot of m.shots) { events.push({ type: 'shot', shot }); p.blow = { weapon: shot.weapon, n: (p.blow?.n || 0) + 1 }; }
     for (const s of m.cars) {
       const c = game.cars[s.i];
       if (!c || c === game.car) continue;

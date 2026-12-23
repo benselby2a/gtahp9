@@ -112,6 +112,7 @@ export function createTrouble(game) {
     }
     note('thwack', { x: target.x, y: target.y, yours: true });
     if (target.player) {
+      target.player.struck = (target.player.struck || 0) + 1;
       t.outbox.push({ to: target.player.id, what: 0, target: 0, weapon, a });
     } else if (target.foot) {
       wanted.add('officer');
@@ -159,7 +160,7 @@ export function createTrouble(game) {
     }
   }
 
-  const strikeFoot = (f, power) => { f.hurt += power; if (f.hurt >= 2) { f.hurt = 0; f.down = 10; } };
+  const strikeFoot = (f, power) => { f.hurt += power; f.struck = (f.struck || 0) + 1; if (f.hurt >= 2) { f.hurt = 0; f.down = 10; } };
 
   /** Somebody else's device says their blow landed on something of ours. */
   function landed(h, from) {
@@ -329,11 +330,11 @@ export function createTrouble(game) {
     // a tap that comes a moment too soon is kept, not lost
     t.wish = t.attack ? EARLY : (t.wish || 0) - dt;
     if (t.wish > 0 && !car && t.hp > 0) {
-      const shot = weapons.attack(game.person, t.aimAt, list, hit);
+      const shot = weapons.attack(game.person, t.aimAt, list);
       if (shot) { t.wish = 0; t.shots.push(shot); note('swing', shot); }
     }
     t.attack = false;
-    weapons.step(dt, list, hit);
+    weapons.step(dt, list, hit, !car && t.hp > 0 ? game.person : null);
     shoves();
     collect(dt);
     runOver(dt);

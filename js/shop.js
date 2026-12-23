@@ -1,6 +1,6 @@
 // Shopping: food that puts you right, things to hit with, and two favours, each at its own kind
 // of shop. What is sold and what it does; where the shops are is in places.js. No drawing here.
-import { WEAPON } from './weapons.js';
+import { WEAPON, WEAPONS } from './weapons.js';
 import { healthOf } from './damage.js';
 
 export const SHOP = {
@@ -15,6 +15,10 @@ export const STOCK = [
   { id: 'baguette', at: 'food', price: 6, weapon: WEAPON.baguette },
   { id: 'scone', at: 'food', price: 8, weapon: WEAPON.scone },
   { id: 'ball', at: 'sport', price: 12, weapon: WEAPON.ball },
+  { id: 'egg', at: 'food', price: 5, weapon: WEAPON.egg },
+  { id: 'racket', at: 'sport', price: 15, weapon: WEAPON.racket },
+  { id: 'club', at: 'sport', price: 45, weapon: WEAPON.club },
+  { id: 'pin', at: 'tools', price: 18, weapon: WEAPON.pin },
   { id: 'pan', at: 'tools', price: 20, weapon: WEAPON.pan },
   { id: 'hammer', at: 'tools', price: 30, weapon: WEAPON.hammer },
   { id: 'bat', at: 'sport', price: 35, weapon: WEAPON.bat },
@@ -44,7 +48,7 @@ export function refusal(game, item) {
   if (item.weapon !== undefined) {
     const have = t.weapons.state.have[item.weapon] || 0;
     // things you throw stack up to three lots; anything else you only need one of
-    if (have === Infinity || have >= 18) return 'full';
+    if (have >= (WEAPONS[item.weapon].ammo * 3 || 1)) return 'full';
   }
   if (item.id === 'kit' && !damaged(game)) return 'none';
   if (item.id === 'word' && !t.wanted.stars) return 'none';

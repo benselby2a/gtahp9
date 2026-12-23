@@ -10,11 +10,14 @@ export const ATTACKED = {
   witness: 16,         // metres within which others take notice
   mob: 3,              // most who will set about one person
   run: 4.2, punch: 1.4,
+  rise: 0.9,           // seconds to get back on their feet
+  stagger: [2, 0.16], floor: [2.6, 0.32],      // knocked back: metres a second, and for how long
 };
 const BY_TEMPER = [FLEE, PHONE, PHONE, FIGHT];   // polite, indignant, nosy, feisty
 
 export function getUp(w, helped = false) {
   w.state = 0; w.hurt = 0; w.downT = 0;
+  w.rise = ATTACKED.rise;
   w.cool = 20; w.cross = 2; w.crossT = 60;
   if (helped) { w.set = SET.helped; w.line = w.seed % 4; w.part = 0; w.sayT = 3; }
 }
@@ -38,6 +41,11 @@ export function react(w, how, by) {
 export function struck(w, power, by, temper, say) {
   if (w.state === DOWN) return false;
   w.hurt = (w.hurt || 0) + power;
+  w.struck = (w.struck || 0) + 1;
+  // knocked back a step, or off their feet, facing whoever did it
+  const [push, t] = w.hurt >= 2 ? ATTACKED.floor : ATTACKED.stagger, a = Math.atan2(w.y - by.y, w.x - by.x);
+  w.fly = { x: Math.cos(a) * push, y: Math.sin(a) * push, t };
+  w.a = wrap(a + Math.PI);
   if (w.hurt >= 2) {
     w.state = DOWN; w.downT = ATTACKED.down; w.sayT = 0; w.leap = null;
     return true;

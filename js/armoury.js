@@ -9,7 +9,9 @@ export const ARMOURY = {
   reach: 1.2,           // walk this close and it is yours
   back: 120,            // seconds before there is another
   clear: 25,            // and you must be this far off when it appears
-  lying: 70,            // how many are left lying about
+  apart: 18,            // metres between any two
+  lying: 150,           // how many are left lying about the whole town
+  centres: 30, middle: 260,      // and how many more within this far of the middle of each part of it
 };
 const SHOPS = [
   { id: 'hardware', weapon: WEAPON.hammer, types: ['home', 'other'] },
@@ -18,7 +20,7 @@ const SHOPS = [
   { id: 'bakery', weapon: WEAPON.baguette, types: ['food'] },
 ];
 // what turns up on the ground, and how often
-const LYING = [WEAPON.bat, WEAPON.ball, WEAPON.ball, WEAPON.scone, WEAPON.scone, WEAPON.baguette, WEAPON.pan];
+const LYING = ['ball', 'bat', 'egg', 'brolly', 'scone', 'welly', 'racket', 'pan', 'egg', 'club', 'ball', 'pin', 'baguette', 'brolly', 'scone', 'racket', 'hammer'].map(id => WEAPON[id]);
 
 const centre = p => {
   let x = 0, y = 0;
@@ -50,7 +52,8 @@ function openShops(world, near, items) {
 
 export function createArmoury(world, paths, pose, start) {
   const items = [], random = rng(SEED + 21);
-  openShops(world, [start, world.map.pois.waitrose, world.map.pois.holtspur], items);
+  const middles = [start, world.map.pois.waitrose, world.map.pois.holtspur];
+  openShops(world, middles, items);
   const lie = (weapon, spot) => items.push({ weapon, x: spot.x, y: spot.y, gone: 0 });
   // a bat and some balls within sight of where you begin
   const close = [];
@@ -60,15 +63,26 @@ export function createArmoury(world, paths, pose, start) {
       if (d > 7 && d < 30 && !buildingAt(world, at.x, at.y)) close.push(at);
     }
   });
-  for (const weapon of [WEAPON.bat, WEAPON.ball]) {
+  for (const weapon of [WEAPON.bat, WEAPON.ball, WEAPON.brolly, WEAPON.egg]) {
     const free = close.filter(c => items.every(o => Math.hypot(o.x - c.x, o.y - c.y) > 5));
     if (free.length) lie(weapon, free[Math.floor(random() * free.length)]);
   }
-  for (let n = 0, tries = 0; n < ARMOURY.lying && tries < 2000; tries++) {
-    const i = Math.floor(random() * paths.length), at = pose(i, random() * paths[i].len);
-    if (buildingAt(world, at.x, at.y) || items.some(o => Math.hypot(o.x - at.x, o.y - at.y) < 25)) continue;
-    lie(LYING[n++ % LYING.length], at);
+  let next = 0;
+  /** Leaves some about, on any of these paths. */
+  function scatter(count, from, fits) {
+    for (let n = 0, tries = 0; n < count && tries < count * 20 && from.length; tries++) {
+      const i = from[Math.floor(random() * from.length)], at = pose(i, random() * paths[i].len);
+      if (!fits(at) || buildingAt(world, at.x, at.y) || items.some(o => Math.hypot(o.x - at.x, o.y - at.y) < ARMOURY.apart)) continue;
+      lie(LYING[next++ % LYING.length], at);
+      n++;
+    }
   }
+  const all = paths.map((_, i) => i);
+  for (const m of middles) {
+    const near = at => Math.hypot(at.x - m.x, at.y - m.y) < ARMOURY.middle;
+    scatter(ARMOURY.centres, all.filter(i => near(pose(i, paths[i].len / 2))), near);
+  }
+  scatter(ARMOURY.lying, all, () => true);
 
   /** take(item) says whether you wanted it. */
   function step(dt, person, take) {

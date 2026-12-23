@@ -51,10 +51,11 @@ export function personModel(look = YOU, fine = 1, body = null) {
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.46, 12).rotateX(-Math.PI / 2), smudge);
     shadow.position.set(0.3, 0.04, 0.4);
     group.add(shadow);
+    group.userData.shadow = shadow;
   }
   group.scale.setScalar(1.25);
   group.userData = {
-    skin, shared: !!body, hips: bones[0], back: bones[1], head: bones[2],
+    shadow: group.userData.shadow, skin, shared: !!body, hips: bones[0], back: bones[1], head: bones[2],
     arms: [bones[3], bones[5]], elbows: [bones[4], bones[6]], legs: [bones[7], bones[10]], knees: [bones[8], bones[11]], feet: [bones[9], bones[12]], hands: [bones[13], bones[14]],
   };
   return group;

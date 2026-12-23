@@ -5,17 +5,32 @@ import { buildingAt } from './world.js';
 
 // power: two points knock somebody out. ammo: how many you get each time you find some.
 export const WEAPONS = [
-  { id: 'bat', icon: '🏏', car: 8, reach: 1.9, arc: 1.1, every: 0.55, damage: 22, power: 1 },
-  { id: 'ball', icon: '🔴', car: 5, speed: 19, range: 20, every: 0.7, damage: 14, power: 1, ammo: 6 },
-  { id: 'scone', icon: '🧁', car: 0, speed: 13, range: 13, every: 0.6, damage: 5, power: 0, ammo: 6 },
+  { id: 'bat', icon: '🏏', car: 8, reach: 1.9, arc: 1.1, every: 0.55, damage: 22, power: 1, move: 'swipe' },
+  { id: 'ball', icon: '🔴', car: 5, speed: 19, range: 20, every: 0.7, damage: 14, power: 1, ammo: 6, move: 'throw' },
+  { id: 'scone', icon: '🧁', car: 0, speed: 13, range: 13, every: 0.6, damage: 5, power: 0, ammo: 6, move: 'throw' },
   { id: 'fist', icon: '👊', car: 1, reach: 1.4, arc: 0.9, every: 0.45, damage: 8, power: 0.5 },
-  { id: 'hammer', icon: '🔨', car: 14, reach: 1.7, arc: 0.9, every: 0.85, damage: 30, power: 2 },
-  { id: 'pan', icon: '🍳', car: 7, reach: 1.7, arc: 1.2, every: 0.7, damage: 20, power: 1 },
-  { id: 'baguette', icon: '🥖', car: 1, reach: 2.3, arc: 1.3, every: 0.5, damage: 6, power: 0.5 },
+  { id: 'hammer', icon: '🔨', car: 14, reach: 1.7, arc: 0.9, every: 0.85, damage: 30, power: 2, move: 'smash' },
+  { id: 'pan', icon: '🍳', car: 7, reach: 1.7, arc: 1.2, every: 0.7, damage: 20, power: 1, move: 'swipe' },
+  { id: 'baguette', icon: '🥖', car: 1, reach: 2.3, arc: 1.3, every: 0.5, damage: 6, power: 0.5, move: 'poke' },
+  { id: 'pin', icon: '🥐', car: 9, reach: 1.6, arc: 1, every: 0.6, damage: 18, power: 1, move: 'smash' },
+  { id: 'brolly', icon: '☂️', car: 3, reach: 2.4, arc: 0.7, every: 0.55, damage: 12, power: 1, move: 'poke' },
+  { id: 'club', icon: '⛳', car: 12, reach: 2.4, arc: 1.2, every: 0.8, damage: 26, power: 2, move: 'swipe' },
+  { id: 'racket', icon: '🎾', car: 3, reach: 1.9, arc: 1.4, every: 0.42, damage: 10, power: 0.5, move: 'swipe' },
+  { id: 'egg', icon: '🥚', car: 1, speed: 16, range: 17, every: 0.4, damage: 4, power: 0.5, ammo: 12, move: 'throw' },
+  { id: 'welly', icon: '🥾', car: 4, speed: 14, range: 14, every: 0.75, damage: 16, power: 1, ammo: 2, move: 'throw' },
 ];
+// bare hands: one after another
+const COMBO = ['jab', 'cross', 'hook', 'jab', 'upper', 'kick'];
+// how far through each blow it lands, or the thing leaves your hand
+const LANDS = { jab: 0.2, cross: 0.24, hook: 0.28, upper: 0.3, kick: 0.27, smash: 0.27, swipe: 0.22, poke: 0.26, throw: 0.22 };
+/** The nth blow with a weapon: which move from js/moves.js, and how many seconds it takes. */
+export function moveFor(weapon, n) {
+  const w = WEAPONS[weapon], move = w.move || COMBO[n % COMBO.length], took = Math.min(0.55, w.every * 0.92);
+  return { move, took, lands: took * LANDS[move] };
+}
 export const WEAPON = Object.fromEntries(WEAPONS.map((w, i) => [w.id, i]));
 /** The order they are listed in when choosing. */
-export const ORDER = ['fist', 'bat', 'hammer', 'pan', 'baguette', 'ball', 'scone'].map(id => WEAPON[id]);
+export const ORDER = ['fist', 'bat', 'club', 'hammer', 'pan', 'pin', 'brolly', 'racket', 'baguette', 'ball', 'welly', 'egg', 'scone'].map(id => WEAPON[id]);
 export const HIT_RADIUS = 0.75;
 
 /** The part of a target nearest to a spot: a vehicle is big, everything else is a point. */
@@ -27,12 +42,11 @@ export function nearest(t, from) {
   return { x: c.x + cos * f - sin * s, y: c.y + sin * f + cos * s };
 }
 
-export const SWING = 0.25;      // seconds a blow takes
 const LUNGE = 5;          // metres a second you step into a blow with
 
 export function createWeapons(game) {
   // have: how many of each you are carrying (Infinity for things you don't use up)
-  const state = { choice: WEAPON.fist, ready: 0, swing: 0, side: 1, blows: 0, landed: false, have: { [WEAPON.fist]: Infinity } };
+  const state = { choice: WEAPON.fist, ready: 0, used: WEAPON.fist, move: 'jab', swing: 0, took: 1, blow: null, side: 1, blows: 0, landed: false, have: { [WEAPON.fist]: Infinity } };
   const shots = [];       // flying, ours and other people's
   const crumbs = [];      // scones on the ground, for the police dog
 
@@ -51,8 +65,8 @@ export function createWeapons(game) {
     return best ? angleTo(from, best) : a;
   }
 
-  /** Swing or throw. targets: [{ x, y, lv, animal, ... }]. hit(target, weapon, angle) is told. */
-  function attack(from, towards, targets, hit) {
+  /** Swing or throw. targets: [{ x, y, lv, animal, ... }]. The blow lands a moment later, in step(). */
+  function attack(from, towards, targets) {
     if (state.ready > 0) return null;
     const w = WEAPONS[state.choice];
     state.ready = w.every;
@@ -60,21 +74,18 @@ export function createWeapons(game) {
     const used = state.choice;
     const a = aim(from, towards ?? from.a, level, w.reach ? w.reach + 1 : w.range);
     from.a = a;
+    const m = moveFor(used, state.blows);
+    Object.assign(state, { used, move: m.move, swing: m.took, took: m.took, side: -state.side, blows: state.blows + 1, landed: false });
     if (w.reach) {
-      state.swing = SWING;
-      state.side = -state.side; state.blows++; state.landed = false;
+      state.blow = { left: m.lands, a, used };
       if (from.vx !== undefined) { from.vx += Math.cos(a) * LUNGE; from.vy += Math.sin(a) * LUNGE; }
-      for (const t of level) {
-        const at = nearest(t, from), d = Math.hypot(at.x - from.x, at.y - from.y);
-        if (d < w.reach && Math.abs(wrap(angleTo(from, at) - a)) < w.arc) { state.landed = true; hit(t, state.choice, a); }
-      }
       return { weapon: state.choice, x: from.x, y: from.y, a };
     }
     if (--state.have[used] <= 0) {
       delete state.have[used];
       state.choice = WEAPON.fist;
     }
-    const shot = { weapon: used, x: from.x, y: from.y, px: from.x, py: from.y, a, left: w.range, lv: from.lv || 0, mine: true };
+    const shot = { weapon: used, x: from.x, y: from.y, px: from.x, py: from.y, a, left: w.range, lv: from.lv || 0, mine: true, wait: m.lands };
     shots.push(shot);
     return { weapon: shot.weapon, x: shot.x, y: shot.y, a };
   }
@@ -82,7 +93,7 @@ export function createWeapons(game) {
   /** Somebody else's throw, just to be seen. */
   function show(s) {
     const w = WEAPONS[s.weapon];
-    if (w?.speed) shots.push({ ...s, px: s.x, py: s.y, left: w.range, lv: 0, mine: false });
+    if (w?.speed) shots.push({ ...s, px: s.x, py: s.y, left: w.range, lv: 0, mine: false, wait: moveFor(s.weapon, 0).lands });
   }
 
   function land(s) {
@@ -92,11 +103,26 @@ export function createWeapons(game) {
     }
   }
 
-  function step(dt, targets, hit) {
+  /** The fist, or whatever it is, gets there. */
+  function strike(from, targets, hit) {
+    const { a, used } = state.blow, w = WEAPONS[used];
+    state.blow = null;
+    for (const t of targets) {
+      if ((t.lv || 0) !== (from.lv || 0)) continue;
+      const at = nearest(t, from), d = Math.hypot(at.x - from.x, at.y - from.y);
+      if (d < w.reach && Math.abs(wrap(angleTo(from, at) - a)) < w.arc) { state.landed = true; hit(t, used, a); }
+    }
+  }
+
+  /** from: you, or nobody if you are in a car or out cold, and then the blow comes to nothing. */
+  function step(dt, targets, hit, from) {
     state.ready -= dt; state.swing -= dt;
+    if (state.blow && !from) state.blow = null;
+    if (state.blow && (state.blow.left -= dt) <= 0) strike(from, targets, hit);
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i], w = WEAPONS[s.weapon];
       s.px = s.x; s.py = s.y;
+      if ((s.wait -= dt) > 0) continue;
       s.x += Math.cos(s.a) * w.speed * dt; s.y += Math.sin(s.a) * w.speed * dt;
       s.left -= w.speed * dt;
       const got = s.mine && targets.find(t => {

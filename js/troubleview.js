@@ -7,6 +7,7 @@ import { shapes, material } from './shapes.js';
 import { sirenOn, WATER } from './units.js';
 import { healthOf, DAMAGE } from './damage.js';
 import { DOWN } from './reactions.js';
+import { tumble, lay } from './knocks.js';
 import { WEAPONS, WEAPON } from './weapons.js';
 import { weaponGeometry } from './weaponmodels.js';
 import { UNIT_LINES } from './text.js';
@@ -78,8 +79,7 @@ export function createTroubleView(scene, game) {
   const mesh = (g, m) => new THREE.Mesh(g, m);
   const plain = colour => new THREE.MeshBasicMaterial({ color: colour, side: THREE.DoubleSide });
   const starPool = pool(scene, () => mesh(geometry.star, plain(0xffe14a)));
-  const balls = pool(scene, () => mesh(geometry.ball, plain(0xd8332b)));
-  const scones = pool(scene, () => mesh(geometry.ball, plain(0xe0b56a)));
+  const flying = pool(scene, () => mesh(geometry.ball, material));
   const smoke = pool(scene, () => mesh(geometry.puff, see(0x6a6470, 0.55)));
   const flames = pool(scene, () => mesh(geometry.puff, see(0xff8a1e, 0.85)));
   const water = pool(scene, () => mesh(geometry.puff, see(0x8fd4ff, 0.75)));
@@ -102,8 +102,8 @@ export function createTroubleView(scene, game) {
   burst.visible = false;
   scene.add(burst);
   function punched(t) {
-    const { swing, choice, landed } = t.weapons.state, p = game.person;
-    const out = swing > 0 && landed && !game.car && choice === WEAPON.fist ? Math.sin(Math.PI * Math.min(1, 1.15 - swing / 0.25)) : 0;
+    const { swing, took, used, landed } = t.weapons.state, p = game.person;
+    const out = swing > 0 && landed && !game.car && used === WEAPON.fist ? Math.max(0, Math.sin(Math.PI * Math.min(1, 1.6 * (1 - swing / took) - 0.1))) : 0;
     burst.visible = out > 0.3;
     if (!burst.visible) return;
     burst.position.set(p.x + Math.cos(p.a) * 1.45, 1.75, p.y + Math.sin(p.a) * 1.45);
@@ -112,17 +112,17 @@ export function createTroubleView(scene, game) {
   }
   function swung(t) {
     punched(t);
-    const { swing, choice } = t.weapons.state, w = WEAPONS[choice], p = game.person;
-    arc.visible = swing > 0 && !game.car && !!w.reach;
+    const { swing, took, used } = t.weapons.state, w = WEAPONS[used], p = game.person;
+    arc.visible = swing > 0 && !game.car && w.move === 'swipe';
     if (!arc.visible) return;
-    if (arcFor !== choice) {
-      arcFor = choice;
+    if (arcFor !== used) {
+      arcFor = used;
       arc.geometry.dispose();
       arc.geometry = new THREE.RingGeometry(w.reach * 0.55, w.reach, 16, 1, -w.arc, w.arc * 2).rotateX(-Math.PI / 2);
     }
     arc.position.set(p.x, 1, p.y);
     arc.rotation.y = -p.a;
-    arc.material.opacity = swing * 2.2;
+    arc.material.opacity = 0.5 * Math.max(0, Math.sin(Math.PI * Math.min(1, (1 - swing / took) * 1.7)));
   }
   const ticket = mesh(geometry.ticket, plain(0xf2d22c));
   ticket.visible = false;
@@ -153,7 +153,7 @@ export function createTroubleView(scene, game) {
   const theirs = () => [...(game.share?.peers.values() || [])].filter(p => p.shown).flatMap(p => p.feet.map(f => ({ ...f, key: `${p.id}:${f.id}` })));
   const everyone = () => [...game.trouble.units.feet.map(f => ({ ...f, key: 'me:' + f.id })), ...theirs()];
 
-  function figures(blend) {
+  function figures(blend, dt) {
     const used = new Set();
     for (const f of everyone()) {
       if (!seen(f)) continue;
@@ -167,9 +167,14 @@ export function createTroubleView(scene, game) {
       }
       used.add(key);
       const x = lerp(f.px, f.x, blend), z = lerp(f.py, f.y, blend), down = f.down > 0;
-      m.position.set(x, down ? 0.35 : 0, z);
-      m.rotation.set(0, -(f.pa + wrap(f.a - f.pa) * blend), down ? Math.PI / 2 : 0);
-      if (f.kind !== 'dog') walk(m, down ? 0 : time * f.speed, down ? 0 : f.speed, { act: down ? 'down' : null });
+      const how = {}, u = m.userData, over = f.kind === 'dog' ? +down : tumble(u.knocks ||= {}, { down, struck: f.struck }, dt, how);
+      m.position.set(x, 0, z);
+      m.rotation.set(0, -(f.pa + wrap(f.a - f.pa) * blend), 0);
+      lay(m, over);
+      if (f.kind !== 'dog') {
+        const speed = down || how.act ? 0 : f.speed;
+        walk(m, u.gone = (u.gone || 0) + speed * dt, speed, how);
+      }
       if (down) dizzy(x, z, 1);
     }
     for (const [key, m] of people) {
@@ -227,11 +232,15 @@ export function createTroubleView(scene, game) {
       time += dt;
       centre = view;
       const t = game.trouble;
-      figures(blend);
+      figures(blend, dt);
       vehicles();
       for (const s of t.weapons.shots) {
         const w = WEAPONS[s.weapon], gone = 1 - s.left / w.range;
-        const o = (w.id === 'ball' ? balls : scones).next();
+        if (s.wait > 0) continue;
+        const o = flying.next();
+        o.geometry = weaponGeometry(s.weapon);
+        o.scale.setScalar(1.3);
+        o.rotation.set(0, -s.a, -time * 14);
         o.position.set(lerp(s.px, s.x, blend), 1.2 + Math.sin(gone * Math.PI) * 1.2, lerp(s.py, s.y, blend));
       }
       swung(t);
@@ -244,7 +253,13 @@ export function createTroubleView(scene, game) {
         o.rotation.y = time * 1.5;
         halos.next().position.set(it.x, 0.12, it.y);
       }
-      for (const c of t.weapons.crumbs) scones.next().position.set(c.x, 0.15, c.y);
+      for (const c of t.weapons.crumbs) {
+        const o = flying.next();
+        o.geometry = weaponGeometry(WEAPON.scone);
+        o.scale.setScalar(1);
+        o.rotation.set(0, 0, 0);
+        o.position.set(c.x, 0.15, c.y);
+      }
       for (const w of game.folk.list) if (!w.off && w.state === DOWN && seen(w)) dizzy(w.x, w.y, 1);
       const park = t.park;
       ticket.visible = !!(park?.done && seen(park.car) && !park.car.driver);
@@ -258,7 +273,7 @@ export function createTroubleView(scene, game) {
         rotor.rotation.y = time * 22;
         beam.position.x = h.x; beam.position.z = h.y;
       }
-      for (const p of [starPool, balls, scones, smoke, flames, water, blue, glow, dents, pickups, halos]) p.done();
+      for (const p of [starPool, flying, smoke, flames, water, blue, glow, dents, pickups, halos]) p.done();
     },
     /** What wardens, officers and the rest are saying: one line each, now and then. */
     speakers() {

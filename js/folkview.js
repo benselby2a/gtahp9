@@ -4,6 +4,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { personModel, lookFor } from './figures.js';
 import { bodyGeometry } from './bodies.js';
 import { walk } from './moves.js';
+import { tumble, lay } from './knocks.js';
 import { shapes, material } from './shapes.js';
 import { CASTS, smudge } from './sunlight.js';
 import { wordsFor, SET } from './chatter.js';
@@ -12,6 +13,7 @@ import { DOWN, FIGHT, FLEE, PHONE } from './reactions.js';
 import { lerp, wrap } from './util.js';
 
 const SEEN = 110, LOOKS = 36, FINE = 0.5;
+const BLOWS = ['cross', 'jab', 'hook'];      // what somebody having a go at you throws
 const DOGS = [0xd9a85a, 0x2a2226, 0xc98d62, 0xf3f1ea, 0x7a5230];
 const COATS = [0x2a2226, 0xd9822b, 0x8d9096, 0xf3f1ea];
 
@@ -93,9 +95,8 @@ export function createFolkView(scene, game) {
       m.userData.skin.geometry = skin;
       const slow = w.speed < 0.3, down = w.state === DOWN;
       let act = null;
-      if (down) act = 'down';      // out cold, flat on their back
-      else if (w.state === PHONE) act = 'film';
-      else if (w.state === FIGHT && slow) act = w.shove > 0 ? 'shove' : 'guard';
+      if (w.state === PHONE) act = 'film';
+      else if (w.state === FIGHT && slow) act = 'guard';
       else if (w.state === FLEE && slow) act = 'rage';
       else if (w.sayT > 0) {
         const t = temperOf(w.seed);
@@ -103,9 +104,22 @@ export function createFolkView(scene, game) {
         else if (w.set === SET.passing || w.set === SET.splashed || (w.loose && w.set === SET.dog)) act = 'wave';
         else if (w.state === TALK) act = 'talk';
       }
-      m.rotation.z = down ? Math.PI / 2 : 0;
-      m.position.y = down ? 0.35 : 0;
-      walk(m, m.userData.gone = (m.userData.gone || 0) + w.speed * dt, down ? 0 : w.speed, { act });
+      const u = m.userData;
+      if (u.seed !== w.seed) { u.seed = w.seed; u.knocks = {}; u.a = a; u.hitting = 0; }
+      const how = { act };
+      // a blow, or just a shove from somebody who has had enough
+      if (w.shove > 0 && !u.shoving) { u.hitting = 1; u.blows = (u.blows || 0) + 1; }
+      u.shoving = w.shove > 0;
+      if (u.hitting > 0) {
+        if (w.state === FIGHT) { how.act = BLOWS[u.blows % BLOWS.length]; how.k = 1 - u.hitting; } else how.act = 'shove';
+        u.hitting -= dt / 0.45;
+      }
+      lay(m, tumble(u.knocks, { down, struck: w.struck }, dt, how));
+      // people turn round, they don't spin on the spot
+      u.a = wrap(u.a + wrap(a - u.a) * (1 - Math.exp(-dt * 11)));
+      m.rotation.y = -u.a;
+      const speed = down || how.act === 'rise' ? 0 : w.speed;
+      walk(m, u.gone = (u.gone || 0) + speed * dt, speed, how);
       shadow(x, z, 1);
       const d = w.pet;
       if (!d) continue;
