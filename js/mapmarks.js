@@ -1,6 +1,6 @@
 // What the maps mark besides the shops: who has a mission, where the races and games are, and
 // the waypoint you set by tapping. No page or drawing setup here beyond the marks themselves.
-import { course, ROUTES, patch } from './modedata.js';
+import { course, crawl, ROUTES, patch } from './modedata.js';
 import { CAST, STORY_UI } from './storytext.js';
 import { MODE_UI } from './text.js';
 
@@ -8,6 +8,7 @@ export const LOOK = {
   mission: { colour: '#e8a000', letter: '!' },
   job: { colour: '#6a6478', letter: '!' },
   race: { colour: '#e8403a', letter: 'R' },
+  pubs: { colour: '#8a4a1c', letter: 'P' },
   cops: { colour: '#1b3a8a', letter: 'C' },
   stunt: { colour: '#0f8f8f', letter: 'S' },
   fair: { colour: '#d63c96', letter: 'F' },
@@ -27,6 +28,8 @@ export function marks(game) {
     const [x, y] = course(id, places, pois).route[0];
     out.push({ kind: 'race', name: MODE_UI.routes[id], x, y });
   }
+  const { start: first } = crawl(game.world);
+  out.push({ kind: 'pubs', name: MODE_UI.pubRace, x: first.x, y: first.y });
   const start = patch(0, places, pois).robbers;
   out.push({ kind: 'cops', name: MODE_UI.cops, x: start.x, y: start.y });
   out.push({ kind: 'stunt', name: STORY_UI.stunt, x: places.stunt.at.x, y: places.stunt.at.y });

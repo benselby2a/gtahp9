@@ -1,7 +1,8 @@
 import { test, run, assert, DT, MAP } from './helpers.js';
 import { createGame, stepGame, startTraffic } from '../js/game.js';
 import { createShare } from '../js/share.js';
-import { course, patch, ROUTES, COPS, RACE } from '../js/modedata.js';
+import { course, patch, crawl, ROUTES, COPS, RACE, PUBS } from '../js/modedata.js';
+import { nextStops, legsTo, roadLine } from '../js/roadline.js';
 
 function game() {
   const g = createGame(MAP);
@@ -98,6 +99,70 @@ test('alone: the committee can finish first', () => {
   steps(g, 0.1);
   assert.equal(g.modes.state.ph, 'end');
   assert.equal(g.modes.state.done.length, 3);
+});
+
+const long = path => path.reduce((n, p, i) => i ? n + Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]) : 0, 0);
+const gap = (path, k, at) => Math.hypot(path.at(k)[0] - at.x, path.at(k)[1] - at.y);
+
+test('in every race a line runs along the road to the next gate and on to the one after', () => {
+  for (const id of ROUTES) {
+    const g = game();
+    g.modes.race(id);
+    steps(g, RACE.count + 0.2);
+    const { points } = course(id, g.story.places, MAP.pois);
+    points.forEach((at, i) => {
+      const me = g.car, stops = nextStops(g, me), legs = legsTo(g, me, stops);
+      assert.deepEqual(stops, points.slice(i, i + 2));
+      assert.equal(legs.length, stops.length);
+      legs.forEach((path, k) => {
+        assert.ok(gap(path, -1, stops[k]) < 1, `${id} ${i}: stops short`);
+        assert.ok(long(path) < RACE.gate + (k ? 1 : 30), `${id} ${i}: ${long(path)} m round`);
+      });
+      if (legs[1]) assert.ok(gap(legs[1], 0, at) < 1, 'the second carries on from the first');
+      put(g, at);
+      stepGame(g, {}, DT);
+    });
+  }
+});
+
+test('the pub dash: any order, lines to the two nearest, and the most pubs wins', () => {
+  const g = game(), { start, pubs } = crawl(g.world);
+  assert.equal(pubs.length, PUBS.names.length, 'a pub is missing from the map');
+  for (const p of pubs) for (const q of pubs) assert.ok(p === q || Math.hypot(p.x - q.x, p.y - q.y) > PUBS.r, `${p.name} is on top of ${q.name}`);
+  g.modes.pubs();
+  steps(g, 1);
+  assert.ok(g.car && g.modes.held && Math.hypot(g.car.x - start.x, g.car.y - start.y) < 15);
+  steps(g, RACE.count);
+  const [a, b] = nextStops(g, g.car), legs = legsTo(g, g.car, [a, b]);
+  assert.ok(a && b && a.name !== b.name && gap(legs[0], -1, a) < 12 && gap(legs[1], -1, b) < 12);
+  for (const p of [...pubs].reverse().slice(0, 10)) { put(g, p); stepGame(g, {}, DT); }
+  put(g, pubs[12]); stepGame(g, {}, DT);      // twice doesn't count
+  assert.equal(g.modes.progress.cp, 10);
+  assert.equal(g.modes.targets().length, 3);
+  steps(g, 0.1);
+  g.clock += PUBS.time;
+  put(g, pubs[0]);
+  steps(g, 0.1);
+  g.clock += PUBS.grace;
+  steps(g, 0.1);
+  const { ph, done } = g.modes.state;
+  assert.equal(ph, 'end');
+  assert.deepEqual(done.map(d => d.slice(0, 2)), [[1, 10], [-3, 9], [-2, 7], [-1, 5]]);
+});
+
+test('the pub dash with a friend: both scores reach both of them', () => {
+  const r = room(), a = r.add(), b = r.add();
+  r.tick(2);
+  a.g.modes.pubs();
+  r.tick(RACE.count + 1);
+  const { pubs } = crawl(a.g.world);
+  assert.ok(a.g.car && b.g.car && a.g.car.slot !== b.g.car.slot || a.g.car !== b.g.car);
+  for (const p of pubs.slice(0, 3)) { put(b.g, p); r.tick(0.1); }
+  put(a.g, pubs[5]);
+  r.tick(1);
+  for (const m of [a, b]) m.g.clock += PUBS.time + PUBS.grace;
+  r.tick(1);
+  for (const m of [a, b]) assert.deepEqual(m.g.modes.state.done.map(d => d.slice(0, 2)), [[2, 3], [1, 1]]);
 });
 
 test('cops and robbers needs somebody to play against', () => {

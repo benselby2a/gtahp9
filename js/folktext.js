@@ -27,6 +27,16 @@ const PASSING = [
   'Mind my knees, they’re vintage.', 'Slow! Ducks! Well, one duck!', 'I shall need a sit down now.',
   'Is there a fire at the garden centre?', 'You’ve ruffled Mrs Tubb.', 'Lawks! And I don’t even say lawks.',
   'Twice round, is it? Show off.', 'I’ve got your number plate. Most of it. The 7.', 'Kindly go more sluggishly!',
+  'Mind the sourdough! It’s proving!', 'This is a conservation area!', 'I nearly dropped the hummus!', 'We moved here for the quiet!',
+  'You’ll bring the house prices down!', 'Careful! That’s reclaimed York stone!', 'There are children doing their cello practice!',
+  'My oat flat white!', 'Is this about the extension?', 'We’re a very good catchment area, you know!', 'Not the wisteria! It’s taken nine years!',
+  'I’ve half a mind to join the residents’ group. Again.', 'I’m putting this on the WhatsApp.',
+  'Tilly, don’t look. He’s from the other side of the A40.', 'You’ve startled the au pair!', 'I’m not cross. I’m disappointed. In capital letters.',
+  'That’s a very loud car for a cul-de-sac.', 'And I’d only just found a parking space!', 'You’ll wake the wine club!', 'Watch the bi-fold doors!',
+  'You’ve driven through my mindfulness!', 'Is that a hire car? It drives like a hire car.', 'We’ve only just had the gravel raked!',
+  'Do you treat your own Aga like that?', 'Think of the resale value!', 'I’ll have you know this gilet is dry clean only!',
+  'Slow down! It’s a farm shop, not a pit stop!', 'I was having a nice time. Briefly.', 'Mind the tote bag! There’s burrata in there!',
+  'Well! That’s going on the local forum.',
 ];
 const CHATS = [
   ['Lovely weather.', 'Too lovely, if anything.', 'I’ve written to someone about it.'],
@@ -89,6 +99,36 @@ const CHATS = [
   ['My husband makes model trains.', 'The whole loft.', 'I’ve not seen the Christmas decorations since 2009.'],
   ['I’m on a diet.', 'Nothing after six.', 'Except things that are already open.'],
   ['The fair’s coming.', 'I shall disapprove.', 'From the dodgems, mostly.'],
+  ['We’ve had the kitchen done.', 'We don’t cook in it.', 'It’s more of a statement.'],
+  ['We’re not posh.', 'We just happen to have a boot room.', 'And a second boot room. For guests’ boots.'],
+  ['Hugo’s on a gap year.', 'He’s finding himself.', 'He’s asked for more money to look.'],
+  ['We’ve gone completely organic.', 'Except the gin.', 'And the crisps. And Nigel.'],
+  ['How was the dinner party?', 'Lovely. We talked about house prices.', 'Then schools. Then house prices near schools.'],
+  ['I’ve bought an island.', 'For the kitchen.', 'You can’t see the other side on a misty day.'],
+  ['We only popped in for milk.', 'Sixty-four pounds.', 'We forgot the milk.'],
+  ['We’re thinking of a loft conversion.', 'Next door had one.', 'So now we have to.'],
+  ['I don’t care about house prices.', 'Ours went up four per cent.', 'I check at breakfast. And lunch.'],
+  ['We’ve bought a second home.', 'It’s in Cornwall.', 'We go there to miss this one.'],
+  ['Tarquin got into the school.', 'We’re not telling anyone.', 'I’ve told you. That’s everyone now.'],
+  ['Have you tried the new café?', 'Four pounds for toast.', 'It was very good toast. I hate myself.'],
+  ['We’ve had the walls done.', 'They were cream. Now they’re Damp Heron.', 'It’s cream.'],
+  ['I’m doing dry January.', 'It’s nearly over.', 'Yes, I know what month it is.'],
+  ['We had the neighbours round.', 'They brought our own wine back.', 'We gave it to them in 2019.'],
+  ['I’ve started wild swimming.', 'It’s freezing and I hate it.', 'I’ve told everyone I love it.'],
+  ['Do you know a good builder?', 'We had one.', 'He went for a sandwich in March.'],
+  ['We’re camping this summer.', 'Under canvas. Very simple.', 'There’s a chef and a wood burner.'],
+  ['I’ve got a cleaner coming.', 'So I’ve been up since six.', 'Cleaning.'],
+  ['The planning notice went up.', 'A conservatory. Eleven inches too tall.', 'I’ve cancelled my holiday to object.'],
+  ['We got a wood burner.', 'Terribly cosy.', 'We had to open a window. And the door.'],
+  ['I said “We must have you round”.', 'I said it in 2011.', 'They’ve just asked when.'],
+  ['I’m terribly easygoing.', 'I only mind three things.', 'Shoes, coasters and everything else.'],
+  ['We’ve stopped using napkins.', 'Serviettes, then?', 'I beg your pardon. Get out of my house.'],
+  ['I sent back a soup once.', 'In 1996.', 'I still can’t walk past the restaurant.'],
+  ['We’ve got a ride-on mower.', 'It’s a very small lawn.', 'He just drives it round and round, smiling.'],
+  ['She said “No rush at all”.', 'I haven’t slept since.', 'She meant yesterday.'],
+  ['I’ve bought an electric car.', 'It’s wonderful.', 'I’ll tell you about it for forty minutes.'],
+  ['The avocados were hard.', 'Then I looked away.', 'Gone. All of them. In an hour.'],
+  ['I signed it “Kind regards”.', 'Not “Best wishes”?', 'No. She’ll know what she did.'],
 ];
 const DOGGY = [
   'He’s never done this before!', 'Biscuit! BISCUIT! He’s friendly! He’s not listening!', 'He’s a rescue. We rescued him from Gerrards Cross.',
@@ -98,17 +138,27 @@ const DOGGY = [
   'That’s his best stick. Don’t look at it.', 'We’re training him. Twelfth year.', 'He likes you. He also likes bins.',
   'Princess! Out of the hedge! Princess!', 'He’s not fat. He’s a winter spaniel.', 'I’m only walking him to get out of bingo.',
   'She chased the vicar once. Once a week.', 'Mind the lead. It’s had two of my ankles.',
+  'He’s a labradoodle. He has his own nutritionist.', 'She only eats what we eat. It’s mostly salmon.', 'Monty! Put the lady’s brioche down!',
+  'His full name is Lord Barnaby of Penn. Barney. BARNEY!', 'She’s got a better coat than me. Hers was dearer.',
+  'He’s been ever so anxious since the kitchen extension.', 'Hugo! Hugo! No, not my son. He’s at Durham.',
+  'He’s got day care, a groomer and a trust fund.',
 ];
 const EXCUSES = [
   'Must dash. It’s bins.', 'Anyway, my soup won’t wait.', 'I’ve left something on. Possibly the iron.', 'Lovely chat. Never again.',
   'I’m due at a sub-committee.', 'Is that the time? It usually is.', 'I’d stay, but I don’t want to.', 'Toodle-oo. Mind the goose.',
+  'I must fly. The Aga man’s coming.', 'I’d better go. I’ve left Radio 4 on its own.', 'Well, I mustn’t keep you. That means go away.',
+  'Right. *slaps thighs* Better be off.', 'We really must do this again. We won’t.',
 ];
 // by temperament: polite, indignant, nosy, feisty
 const BLOCKED = [
-  ['Sorry. After you. No, after you.', 'Sorry! I’ll go round. Sorry.', 'Don’t mind me. Nobody does.', 'Sorry. I’m a bit in your way. Or you’re in mine.'],
-  ['I was here first.', 'I’ve got all day. I’m retired.', 'I shall simply stand here. Pointedly.', 'This is obstruction. I looked it up.'],
-  ['Where are you off to, then?', 'Waiting for someone, are we?', 'Ooh. What’s going on here?', 'Are you waiting for Sandra too?'],
-  ['Shift. I’ve got a casserole on.', 'Coming through!', 'Budge up, lamppost.', 'Move, or I start singing.'],
+  ['Sorry. After you. No, after you.', 'Sorry! I’ll go round. Sorry.', 'Don’t mind me. Nobody does.', 'Sorry. I’m a bit in your way. Or you’re in mine.',
+    'So sorry, could I just squeeze… sorry… thank you. Sorry.', 'I’ll wait. I love waiting. I’m British.'],
+  ['I was here first.', 'I’ve got all day. I’m retired.', 'I shall simply stand here. Pointedly.', 'This is obstruction. I looked it up.',
+    'I believe there is a queue. I am it.', 'I pay council tax for this pavement. Band G.'],
+  ['Where are you off to, then?', 'Waiting for someone, are we?', 'Ooh. What’s going on here?', 'Are you waiting for Sandra too?',
+    'Are you here about the extension?', 'You’re not from the Residents’ Association, are you?'],
+  ['Shift. I’ve got a casserole on.', 'Coming through!', 'Budge up, lamppost.', 'Move, or I start singing.',
+    'Move along. My ciabatta’s getting cold.', 'I’ve got a Pilates mat and I’m not afraid to use it.'],
 ];
 // by cause (bumped, honked at, followed, nearly run over), then by temperament
 const PROVOKED = [
@@ -127,6 +177,7 @@ const SPLASHED = [
   'My good slacks!', 'I’ve only just dried out from Tuesday!', 'Oh, lovely. Gutter soup.', 'That went in my ear!',
   'I’m drenched! I’m minuting it!', 'My perm!', 'Thank you SO much.', 'These were suede!',
   'Now I’m all soggy. So is my list.', 'That puddle was minding its business!', 'I didn’t ask for a bath!', 'Right down the wellington.',
+  'This gilet is dry clean ONLY!', 'My farmers’ market tote!', 'That’s my good linen ruined!', 'And I’ve only just had these brogues resoled!',
 ];
 
 // said in passing, now and then
@@ -136,22 +187,35 @@ const REMARKS = [
   'Nice coat.', 'Still here, then?', 'Can’t stop.', 'Looks like rain. It usually does.',
   'Seen a goose? Asking for safety.', 'All right? Good. Don’t elaborate.', 'Fête’s on Saturday. Allegedly.', 'You didn’t see me.',
   'Oh! Hello. Goodbye.', 'Watch the puddles.', 'I’m only out for stamps.', 'Keeping busy?',
+  'Mustn’t grumble. Though I’ve a list.', 'We’re fully booked until June, socially.', 'I blame the one-way system.',
+  'Did you see what number six went for?', 'Turned out nice again. I don’t trust it.', 'Have they changed the bins again?',
+  'I’m not stopping. I’m on a double yellow.', 'Four pounds twenty for a coffee. I bought two.', 'You can’t get the parking.',
+  'It’s not the heat, it’s the humidity. And the heat.', 'You look well. Have you been away?', 'Ooh, scaffolding. Who’s having what done?',
 ];
 
 // somebody has gone for them: polite, indignant, nosy, feisty
 const ATTACKED = [
-  ['I’m sure you didn’t mean that!', 'Sorry! Sorry! I’m leaving!', 'Not the cardigan! I’m off!', 'Oh! I’ve only got biscuits!'],
-  ['I’m ringing someone. Right now.', 'That’s it. I’m reporting you.', 'Hello, police? It’s a BAT.', 'This will be in my statement.'],
-  ['Ooh! Somebody fetch somebody!', 'Did everyone see that? HELP!', 'Help! And bring a camera!', 'Is this for the television?'],
-  ['Right. RIGHT. Hold my quiche.', 'You’ve picked the wrong pensioner!', 'I did judo. In 1974. Come here.', 'Come on then! I’ve had a sherry!'],
+  ['I’m sure you didn’t mean that!', 'Sorry! Sorry! I’m leaving!', 'Not the cardigan! I’m off!', 'Oh! I’ve only got biscuits!',
+    'Please! I’m a member of the National Trust!', 'Could we perhaps talk about this over a coffee?'],
+  ['I’m ringing someone. Right now.', 'That’s it. I’m reporting you.', 'Hello, police? It’s a BAT.', 'This will be in my statement.',
+    'Do you know who my solicitor is? He’s very good!', 'I shall be leaving a one-star review!'],
+  ['Ooh! Somebody fetch somebody!', 'Did everyone see that? HELP!', 'Help! And bring a camera!', 'Is this for the television?',
+    'Is this road rage? I’ve read about this!', 'Wait until the book club hears!'],
+  ['Right. RIGHT. Hold my quiche.', 'You’ve picked the wrong pensioner!', 'I did judo. In 1974. Come here.', 'Come on then! I’ve had a sherry!',
+    'I’ve done two terms of boxercise!', 'Hold my flat white. Hold it LEVEL.'],
 ];
 const WITNESS = [
-  ['Somebody do something! Not me!', 'I didn’t see anything! I did.', 'Oh dear. Oh dear oh dear.', 'Stop it! Please! If convenient!'],
-  ['I saw that! I’m a witness!', 'Nine nine nine? It’s happening.', 'I’ve got your description!', 'That is not allowed here!'],
-  ['Desmond! Come and look!', 'Help! Also, what did they do?', 'I’m getting all of this.', 'I can’t look. I’m looking.'],
-  ['Oi! Leave Brenda alone!', 'Two can play at that!', 'Right. Sleeves up.', 'Pick on somebody my size!'],
+  ['Somebody do something! Not me!', 'I didn’t see anything! I did.', 'Oh dear. Oh dear oh dear.', 'Stop it! Please! If convenient!',
+    'Goodness. Shall we cross over?', 'Don’t stare, Jeremy. Well, quickly then.'],
+  ['I saw that! I’m a witness!', 'Nine nine nine? It’s happening.', 'I’ve got your description!', 'That is not allowed here!',
+    'This would never happen in Penn!', 'Somebody ring the council! Press four!'],
+  ['Desmond! Come and look!', 'Help! Also, what did they do?', 'I’m getting all of this.', 'I can’t look. I’m looking.',
+    'It’s kicking off outside the deli!', 'I’m putting this on the WhatsApp. With photos.'],
+  ['Oi! Leave Brenda alone!', 'Two can play at that!', 'Right. Sleeves up.', 'Pick on somebody my size!',
+    'I’m a school governor! Stop that at once!', 'Oi! Not in front of the artisan bread!'],
 ];
-const HELPED = ['Ten out of ten fuss. Thank you.', 'Where am I? Is it bin day?', 'I’m fine. Don’t tell my sister.', 'Was that the goose?'];
+const HELPED = ['Ten out of ten fuss. Thank you.', 'Where am I? Is it bin day?', 'I’m fine. Don’t tell my sister.', 'Was that the goose?',
+  'Thank you. Is this covered by our private?', 'I’m all right. Is the quiche all right?', 'So kind. I shall write you a proper card.', 'Mustn’t make a fuss. Tell everyone I didn’t.'];
 
 /** Indexed by the set numbers in chatter.js. */
 export const LINES = {

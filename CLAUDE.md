@@ -61,7 +61,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/hud.js`, `js/quality.js` | minimap, big map, buttons; automatic detail levels |
 | `js/screen.js` | the screen's true height (home-screen iPhones report it short) |
 | `js/resume.js` | where you were when you left, and carrying on from there |
-| `js/routeline.js` | the blue line on the road to your waypoint or mission |
+| `js/routeline.js`, `js/roadline.js` | the blue line on the road to where you go next, and a paler one to the place after; which places, and the way by road |
 | `js/mapmarks.js` | missions, races, games and the waypoint on the maps |
 | `js/signs.js`, `js/shopsigns.js` | where every sign goes; shop fascias, hanging signs in each business's colours, and street name plates |
 | `js/nameplates.js` | which corner each street's name plate stands on |
@@ -86,7 +86,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/story.js` | what is on offer, the run under way, gnomes, dogs, perks, sharing it in a room |
 | `js/missions.js`, `js/missiondata.js` | judging a run; every mission and side job as a list of steps |
 | `js/places.js`, `js/route5k.js` | where the cast, gnomes and jobs are; the 5K course |
-| `js/modes.js`, `js/modedata.js`, `js/modehud.js` | races and cops and robbers: rounds and scores; courses and numbers; menu and results |
+| `js/modes.js`, `js/modedata.js`, `js/modehud.js` | races, the pub dash and cops and robbers: rounds and scores; courses and numbers; menu and results |
 | `js/fair.js`, `js/characters.js`, `js/save.js` | Charter Fair and dodgems; what a character can look like, and traits; saving and save codes |
 | `js/storyview.js`, `js/storyhud.js` | cast, markers and props; goal bar, talk card, title choices |
 | `js/pavements.js`, `js/townsfolk.js` | where people walk; pedestrians, chats and reactions |

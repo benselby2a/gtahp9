@@ -1,17 +1,20 @@
-// Races, and cops and robbers. As with the story, the player who has been in the room longest
+// Races, the pub crawl, and cops and robbers. As with the story, the player who has been in the room longest
 // keeps the score and runs the rounds; the state is small and plain, so whoever takes over carries
 // on from it. Each device counts its own checkpoints and lines itself up. No drawing, no words.
-import { RACE, COPS, ROUTES, course, patch, gridSpot } from './modedata.js';
+import { RACE, COPS, PUBS, ROUTES, course, crawl, patch, gridSpot } from './modedata.js';
 import { enterCar } from './game.js';
 import { speedOf } from './vehicles.js';
 
 /** What there is to do just now, for the markers, the maps and the goal bar. */
 export const questOf = game => game.modes.on ? game.modes : game.story;
 
+/** What I have done this round. got: the pubs I have been to; last: the latest of them, and when. */
+const fresh = () => ({ cp: 0, t: 0, out: false, got: 0, last: null });
+
 export function createModes(game) {
   const story = game.story, places = story.places, pois = game.world.map.pois;
   let g = null, ask = null, asked = 0, me = 1, hosting = true;
-  let lined = '', tried = 0, mine = { cp: 0, t: 0, out: false };
+  let lined = '', tried = 0, mine = fresh();
   const handled = new Map(), patches = new Map();
 
   const myId = () => game.share?.id || 1;
@@ -30,14 +33,14 @@ export function createModes(game) {
 
   function round(n) {
     const size = g.each;
-    Object.assign(g, { round: n, ph: 'go', t0: game.clock, bits: 0, held: {}, caught: [], wrecked: [], done: [], ping: -99, win: '', why: '',
+    Object.assign(g, { round: n, ph: 'go', t0: game.clock, bits: 0, held: {}, caught: [], wrecked: [], done: [], tally: {}, ping: -99, win: '', why: '',
       robbers: g.order.slice(n * size, n * size + size).filter(present) });
     change();
   }
 
   function begin(q) {
     const ids = [myId(), ...[...peers().values()].filter(p => p.shown).map(p => p.id)].sort((a, b) => a - b);
-    if (q.kind === 'cops' ? ids.length < 2 : !ROUTES.includes(q.route)) return;
+    if (q.kind === 'cops' ? ids.length < 2 : q.kind !== 'pubs' && !ROUTES.includes(q.route)) return;
     story.quit();
     const each = nrob(ids.length);
     g = { n: (g?.n || 0) + 1, v: 0, kind: q.kind, route: q.kind === 'race' ? q.route : '', ids, order: ids.slice(), each,
@@ -76,6 +79,23 @@ export function createModes(game) {
       g.done.sort((a, b) => a[1] - b[1]);
       halt('finished');
     }
+  }
+
+  /** Most pubs wins; if level, whoever got to their last one sooner. */
+  function judgePubs(noted) {
+    const clock = since() - RACE.count, all = crawl(game.world).pubs.length;
+    for (const id of g.ids) {
+      const m = noted(id);
+      if (!m || m.n !== g.n) continue;
+      if (m.cp !== (g.tally[id]?.[0] || 0)) { g.tally[id] = [m.cp, m.t || 0]; change(); }
+      if (m.out && !g.wrecked.includes(id)) { g.wrecked.push(id); change(); }
+    }
+    if (g.order.length === 1 && g.wrecked.length) return halt('wrecked');
+    if (clock < PUBS.time + PUBS.grace && !g.ids.every(id => g.wrecked.includes(id) || g.tally[id]?.[0] >= all)) return;
+    g.done = g.ids.map(id => [id, ...(g.tally[id] || [0, 0])]);
+    if (g.order.length === 1) PUBS.rivals.forEach((n, i) => g.done.push([-i - 1, n, PUBS.time]));
+    g.done.sort((a, b) => b[1] - a[1] || a[2] - b[2]);
+    halt('finished');
   }
 
   function score(win, why) {
@@ -117,7 +137,7 @@ export function createModes(game) {
   function judge(dt) {
     const staying = g.ids.filter(present);
     if (staying.length !== g.ids.length) { g.ids = staying; change(); }
-    if (g.kind === 'race') return judgeRace(id => id === myId() ? report() : peers().get(id)?.note?.gm);
+    if (g.kind !== 'cops') return (g.kind === 'race' ? judgeRace : judgePubs)(id => id === myId() ? report() : peers().get(id)?.note?.gm);
     if (g.ph === 'go') judgeCops(story.players(), dt);
     else if (since() > COPS.show) {
       if (g.round + 1 < g.rounds && g.ids.length > 1) round(g.round + 1);
@@ -127,7 +147,7 @@ export function createModes(game) {
 
   // ---- this device ----------------------------------------------------------------------
 
-  const report = () => playing() && g.kind === 'race' ? { n: g.n, cp: mine.cp, ...(mine.t && { t: mine.t }), ...(mine.out && { out: 1 }) } : null;
+  const report = () => playing() && g.kind !== 'cops' ? { n: g.n, cp: mine.cp, ...(mine.t && { t: mine.t }), ...(mine.out && { out: 1 }) } : null;
 
   /** Where I line up this round. */
   function mySpot() {
@@ -135,6 +155,7 @@ export function createModes(game) {
       const { route } = course(g.route, places, pois), [[ax, ay], [bx, by]] = route;
       return gridSpot({ x: ax, y: ay }, Math.atan2(by - ay, bx - ax), g.order.indexOf(myId()));
     }
+    if (g.kind === 'pubs') { const { start } = crawl(game.world); return gridSpot(start, start.a, g.order.indexOf(myId())); }
     const spots = patchOf(g.seed), r = role(myId()), at = spots[r === 'robber' ? 'robbers' : 'police'];
     const team = g.ids.filter(id => role(id) === r), to = r === 'robber' ? spots.exit : spots.robbers;
     return gridSpot(at, Math.atan2(to.y - at.y, to.x - at.x), team.indexOf(myId()));
@@ -156,7 +177,7 @@ export function createModes(game) {
   function lineUp() {
     if (lined !== key()) {
       lined = key();
-      mine = { cp: 0, t: 0, out: false };
+      mine = fresh();
       tried = -99;
       game.trouble.wanted.clear();
       game.trouble.police.reset();
@@ -164,7 +185,7 @@ export function createModes(game) {
       if (game.car && !fits(game.car)) drop();
       if (game.car) move(game.car, mySpot());
     }
-    if (game.car || since() > (g.kind === 'race' ? RACE.count : COPS.count) + 4 || game.time - tried < 1) return;
+    if (game.car || since() > (g.kind === 'cops' ? COPS.count : RACE.count) + 4 || game.time - tried < 1) return;
     tried = game.time;
     const types = role(myId()) === 'police' ? ['police'] : ['sport', 'hatch'];
     const spare = game.cars.filter(c => types.includes(c.type) && !c.driver && !c.wreck && !c.burning);
@@ -180,13 +201,28 @@ export function createModes(game) {
   /** Still waiting for the off. */
   function held() {
     if (!playing() || g.ph !== 'go') return false;
-    if (g.kind === 'race') return since() < RACE.count;
+    if (g.kind !== 'cops') return since() < RACE.count;
     return since() < COPS.count + (role(myId()) === 'police' ? COPS.lead : 0);
   }
 
+  /** Any pub not been to yet will do. */
+  function visit(c) {
+    const clock = since() - RACE.count;
+    if (clock > PUBS.time) return;
+    crawl(game.world).pubs.forEach((p, i) => {
+      if (mine.got & (1 << i) || Math.hypot(c.x - p.x, c.y - p.y) > PUBS.r) return;
+      mine.got |= 1 << i;
+      mine.cp++;
+      mine.t = Math.round(clock * 10) / 10;
+      mine.last = { name: p.name, at: game.clock };
+    });
+  }
+
   function checkpoints() {
-    if (g.kind !== 'race' || mine.t || mine.out || since() < RACE.count || !game.car) return;
+    if (g.kind === 'cops' || mine.out || since() < RACE.count || !game.car) return;
     if (game.car.wreck || game.car.burning) { mine.out = true; return; }
+    if (g.kind === 'pubs') return visit(game.car);
+    if (mine.t) return;
     const { points } = course(g.route, places, pois), at = points[mine.cp], c = game.car;
     if (Math.hypot(c.x - at.x, c.y - at.y) < RACE.r && ++mine.cp >= points.length) mine.t = Math.round((since() - RACE.count) * 10) / 10;
   }
@@ -221,6 +257,7 @@ export function createModes(game) {
   function targets() {
     if (!playing() || g.ph !== 'go') return [];
     if (g.kind === 'race') return course(g.route, places, pois).points.slice(mine.cp, mine.cp + 1);
+    if (g.kind === 'pubs') return crawl(game.world).pubs.filter((_, i) => !(mine.got & (1 << i))).map(p => ({ ...p, prop: 'pint' }));
     const spots = patchOf(g.seed), r = role(myId());
     if (g.caught.includes(myId())) return [];
     const out = spots.bags.filter((_, i) => !(g.bits & (1 << i))).map(b => ({ ...b, prop: 'parcel' }));
@@ -237,7 +274,7 @@ export function createModes(game) {
     /** The course as a mission step, for drawing its gates and rivals. */
     get step() {
       if (!playing() || g.ph !== 'go') return null;
-      if (g.kind === 'cops') return { kind: 'collect', r: 4, points: true };
+      if (g.kind !== 'race') return { kind: 'collect', r: g.kind === 'cops' ? 4 : PUBS.r, points: true };
       const { route, points, rivals } = course(g.route, places, pois);
       return { kind: 'path', r: RACE.r, prop: 'gate', points, route, rivals: g.order.length === 1 ? rivals : null };
     },
@@ -254,6 +291,7 @@ export function createModes(game) {
     note: () => ({ ...(ask && { gq: ask }), ...(report() && { gm: report() }), ...(hosting && g && { g }) }),
     update,
     race: route => request({ kind: 'race', route, seed: 0 }),
+    pubs: () => request({ kind: 'pubs', seed: 0 }),
     cops: () => request({ kind: 'cops', seed: 1 + Math.floor((game.clock * 997) % 60000) }),
     stop: () => request({ stop: true }),
   };

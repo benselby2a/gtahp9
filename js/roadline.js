@@ -1,0 +1,113 @@
+// Where a line on the road should run: exactly along the road from you to the next place you have
+// to be, and on to the one after that. No drawing here.
+import { route } from './world.js';
+import { nearSeg } from './util.js';
+import { questOf } from './modes.js';
+
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const lengthOf = path => path.reduce((n, p, i) => i ? n + Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]) : 0, 0);
+
+/** The nearest bit of road: which one (e), the point on it, and that point's place in the road's own list. */
+function onRoad(world, at) {
+  for (const far of [15, 60, 260, 900]) {
+    let best = null;
+    for (const s of world.roads.near(at.x, at.y, far)) {
+      const n = nearSeg(at.x, at.y, s.ax, s.ay, s.bx, s.by), d = n.d + (at.lv != null && s.lv !== at.lv ? 8 : 0);
+      if (d < far && (!best || d < best.d) && world.connected.has(s.e.a)) best = { d, e: s.e, x: n.x, y: n.y };
+    }
+    if (!best) continue;
+    const p = best.e.p;
+    let least = Infinity;
+    for (let i = 0; i + 3 < p.length; i += 2) {
+      const n = nearSeg(best.x, best.y, p[i], p[i + 1], p[i + 2], p[i + 3]);
+      if (n.d < least) { least = n.d; best.i = i / 2; best.s = i / 2 + n.t; }
+    }
+    return best;
+  }
+  return null;
+}
+
+/** Along one road from a spot on it to its far end (or its near end). */
+function toEnd(o, far) {
+  const p = o.e.p, out = [[o.x, o.y]];
+  if (far) for (let i = o.i + 1; i < p.length / 2; i++) out.push([p[i * 2], p[i * 2 + 1]]);
+  else for (let i = o.i; i >= 0; i--) out.push([p[i * 2], p[i * 2 + 1]]);
+  return out;
+}
+
+/** The shortest way by road between two spots, as [x, y] pairs that begin and end at the spots themselves. */
+export function roadLine(world, from, to) {
+  const a = onRoad(world, from), b = onRoad(world, to);
+  if (!a || !b) return [];
+  let best = null, least = Infinity;
+  const offer = path => { const n = lengthOf(path); if (n < least) { least = n; best = path; } };
+  if (a.e === b.e && (!a.e.o || a.s <= b.s)) {
+    const p = a.e.p, mid = [], up = a.s <= b.s;
+    for (let i = Math.min(a.i, b.i) + 1; i <= Math.max(a.i, b.i); i++) mid.push([p[i * 2], p[i * 2 + 1]]);
+    return [[a.x, a.y], ...(up ? mid : mid.reverse()), [b.x, b.y]];
+  }
+  // out by either end of your road and in by either end of theirs; a one-way street has only one of each
+  for (const out of a.e.o ? [true] : [true, false]) for (const back of b.e.o ? [false] : [false, true]) {
+    const way = route(world, out ? a.e.b : a.e.a, back ? b.e.b : b.e.a);
+    if (!way) continue;
+    const mid = [];
+    for (let i = 0; i < way.length; i += 2) mid.push([way[i], way[i + 1]]);
+    offer([...toEnd(a, out), ...mid, ...toEnd(b, back).reverse()]);
+  }
+  return best || [];
+}
+
+const GATE = 160;        // metres: as far apart as gates ever are
+const STRAY = 25;        // metres off the course before you are shown the way back to it
+/** The spot on a course nearest to you between two distances along it: the later one, if it goes up a road and back. */
+function along(course, at, from, to) {
+  let gone = 0, best = null;
+  for (let i = 1; i < course.length && gone <= to; i++) {
+    const [ax, ay] = course[i - 1], [bx, by] = course[i], len = Math.hypot(bx - ax, by - ay), n = nearSeg(at.x, at.y, ax, ay, bx, by), s = gone + len * n.t;
+    if (s >= from && s <= to && (!best || n.d < best.d + 0.01)) best = { d: n.d, s };
+    gone += len;
+  }
+  return best;
+}
+/** A course between two distances along it. */
+function cut(course, from, to) {
+  const out = [];
+  let gone = 0;
+  for (let i = 1; i < course.length; i++) {
+    const [ax, ay] = course[i - 1], [bx, by] = course[i], len = Math.hypot(bx - ax, by - ay), on = s => [ax + (bx - ax) * (s - gone) / len, ay + (by - ay) * (s - gone) / len];
+    if (len && gone + len >= from) {
+      if (!out.length) out.push(on(Math.max(from, gone)));
+      if (gone + len >= to) return [...out, on(to)];
+      out.push([bx, by]);
+    }
+    gone += len;
+  }
+  return [...out, course.at(-1)];
+}
+
+/** The lines to draw to the next stops: along the course, if there is one and you are on it, or else by road. */
+export function legsTo(game, me, stops) {
+  const course = questOf(game).step?.route, from = { x: me.x, y: me.y, lv: me.lv }, [next, after] = stops;
+  const gates = course && stops.every(p => p.s != null), mine = gates && along(course, me, Math.max(0, next.s - GATE), next.s);
+  const legs = [mine && mine.d < STRAY ? cut(course, mine.s, next.s) : roadLine(game.world, from, next)];
+  if (after) legs.push(gates ? cut(course, next.s, after.s) : roadLine(game.world, next, after));
+  return legs;
+}
+
+/** The next place that the race, game or mission in hand wants you, and the one after: none, one or two. */
+export function nextStops(game, me) {
+  const quest = questOf(game), left = [...quest.targets()];
+  if (!left.length || game.modes.on && game.modes.state.kind === 'cops') return [];
+  const step = quest.step;
+  if (step?.kind === 'path') {
+    const at = game.modes.on ? game.modes.run.bits : game.story.state.bits;
+    return step.points.slice(at, at + 2);
+  }
+  // in any order: the nearest, then the nearest to that
+  const out = [];
+  for (let at = me; left.length && out.length < 2; at = out.at(-1)) {
+    left.sort((p, q) => dist(p, at) - dist(q, at));
+    out.push(left.shift());
+  }
+  return out;
+}

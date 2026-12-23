@@ -2,6 +2,7 @@
 // Worked out from the map and the shared seed, so every device has the same. No drawing here.
 import { SEED } from './util.js';
 import { RIVALS } from './missiondata.js';
+import { onRoadNear } from './pilot.js';
 
 export const RACE = { count: 3, gate: 120, r: 16, patience: 90, longest: 900 };
 export const COPS = {
@@ -13,6 +14,34 @@ export const COPS = {
 };
 export const ROUTES = ['five', 'loop', 'dash'];
 const LAPS = { loop: 3 };
+/** As many as you can in the time, in any order. rivals: how many each of the committee manages. */
+export const PUBS = {
+  time: 180, r: 13, grace: 1, rivals: [5, 7, 9],
+  names: ['Royal Saracens Head', 'The Greyhound', 'The White Hart', 'The Old Swan', 'The White Horse', 'Charles Dickens', 'Crazy Bear',
+    'Cha Cha Cha Restaurant & Tapas Bar', 'Tapori Curry Bar', 'The Beech House', 'The Chiltern', 'The Royal Standard Of England', 'Stix Bar'],
+};
+const crawls = new WeakMap();
+/** { start: { x, y, a }, pubs: [{ x, y, name }] }: the road outside each. */
+export function crawl(world) {
+  const map = world.map;
+  let made = crawls.get(world);
+  if (made) return made;
+  const { church, station } = map.pois, called = b => [b.n, b.s?.[0], ...(b.m || []).map(m => m[0]), ...(b.u || [])];
+  const pubs = PUBS.names.map(name => {
+    let best = null, least = Infinity;
+    for (const b of map.buildings) {
+      if (!called(b).includes(name)) continue;
+      let x = 0, y = 0;
+      for (let i = 0; i < b.p.length; i += 2) { x += b.p[i] * 2 / b.p.length; y += b.p[i + 1] * 2 / b.p.length; }
+      const d = Math.hypot(x - station.x, y - station.y);      // the Chiltern has two buildings: the one by the station
+      if (d < least) { least = d; best = onRoadNear(world, x, y); }
+    }
+    return best && { x: best.x, y: best.y, name: name.replace(/ Restaurant.*/, '') };
+  }).filter(Boolean);
+  crawls.set(world, made = { start: onRoadNear(world, church.x - 260, church.y - 80), pubs });
+  return made;
+}
+
 
 const cache = new WeakMap();
 /** { route: [x, y] pairs, points: checkpoints in order, rivals, laps } */
@@ -30,8 +59,7 @@ export function course(id, places, pois) {
   const laps = LAPS[id] || 1;
   let route = line;
   for (let i = 1; i < laps; i++) route = route.concat(line.slice(1));
-  const [x, y] = route[route.length - 1];
-  return made[id] = { route, points: [...places.along(route, RACE.gate), { x, y }], rivals: RIVALS, laps };
+  return made[id] = { route, points: places.along(route, RACE.gate, true), rivals: RIVALS, laps };
 }
 
 /** Where cops and robbers starts, hides its loot and gets away. seed picks the bags. */

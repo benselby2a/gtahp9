@@ -40,6 +40,11 @@ const PROPS = {
     s.post(0.08, 0, 0.14, 0.14, 0.28, 0.42, 0xf3f1ea, 8, 0.6); s.post(0, 0, 0.19, 0.19, 0.52, 0.98, 0xd8433b, 8, 0.05);
   }),
   parcel: () => solid(s => { s.box(0, 0.35, 0, 0.7, 0.6, 0.7, 0xc29a62, 0xd8b27a); s.box(0, 0.67, 0, 0.74, 0.04, 0.16, 0xd8433b); }),
+  // a pint big enough to steer by
+  pint: () => solid(s => {
+    s.post(0, 0, 0.62, 0.5, 0, 1.75, 0xd98a1c, 12); s.post(0, 0, 0.66, 0.66, 1.75, 2.15, 0xfff6e0, 12);
+    s.box(0.82, 1.45, 0, 0.42, 0.16, 0.2, 0xf3f1ea); s.box(0.82, 0.6, 0, 0.42, 0.16, 0.2, 0xf3f1ea); s.box(1.0, 1.02, 0, 0.16, 1, 0.2, 0xf3f1ea);
+  }),
   loco: () => solid(s => {
     s.box(0, 0.22, 0, 1.3, 0.16, 0.6, 0x2a2830); s.box(-0.36, 0.55, 0, 0.45, 0.55, 0.56, 0xd8433b, 0x2b2233);
     s.post(0.2, 0, 0.24, 0.24, 0.3, 0.72, 0x2f7a46, 10); s.post(0.45, 0, 0.09, 0.12, 0.72, 1.02, 0x2a2830, 8);
@@ -87,7 +92,7 @@ export function createStoryView(scene, game) {
   // markers on the ground where the step wants you
   const ringGeometry = new THREE.RingGeometry(0.82, 1, 28).rotateX(-Math.PI / 2);
   const ringLook = new THREE.MeshBasicMaterial({ color: 0xffd45c, transparent: true, opacity: 0.8, depthTest: false });
-  const marks = Array.from({ length: 10 }, () => {
+  const marks = Array.from({ length: 14 }, () => {
     const ring = new THREE.Mesh(ringGeometry, ringLook);
     ring.renderOrder = 60; ring.visible = false;
     scene.add(ring);

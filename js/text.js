@@ -75,24 +75,34 @@ export const ROAD_CLOSED = [
 
 export const SIGNS = [
   'Polite notice: this is the second notice.',
+  'Private road. Private verge. Private opinions.',
   'Free range eggs. The hens have been told.',
   'Lost: one tortoise. Last seen Tuesday, so can’t be far.',
+  'Farm shop. Eggs: £9. Honesty box: contactless only.',
   'Please drive slowly. Marjorie is writing it down.',
   'Church fête Saturday. Bring a chair. Not ours.',
+  'Polite request: please admire the wisteria.',
   'No ball games. No games. No.',
   'Best Kept Verge 1987. Never forget.',
+  'Lost: one drone. Found: one very cross swan.',
   'Slow: ducks with strong opinions.',
   'Neighbourhood Watch. We are, constantly.',
+  'Slow down. Property prices are sleeping.',
   'Do not feed the goose. He will take it anyway.',
   'Parking for residents, their guests and nobody else’s guests.',
+  'Artisan car boot sale. Boots by appointment.',
   'Jumble sale: all jumble must be of a high standard.',
   'Cake stall closed. Joan has been baking.',
+  'Wine club tonight. Book club cancelled. Same people.',
   'Speed bumps cancelled after speed bump meeting.',
   'Yoga moved to the hall. The hall has not been told.',
+  'Planning notice: conservatory. Objections: yes.',
   'Would the owner of the gazebo please explain.',
   'Allotment waiting list: 14 years. Be brave.',
+  'Residents only. You know who you are. So do we.',
   'Quiet please: committee sulking.',
   'Ramblers meet Thursdays. Or wander off.',
+  'Pop-up cheese shop. Popped down for lunch.',
   'Vote YES to the new bench. Or NO. Just vote.',
   'Danger: low-flying cricket balls.',
   'Please do not lean on the historic wall. It leans enough.',
@@ -152,6 +162,16 @@ export const SHOUTS = [
   'Do you mind? I’m indicating.',
   'My quiche was on that seat!',
   'Honestly. In daylight.',
+  'I’ve got a roof box! And I’ll use it!',
+  'That’s a lease car, you animal!',
+  'You’ve spilled my kombucha!',
+  'We’re late for Mandarin!',
+  'There’s a cello in the back!',
+  'I had RIGHT of WAY. And right of lawn!',
+  'My other car’s even crosser!',
+  'I’m on the school run! At a weekend!',
+  'You’ve set off my heated seats!',
+  'Oh, well DONE. Slow clap.',
 ];
 export const ARGUE = [
   'Right. I’m writing your number down.',
@@ -162,6 +182,12 @@ export const ARGUE = [
   'You’ve had my mirror AND my faith.',
   'We’ll see what the committee says.',
   'I was in a perfectly good mood.',
+  'I’m a very calm person. ASK ANYONE.',
+  'I shall be writing to The Times.',
+  'My husband’s a barrister. Well, a barista.',
+  'We’ll swap details. And Christmas cards.',
+  'I’ve got a dashcam and a grudge.',
+  'With the greatest respect. And I mean none.',
 ];
 
 // From a driver whose car you have just taken.
@@ -172,24 +198,31 @@ export const JACKED = [
   'The seat’s set just how I like it!',
   'I’m telling Marjorie!',
   'Mind the clutch. It’s shy.',
+  'There’s a cool bag in there! With good cheese!',
+  'At least take your shoes off!',
+  'Leave the National Trust sticker alone!',
+  'The boot’s full of recycling! Thank you!',
+  'I’ve got a parking permit for that until March!',
+  'Don’t change the station! It’s The Archers!',
 ];
 
 /** Said by wardens, officers, crews and the dog, over their heads. */
 export const UNIT_LINES = {
-  warden: ['Excuse me! EXCUSE me!', 'I have a clipboard!', 'Stop, in the name of the parish!', 'You can’t leave that there.'],
-  officer: ['Stop there. I’ve got paperwork.', 'Don’t make me run. I’ve had a pasty.', 'PC Dabney says stop!', 'Come along. My tea’s going cold.'],
-  medic: ['On a scale of one to ten, how much fuss?', 'Don’t move. You’ll spoil my notes.', 'Have you had a sit down?'],
-  fireman: ['It’s the same car. It’s always the same car.', 'Stand back. Further. Bit more.', 'Who had the barbecue?'],
+  warden: ['Excuse me! EXCUSE me!', 'I have a clipboard!', 'Stop, in the name of the parish!', 'You can’t leave that there.', 'Is that a residents’ bay I see before me?', 'Two wheels on the kerb. TWO.'],
+  officer: ['Stop there. I’ve got paperwork.', 'Don’t make me run. I’ve had a pasty.', 'PC Dabney says stop!', 'Come along. My tea’s going cold.', 'We don’t have crime here. Look at the hanging baskets.', 'Now then. Think of the property prices.'],
+  medic: ['On a scale of one to ten, how much fuss?', 'Don’t move. You’ll spoil my notes.', 'Have you had a sit down?', 'It’s a sprained dignity. Very common round here.'],
+  fireman: ['It’s the same car. It’s always the same car.', 'Stand back. Further. Bit more.', 'Who had the barbecue?', 'It’s always the wood-fired pizza oven.'],
   dog: ['WOOF!', 'Woof. Woof woof.'],
 };
 /** From drivers pulling over for a siren. */
-export const YIELD = ['After you! No, after you!', 'I’m pulling over! I’m pulling over!', 'Off you pop! Mind how you go!'];
+export const YIELD = ['After you! No, after you!', 'I’m pulling over! I’m pulling over!', 'Off you pop! Mind how you go!', 'I’m on the verge! In both senses!', 'It’s all right, we pay our council tax!'];
 
 export const WANTED_NAMES = ['', 'Tutting', 'Strongly Worded Letter', 'Neighbourhood Watch', 'Actual Police', 'Front Page of the Local Paper'];
-export const WANTED_GONE = ['They’ve stopped for a cup of tea.', 'Everyone has lost interest. It’s lunch.', 'The committee has moved on to bins.'];
+export const WANTED_GONE = ['They’ve stopped for a cup of tea.', 'Everyone has lost interest. It’s lunch.', 'The committee has moved on to bins.', 'Somebody’s asked for planning permission. You’re old news.', 'It’s been forgiven, but it will be mentioned at Christmas.'];
 export const ARRESTED = [
   'You have been fined £{n} and made treasurer.', 'PC Dabney has filled in a form. It cost you £{n}.',
   'Fined £{n}. The police station thanks you for your custom.', 'You are bound over to judge the marrows. Also £{n}.',
+  'Fined £{n}, and your name has come up at book club.', 'Released with a caution and a leaflet about composting. £{n}.',
 ];
 export const HOSPITAL = [
   'The nurse says you’ll be fine. Joan has sent a cake. The nurse says to reconsider. Bill: £{n}.',
@@ -219,11 +252,19 @@ export const BANGS = {
 export const MODE_UI = {
   games: 'Races and games',
   start: 'Start', clear: 'Clear', waypoint: 'Your waypoint',
-  legend: { mission: 'New mission', job: 'Side job', race: 'Race', cops: 'Cops and robbers', stunt: 'Stunts', fair: 'Fair' },
+  legend: { mission: 'New mission', job: 'Side job', race: 'Race', pubs: 'The pub dash', cops: 'Cops and robbers', stunt: 'Stunts', fair: 'Fair' },
   short: 'Games',
   close: 'Close',
   stop: 'Stop the game',
   routes: { five: '5K race', loop: 'Old Town loop, 3 laps', dash: 'Holtspur dash' },
+  pubRace: 'The pub dash',
+  pubAbout: 'Three minutes. As many pubs and bars as you can, in any order. You’re driving, so it’s lime and soda.',
+  pubs: 'Pubs: {n}/{of}. Any order',
+  pubIn: ['{pub}: one lime and soda, please.', '{pub}: just the crisps, thanks.', '{pub}: “We do a lovely Sunday roast.”',
+    '{pub}: “Have you booked?”', '{pub}: in, wave, out.', '{pub}: “Dog friendly. People, less so.”'],
+  pubOut: 'Your car has been barred.',
+  pubOver: 'Time, ladies and gentlemen, please!',
+  onePub: '{n} pub', manyPubs: '{n} pubs',
   cops: 'Cops and robbers',
   copsAbout: 'Robbers grab 4 loot bags and get away. Police stop beside them to arrest. 5-minute rounds, then swap.',
   needFriend: 'Needs at least one friend in your room.',

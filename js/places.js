@@ -115,18 +115,20 @@ export function createPlaces(world, start) {
     }
   }
 
-  /** Checkpoints every so often along a road path. */
-  function along(points, every) {
+  /** Checkpoints every so often along a road path. s: how far round each is. end: one at the finish too. */
+  function along(points, every, end = false) {
     const out = [];
-    let left = every;
+    let left = every, gone = 0;
     for (let i = 1; i < points.length; i++) {
       const [ax, ay] = points[i - 1], [bx, by] = points[i], len = Math.hypot(bx - ax, by - ay);
       while (left < len) {
-        out.push({ x: ax + (bx - ax) * left / len, y: ay + (by - ay) * left / len });
+        out.push({ x: ax + (bx - ax) * left / len, y: ay + (by - ay) * left / len, s: gone + left });
         left += every;
       }
       left -= len;
+      gone += len;
     }
+    if (end) out.push({ x: points.at(-1)[0], y: points.at(-1)[1], s: gone });
     return out;
   }
 
@@ -142,8 +144,7 @@ export function createPlaces(world, start) {
       return fiveLine ||= ROUTE_5K.map(([lo, la]) => [(lo - lon) * kx, (lat - la) * ky]);
     },
     get fiveK() {
-      const pts = this.fiveKLine, [x, y] = pts[pts.length - 1];
-      return fiveK ||= [...along(pts, 160), { x, y }];
+      return fiveK ||= along(this.fiveKLine, 160, true);
     },
     /** The film studios' course: gates on the roads round the school. */
     get stunt() {

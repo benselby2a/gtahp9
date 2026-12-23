@@ -1,22 +1,24 @@
-// The faint blue line along the road to your waypoint, or to where the job in hand wants you.
+// The blue line along the road to your waypoint, or to where the race or job in hand wants you,
+// with a fainter one on to the place after that.
 import * as THREE from '../lib/three.module.min.js';
 import { heightAt } from './deckheight.js';
 import { levelFor } from './world.js';
 
 const WIDE = 1.3, STEP = 3;      // metres
+const LEGS = [{ color: 0x3aa0ff, opacity: 0.6 }, { color: 0x9fd2ff, opacity: 0.35 }];
 
 export function createRouteLine(scene, game) {
-  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0x3aa0ff, transparent: true, opacity: 0.45,
-    depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-  mesh.frustumCulled = false;
-  mesh.visible = false;
-  scene.add(mesh);
+  const meshes = LEGS.map(look => {
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ ...look, transparent: true,
+      depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    scene.add(mesh);
+    return mesh;
+  });
   let drawn = null;
 
-  /** path: [x, y] pairs, or null. Only rebuilt when it is a new one. */
-  return path => {
-    if (path === drawn) return;
-    drawn = path;
+  function lay(mesh, path) {
     mesh.visible = !!path && path.length > 1;
     if (!mesh.visible) return;
     const at = [];
@@ -34,5 +36,12 @@ export function createRouteLine(scene, game) {
     }
     mesh.geometry.dispose();
     mesh.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  }
+
+  /** legs: up to two paths of [x, y] pairs, or null. Only rebuilt when they are new ones. */
+  return legs => {
+    if (legs === drawn) return;
+    drawn = legs;
+    meshes.forEach((mesh, i) => lay(mesh, legs?.[i]));
   };
 }

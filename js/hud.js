@@ -4,7 +4,7 @@ import { UI, MODE_UI } from './text.js';
 import { STORY_UI } from './storytext.js';
 import { COLOURS, cleanColour } from './protocol.js';
 import { streetAt, DRIVE } from './world.js';
-import { roadPath } from './pilot.js';
+import { legsTo, nextStops } from './roadline.js';
 import { marks, badge, pin, LOOK, ARRIVED } from './mapmarks.js';
 import { settings } from './settings.js';
 import { atShop, atGarage, repairCost } from './shop.js';
@@ -46,43 +46,36 @@ function drawMap(map) {
 
 /** guide() is where the first-time help wants you, or null: a route there is drawn on the maps. */
 export function createHud(game, fps, guide = () => null) {
-  let route = [], routed = 0, line = null;     // line: the road part of the way, drawn in the world
+  let route = [], routed = 0, line = null;     // line: the way to the next place and the one after, drawn in the world
   let aim = '', leading = false;               // leading: to a waypoint or a job, not just the first-time help
   // where you tapped on the big map: { x, y, name, kind }
   let waypoint = null;
   function setWaypoint(to) { waypoint = to; routed = 0; }
-  /** The nearest place the mission or job in hand wants you, if it has one. */
-  function wanted(me) {
-    if (game.modes.on) return null;
-    let best = null, least = Infinity;
-    for (const t of game.story.targets()) {
-      const d = Math.hypot(t.x - me.x, t.y - me.y);
-      if (d < least) { least = d; best = t; }
-    }
-    return best;
-  }
   function plan(dt) {
-    const me0 = game.car || game.person;
-    if (waypoint && Math.hypot(waypoint.x - me0.x, waypoint.y - me0.y) < ARRIVED) { setWaypoint(null); route = []; }
-    const job = !waypoint && wanted(me0), to = waypoint || job || guide();
-    if (!to) { route = []; routed = 0; line = null; leading = false; return; }
+    const me = game.car || game.person, racing = game.modes.on && game.modes.state.kind !== 'cops';
+    if (waypoint && Math.hypot(waypoint.x - me.x, waypoint.y - me.y) < ARRIVED) { setWaypoint(null); route = []; }
+    // a race comes before a waypoint; otherwise you choose where you are going
+    const stops = waypoint && !racing ? [waypoint] : nextStops(game, me), help = !stops.length && guide();
+    if (help) stops.push(help);
+    if (!stops.length) { route = []; routed = 0; line = null; leading = false; return; }
     // a new place to go is planned for at once
-    const key = `${Math.round(to.x / 20)},${Math.round(to.y / 20)}`;
+    const key = stops.map(s => `${Math.round(s.x / 20)},${Math.round(s.y / 20)}`).join();
     if (key !== aim) { aim = key; routed = 0; }
     if ((routed -= dt) > 0) return;
     routed = 1;
-    const me = game.car || game.person, way = Math.hypot(to.x - me.x, to.y - me.y) > 40 ? roadPath(game.world, me.x, me.y, to.x, to.y) : [];
-    route = [[me.x, me.y], ...way, [to.x, to.y]];
-    leading = !!(waypoint || job);
-    line = leading ? way : null;
+    const legs = legsTo(game, me, stops);
+    route = [[[me.x, me.y], ...legs[0], [stops[0].x, stops[0].y]], ...(legs[1] ? [legs[1]] : [])];
+    leading = !help;
+    line = leading ? legs : null;
   }
-  /** In the maps' own picture pixels. */
+  /** In the maps' own picture pixels: the way to the next place, over a paler one to the place after. */
   function drawRoute(c, width) {
-    if (route.length < 2) return;
-    c.beginPath();
-    route.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo']((x - picture.x0) * SCALE, (y - picture.y0) * SCALE));
-    c.lineJoin = c.lineCap = 'round';
-    for (const [w, colour] of [[width * 1.7, '#2b2233'], [width, leading ? '#14c8e8' : '#ffb000']]) { c.lineWidth = w; c.strokeStyle = colour; c.stroke(); }
+    for (let k = route.length - 1; k >= 0; k--) {
+      c.beginPath();
+      route[k].forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo']((x - picture.x0) * SCALE, (y - picture.y0) * SCALE));
+      c.lineJoin = c.lineCap = 'round';
+      for (const [w, colour] of [[width * 1.7, '#2b2233'], [width, !leading ? '#ffb000' : k ? '#a9dfe9' : '#14c8e8']]) { c.lineWidth = w; c.strokeStyle = colour; c.stroke(); }
+    }
   }
   const picture = drawMap(game.world.map);
   const mini = $('mini'), big = $('bigmap'), bigCanvas = $('bigcanvas'), street = $('street'), button = $('getin');

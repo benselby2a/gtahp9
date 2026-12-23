@@ -1,6 +1,6 @@
 // What races and cops and robbers put on the screen: the menu, the goal bar's words and results.
 import { MODE_UI as T } from './text.js';
-import { ROUTES, RACE, COPS, course } from './modedata.js';
+import { ROUTES, RACE, COPS, PUBS, course, crawl } from './modedata.js';
 import { rival } from './missions.js';
 
 const $ = id => document.getElementById(id);
@@ -24,6 +24,12 @@ export function modeGoal(game) {
       note = fill(T.place, { n: ahead + 1, of: rivals.length + 1 });
     }
     return { text: fill(T.race, { route: T.routes[g.route].split(',')[0], n: mine.cp, of: points.length }), note };
+  }
+  if (g.kind === 'pubs') {
+    const mine = modes.progress, of = crawl(game.world).pubs.length, wait = RACE.count - since;
+    const toast = mine.last && game.clock - mine.last.at < 3 && fill(T.pubIn[mine.cp % T.pubIn.length], { pub: mine.last.name });
+    return { text: mine.out ? T.pubOut : toast || fill(T.pubs, { n: mine.cp, of }),
+      note: wait > 0 ? String(Math.ceil(wait)) : wait > -1.5 ? T.go : clockface(Math.max(0, RACE.count + PUBS.time - since)) };
   }
   const me = game.share?.id || 1, side = modes.role(me), took = modes.took;
   const wait = COPS.count + (side === 'police' ? COPS.lead : 0) - since;
@@ -57,6 +63,8 @@ export function createModeHud(game, { caught, closeMap }) {
     box.append(el('h2', T.games));
     for (const id of ROUTES) button(T.routes[id], () => modes.race(id));
     box.append(el('p', T.raceAbout));
+    button(T.pubRace, () => modes.pubs());
+    box.append(el('p', T.pubAbout));
     const company = [...(game.share?.peers.values() || [])].some(p => p.shown);
     button(T.cops, () => modes.cops()).disabled = !company;
     box.append(el('p', company ? T.copsAbout : `${T.copsAbout} ${T.needFriend}`));
@@ -80,12 +88,13 @@ export function createModeHud(game, { caught, closeMap }) {
     // nothing to say about a game this device never saw running
     if (!before.startsWith(`${g.n}:`) || !(myId() in g.scores)) return;
     if (g.why === 'stopped') return caught(T.games, T.stopped);
-    if (g.why === 'wrecked' && g.kind === 'race') return caught(T.result, T.wrecked);
+    if (g.why === 'wrecked' && g.kind !== 'cops') return caught(T.result, T.wrecked);
     if (g.kind === 'race') {
       const lines = g.done.map(([id, t], i) => `${i + 1}. ${nameOf(id)}  ${clockface(t)}`);
       const late = [...g.ids, ...(g.order.length === 1 ? [-1, -2, -3] : [])].filter(id => !g.done.some(d => d[0] === id));
       return caught(T.result, [...lines, ...late.map(id => `${nameOf(id)}  ${T.noTime}`)].join('\n'));
     }
+    if (g.kind === 'pubs') return caught(T.pubOver, g.done.map(([id, n], i) => `${i + 1}. ${nameOf(id)}  ${fill(n === 1 ? T.onePub : T.manyPubs, { n })}`).join('\n'));
     if (g.ph === 'over') caught(T.winner[g.win], `${fill(T.round, { n: g.round + 1, of: g.rounds })}. ${T.why[g.why]}\n${scores(g)}`);
     else caught(T.over, scores(g));
   }
