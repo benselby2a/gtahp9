@@ -34,7 +34,7 @@
 
 ## Known oddities
 - Drawing at full detail: about 200 calls, 400k triangles, plus the shadow maps. Left alone: animals check every car each step; `map.js` (950 KB) and three.js load in full.
-- A few police tests in `tests/trouble.test.js` fail now and then (officers spawn with `Math.random`); 24 of 24 runs passed on 2026-12-22.
+- A few police tests in `tests/trouble.test.js` fail now and then (officers spawn with `Math.random`); one spot they miss about half the time, as before the trees (measured 2026-12-23).
 - Computer racers drive through traffic. Weapons are not saved. People pick paths simply. Each device runs its own police, rescue, computer dodgems, followers and spilled food.
 
 Cloudflare builds `gtahp9` (rooms only) from `main`; `js/route5k.js` comes from `tools/route-5k.json`.

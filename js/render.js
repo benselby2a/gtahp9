@@ -154,8 +154,8 @@ export function createRenderer(canvas, game) {
     const x = lerp(me.px, me.x, blend), y = lerp(me.py, me.y, blend);
     ring.position.set(x, heightAt(x, y, me.lv) + 0.1, y);
     ring.scale.setScalar(car ? car.spec.len * 0.55 : 1);
-    // the ring also finds your car under a tree, or behind a house between it and the camera
-    ring.visible = !view.chase && (!car || hidden(x, y));
+    // the ring finds you under a tree, or behind a house between you and the camera
+    ring.visible = !view.chase && hidden(x, y);
 
     rig.update(x, y, me, car, me.pa + wrap(me.a - me.pa) * blend, dt);
 
