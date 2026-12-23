@@ -179,10 +179,10 @@ async function start() {
   again.textContent = MAKER.newGame;
   let sure = false;
   again.addEventListener('click', () => {
-    if (!sure) { sure = true; again.textContent = MAKER.newSure; return; }
-    sure = false;
-    again.textContent = MAKER.newGame;
-    startAgain();
+    sure = !sure;
+    again.textContent = sure ? MAKER.newSure : MAKER.newGame;
+    $('pair').classList.toggle('asking', sure);
+    if (!sure) startAgain();
   });
 
   let onSomebody = false;       // the mouse went down on a person, not on the ground

@@ -58,12 +58,15 @@ h1 { margin: 0; font-size: clamp(36px, 12vw, 58px); line-height: 1.05; color: #f
 
 .card button.second { margin-top: 10px; background: #4a3d5c; font-size: 16px; }
 #rejoin { margin-top: 16px; font-size: 20px; padding: 8px 28px; background: #2f8f55; }
-#friends { display: block; margin-inline: auto; }
+#pair { display: flex; gap: 10px; justify-content: center; }      /* new game and friends, side by side */
+#pair button { flex: 0 1 50%; padding-inline: 8px; }
+#pair.asking { flex-wrap: wrap; row-gap: 0; }      /* the warning needs a row to itself */
+#pair.asking #newgame { flex-basis: 100%; padding-inline: 20px; }
 #lobby { display: grid; gap: 10px; justify-items: center; margin-top: 12px; }
 #lobby input { font: inherit; font-size: 18px; border: 3px solid #fff; border-radius: 10px; padding: 8px 10px; width: 100%; max-width: 220px; text-align: center; user-select: text; -webkit-user-select: text; }
 #joinform { display: flex; gap: 8px; justify-content: center; }
 #joinform input { max-width: 120px !important; letter-spacing: 3px; }
-#swatches { display: flex; gap: 8px; }
+#swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .swatch { min-width: 36px; min-height: 36px; width: 36px; padding: 0; border-color: transparent; }
 .swatch[aria-pressed="true"] { border-color: #fff; transform: scale(1.15); }
 #title { touch-action: pan-y; place-items: safe center; }
