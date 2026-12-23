@@ -13,6 +13,7 @@
 - A failed mission offers Try again (back beside its giver). Driving jobs, races and cops and robbers end if your car is destroyed. Settings: Mission log. ! marks who has a job.
 - Player steering is eased (`HANDLING` in `js/vehicles.js`). Nothing steers for you (the user asked). On foot: quick starts, a run that gathers (`WALK`), a stick whose centre follows the thumb, blows that step in, stop time for an instant and queue early taps.
 - People are one jointed skin each (`js/bodies.js`, about 10,000 triangles, crowds fewer), moved by `js/moves.js`. Feet are planted (`js/stride.js`), blows land when they arrive (`moveFor` in `js/weapons.js`), and everybody staggers, falls and gets up (`js/knocks.js`). 13 weapons, about 250 lying about (`js/armoury.js`). One thumb walks and drives (`js/input.js`); easy controls slow for bends (`HANDLING` in `js/vehicles.js`); blows go to whoever is locked on (`js/lockon.js`). You can’t walk through people (`js/crowd.js`).
+- Pause button (Escape, or Start on a gamepad): carry on, settings, main menu. The game waits behind the title screen; in a room it can’t stop, and Main menu leaves the room.
 - Solo games carry on where you left off (`js/resume.js`); a mission under way starts again.
 - Fewer cars out of the Old and New Town, side streets especially (`TRAFFIC.outside`, `quiet`).
 - Camera button (C) swaps between above and behind you (`js/camera.js`); bridges climb (`js/deckheight.js`). Models are smooth-shaded (`turned`, `ball`, `soft` in `js/shapes.js`): about 8,000 triangles a car; far trees less.
@@ -26,8 +27,7 @@
 
 ## Waiting on the user
 - Playtest on a real iPhone: frame rate, sound, the new controls. No performance work has been measured on a phone.
-- Whether to add: rewards per mission, saved weapons, a real radio station.
-- A real game of cops and robbers; stage 2's second-device drive on the live site.
+- Whether to add: rewards per mission, saved weapons, a real radio station. A real game of cops and robbers; stage 2's second-device drive on the live site.
 
 ## Not yet confirmed
 - No mission played through by hand. A first-time player has not tried mission 1.

@@ -121,7 +121,7 @@ export function createSettingsView(game) {
     root.hidden = !on;
     if (on) draw();
   }
-  for (const id of ['titlesettings', 'mapsettings']) {
+  for (const id of ['titlesettings', 'mapsettings', 'pausesettings']) {
     $(id).textContent = T.title;
     $(id).addEventListener('click', () => open(true));
   }

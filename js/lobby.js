@@ -122,7 +122,7 @@ export function createLobby(share, play, you) {
 
   return {
     send: data => net?.send(data),
-    refresh: panel, before,
+    refresh: panel, before, leave,
     get offered() { return offer ? $('rejoin') : null; },
   };
 }
