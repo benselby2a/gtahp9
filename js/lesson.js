@@ -1,5 +1,5 @@
 // The first job of a new game, which shows you the controls one at a time: drive to the car park
-// behind the bakery, see off the man who is waiting there, and fetch a croissant. What to say next, and the man himself.
+// behind the bakery, see off the man who is waiting there, and take a croissant back to Marjorie. What to say next, and the man himself.
 // No words and no drawing here: see HELP in noticetext.js.
 import { running } from './missions.js';
 import { inSight } from './wanted.js';
@@ -11,6 +11,7 @@ export const LESSON = {
   tips: [[14, 'drive'], [22, 'brake'], [30, 'camera'], [38, 'map'], [46, 'horn']],      // seconds at the wheel, and what is said until then
   walk: 9,              // metres on foot before anybody turns up
   arrive: 90,           // metres off when told to slow down
+  home: 30,             // metres from Marjorie when told to get out and walk up to her
   stuck: 4,             // seconds nearly still before mentioning reverse
   from: 21, lost: 28,   // metres: how far off he starts, and when he has lost you
   tough: 3,             // what it takes to put him down: most people are 2
@@ -37,7 +38,7 @@ export function createLesson(game) {
   /** One fixed step of the man, while he is wanted. */
   function step(dt) {
     const s = on(), p = game.person;
-    if (!s) {
+    if (!s || s.step > 2) {
       // over: he goes about his business like anybody else
       if (thug) { thug.thug = false; if (thug.state === FIGHT) thug.state = 0; thug = null; }
       return;
@@ -82,6 +83,12 @@ export function createLesson(game) {
       if (far < LESSON.arrive) return { say: 'arrive', at };
       if (still > LESSON.stuck) return { say: 'stuck', at };
       return { say: LESSON.tips.find(([t]) => wheel < t)?.[1] || 'follow', at };
+    }
+    if (s.step === 4) {
+      const me = car || game.person, near = Math.hypot(at.x - me.x, at.y - me.y) < LESSON.home;
+      if (!car) return near ? { say: 'give', at } : { say: 'back', at: nearestCar() };
+      still = Math.hypot(car.vx, car.vy) < 0.8 ? still + dt : 0;
+      return near ? { say: 'getout', at } : { say: still > LESSON.stuck ? 'stuck' : 'home', at };
     }
     if (car) return { say: 'getout', at: null };
     if (s.step === 2 && !thug) return { say: 'shop', at };

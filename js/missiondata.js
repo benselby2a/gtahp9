@@ -33,6 +33,7 @@ export function build(id, seed, places, map) {
         { kind: 'goto', car: true, stop: true, r: 5, at: { x: park.x, y: park.y } },
         { kind: 'fight', at: door },
         { kind: 'goto', foot: true, r: 2.5, at: door, prop: 'croissant' },
+        { kind: 'goto', foot: true, r: 3, at: at.marjorie },
       ];
     }
     case 'train': return [

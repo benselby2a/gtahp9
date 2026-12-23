@@ -68,7 +68,7 @@ export const CAST = {
 export const MISSIONS = {
   first: {
     title: 'A small errand', brief: 'You’re new. Good. Fetch me an almond croissant from GAIL’s: take your car, and use the car park round the back. It is a pastry. It could not be simpler.',
-    steps: ['Get into a car', 'Park behind GAIL’s', 'Walk round to GAIL’s', 'Pick up the almond croissant'],
+    steps: ['Get into a car', 'Park behind GAIL’s', 'Walk round to GAIL’s', 'Pick up the almond croissant', 'Take it back to Marjorie'],
     done: 'One almond croissant, barely squashed. That’s how every mission goes: talk, follow the blue line, improvise. Marjorie has a proper job for you now.',
   },
   train: {
