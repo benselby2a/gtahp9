@@ -1,6 +1,7 @@
 // The character you are making, turning round in a small picture of its own.
 import * as THREE from '../lib/three.module.min.js';
-import { personModel, dropPerson, walk } from './figures.js';
+import { personModel, dropPerson } from './figures.js';
+import { walk } from './moves.js';
 import { withoutSun } from './sunlight.js';
 import { settings } from './settings.js';
 

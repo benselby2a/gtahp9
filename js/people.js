@@ -1,8 +1,13 @@
-// Walking. Fighting arrives in stage 4. No drawing here.
+// Walking and running. No drawing here.
 import { clamp, wrap, nearSeg } from './util.js';
 import { levelFor, buildingAt, insideMap } from './world.js';
 
-export const WALK = { speed: 3.6, sprint: 7, radius: 0.4, accel: 14, hedge: 0.35 };
+export const WALK = {
+  speed: 4, sprint: 7.4, radius: 0.4, hedge: 0.35,
+  // how hard your feet bite, as a share of the difference made up each second
+  start: 20, turn: 26, stop: 24, skid: 11,      // skid: pulling up from a run
+  gather: 0.35,                                  // seconds for a run to get into its stride
+};
 
 export function createPerson(x, y) {
   return { x, y, a: Math.PI / 2, lv: 0, vx: 0, vy: 0, px: x, py: y, pa: Math.PI / 2, stride: 0 };
@@ -14,10 +19,13 @@ export function stepPerson(world, p, control, cars, dt) {
   let mx = control.mx || 0, my = control.my || 0;
   const len = Math.hypot(mx, my);
   if (len > 1) { mx /= len; my /= len; }
-  const max = (control.sprint ? WALK.sprint : WALK.speed) * (p.pace || 1);
-  const k = Math.min(1, WALK.accel * dt);
+  const going = Math.hypot(p.vx, p.vy), back = going > 0.5 && len > 0.1 && (p.vx * mx + p.vy * my) < 0;
+  p.run = control.sprint && len > 0.1 ? Math.min(1, (p.run || 0) + dt / WALK.gather) : 0;
+  const max = (WALK.speed + (WALK.sprint - WALK.speed) * p.run) * (p.pace || 1);
+  const k = Math.min(1, (len < 0.1 ? (going > 5 ? WALK.skid : WALK.stop) : back ? WALK.turn : WALK.start) * dt);
   p.vx += (mx * max - p.vx) * k;
   p.vy += (my * max - p.vy) * k;
+  if (len < 0.1 && going < 0.12) p.vx = p.vy = 0;
   if (len > 0.1) p.a = wrap(Math.atan2(my, mx));
   let slow = 1;
   for (const s of world.solids.near(p.x, p.y, 1)) {

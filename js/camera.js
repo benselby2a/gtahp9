@@ -18,7 +18,7 @@ const ABOVE = { tilt: 0.88, low: 0.33, lead: 0.2, span: 19, widen: 0.6 };
 // from behind. back and up are for a car of no length; ahead is where it looks
 const BEHIND = {
   car: { back: 5.6, up: 2.8, perLength: [0.75, 0.3], ahead: 7, look: 1.1, turn: 5 },
-  foot: { back: 6.8, up: 4.2, perLength: [0, 0], ahead: 4, look: 1.7, turn: 1.9 },
+  foot: { back: 6.8, up: 4.2, perLength: [0, 0], ahead: 4, look: 1.7, turn: 2.4 },
   fov: { tall: 66, wide: 54 }, rush: 9,        // degrees, and extra at full tilt
   span: 15,                                    // name tags and the like are sized for this
   centre: 28,                                  // metres ahead of you that the detail is centred on
@@ -125,7 +125,7 @@ export function createCamera(scene, game) {
     camera.position.set(x - fx * room + jog(), view.floor + stand + jog(), y - fy * room + jog());
     camera.rotation.y = view.yaw;
     camera.rotation.x = -Math.atan2(stand - s.look - before, reach);
-    const quick = car && !settings.still ? Math.min(1, speedOf(car) / 35) : 0;
+    const quick = settings.still ? 0 : car ? Math.min(1, speedOf(car) / 35) : Math.max(0, Math.hypot(me.vx, me.vy) - 4.2) * 0.17;
     const was = rush;
     rush = lerp(rush, quick, Math.min(1, dt * 2));
     if (Math.abs(rush - was) > 0.0005 || fresh) lens();

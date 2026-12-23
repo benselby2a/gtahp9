@@ -47,7 +47,9 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/roofs.js` | pitched roofs: a ridge for each wing of a building |
 | `js/surfaces.js`, `js/sunlight.js` | brick, tiles, grass, glass and paint, worked out in the shader (`KIND`); the sun and its shadows (`sunlit`, `CASTS`) |
 | `js/buildings.js`, `js/ground.js`, `js/plants.js` | houses and shops; ground, roads and markings; trees, hedges, fences |
-| `js/cars.js`, `js/bigcars.js`, `js/figures.js` | car models, wheels and brake lights; people built from parts (`lookFor`) |
+| `js/cars.js`, `js/bigcars.js` | car models, wheels and brake lights |
+| `js/figures.js`, `js/bodies.js`, `js/moves.js` | people: looks (`lookFor`) and joints; the one skin over them; every way they move (`walk`, `ACTS`) |
+| `js/gait.js` | the weight in how you and cars move: leaning, guard, springs |
 | `js/mesh.js`, `js/shapes.js` | drawing helpers for the fixed town and for moving models |
 | `js/art.js` | signs, name tags, the ring, flying bits |
 | `js/input.js` | keyboard, touch, gamepad (mouse aim in stage 4) |

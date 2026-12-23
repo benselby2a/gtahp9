@@ -2,7 +2,8 @@
 // they get out to argue or take a parcel to a door.
 import * as THREE from '../lib/three.module.min.js';
 import { carModel, animateCar } from './cars.js';
-import { personModel, lookFor, walk, dropPerson } from './figures.js';
+import { personModel, lookFor, dropPerson } from './figures.js';
+import { walk } from './moves.js';
 import { DROP } from './drivers.js';
 import { heightAt } from './deckheight.js';
 import { lerp, wrap, clamp } from './util.js';
@@ -99,8 +100,7 @@ export function createTrafficView(scene, game) {
           d.position.set(x + cos * e.f - sin * e.s, heightAt(c.x, c.y, c.lv), y + sin * e.f + cos * e.s);
           d.rotation.y = -(a + e.a);
           s.parcel.visible = !!e.parcel;
-          walk(d, time * 3, e.moving ? 3 : 0);
-          if (e.angry) d.userData.arms.forEach((arm, i) => { arm.rotation.z = 2.2 + Math.sin(time * 11 + i * 2) * 0.5; });
+          walk(d, time * 3, e.moving ? 3 : 0, { act: e.angry ? 'rage' : null });
         } else if (s.driver) s.driver.visible = false;
       }
       for (const [slot, s] of slots) {
@@ -111,7 +111,7 @@ export function createTrafficView(scene, game) {
       for (let i = thrown.length - 1; i >= 0; i--) {
         const t = thrown[i];
         t.left -= dt;
-        t.model.userData.arms.forEach((arm, n) => { arm.rotation.z = 2.2 + Math.sin(time * 11 + n * 2) * 0.5; });
+        walk(t.model, 0, 0, { act: 'rage' });
         if (t.left <= 0) { scene.remove(t.model); dropPerson(t.model); thrown.splice(i, 1); }
       }
       for (const [car, left] of flashes) {

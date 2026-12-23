@@ -9,13 +9,14 @@ export function createInput(root) {
   const stick = root.querySelector('#stick'), knob = root.querySelector('#knob');
   const rim = root.querySelector('#wheel svg');
   const TURN = 110;       // degrees the drawn wheel goes at full lock
-  const RADIUS = 56;
+  // on foot: how far the knob goes, how much of that does nothing, and how much is a full walk
+  const RADIUS = 46, DEAD = 0.14, FULL = 0.55;
   // how quickly the steering answers
   const STEER = {
-    lock: 90,        // drag this far sideways for full steering
+    lock: 74,        // drag this far sideways for full steering
     curve: 1.3,      // above 1, small drags and small stick movements steer gently
-    keyStart: 0.25,  // share of full lock the moment a key goes down
-    keyFull: 0.4,    // seconds of holding it to reach full lock
+    keyStart: 0.35,  // share of full lock the moment a key goes down
+    keyFull: 0.28,   // seconds of holding it to reach full lock
   };
   const curved = v => Math.sign(v) * Math.abs(v) ** STEER.curve;
   let keySteer = 0, readAt = performance.now();
@@ -70,7 +71,12 @@ export function createInput(root) {
       return;
     }
     const d = Math.hypot(dx, dy);
-    if (d > RADIUS) { dx *= RADIUS / d; dy *= RADIUS / d; }
+    // the centre comes along behind the thumb, so turning back answers at once
+    if (d > RADIUS) {
+      dx *= RADIUS / d; dy *= RADIUS / d;
+      s.x = e.clientX - dx; s.y = e.clientY - dy;
+      stick.style.left = s.x + 'px'; stick.style.top = s.y + 'px';
+    }
     s.dx = dx / RADIUS; s.dy = dy / RADIUS;
     knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
   });
@@ -155,9 +161,10 @@ export function createInput(root) {
       rim.style.transform = `rotate(${clamp(keySteer + (g ? g.x : 0) + (s ? s.dx : 0), -1, 1) * TURN}deg)`;
     } else {
       const s = touch.stick;
-      out.mx = kx + (g ? g.x : 0) + (s ? s.dx : 0);
-      out.my = ky + (g ? g.y : 0) + (s ? s.dy : 0);
-      out.sprint = has('sprint') || !!g?.a || (!!s && Math.hypot(s.dx, s.dy) > 0.95);
+      const push = s ? Math.hypot(s.dx, s.dy) : 0, firm = push < DEAD ? 0 : Math.min(1, (push - DEAD) / (FULL - DEAD)) / push;
+      out.mx = kx + (g ? g.x : 0) + (s ? s.dx * firm : 0);
+      out.my = ky + (g ? g.y : 0) + (s ? s.dy * firm : 0);
+      out.sprint = has('sprint') || !!g?.a || (!!s && push > 0.92);
       // held down, it keeps swinging
       out.attack = has('hit') || held.has('attack') || !!g?.hit || !!click;
       out.aimAt = click;

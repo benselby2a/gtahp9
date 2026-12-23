@@ -7,7 +7,11 @@ export const KIND = { brick: 1, render: 2, tiles: 3, grass: 4, tarmac: 5, paving
 export const VERTEX = `
 #include <project_vertex>
 {
-  vec3 facing = normal;
+  #ifdef USE_SKINNING
+    vec3 facing = objectNormal;
+  #else
+    vec3 facing = normal;
+  #endif
   #ifdef USE_INSTANCING
     facing = mat3(instanceMatrix) * facing;
   #endif

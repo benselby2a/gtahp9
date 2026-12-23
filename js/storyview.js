@@ -2,7 +2,8 @@
 // gnomes, the dogs that follow you, and the Charter Fair.
 import * as THREE from '../lib/three.module.min.js';
 import { questOf } from './modes.js';
-import { personModel, lookFor, walk } from './figures.js';
+import { personModel, lookFor } from './figures.js';
+import { walk } from './moves.js';
 import { shapes, material } from './shapes.js';
 import { CASTS } from './sunlight.js';
 import { dogShape, catShape } from './folkview.js';
@@ -205,7 +206,7 @@ export function createStoryView(scene, game) {
         const dx = prop === 'casualty' || prop === 'fare' ? 2 : 0;
         m.position.set(at.x + dx, prop === 'casualty' ? 0.35 : 0, at.y);
         m.rotation.z = prop === 'casualty' ? Math.PI / 2 : 0;
-        if (prop === 'fare') m.userData.arms[1].rotation.z = 2.7 + Math.sin(time * 8) * 0.25;
+        walk(m, 0, 0, { act: prop === 'fare' ? 'hail' : prop === 'casualty' ? 'down' : prop === 'owner' ? 'rage' : null });
         return;
       }
       if (prop === 'cat') { catMesh.visible = true; catMesh.position.set(at.x + 4, 3.45, at.y); catMesh.scale.setScalar(1.6); }
@@ -281,7 +282,7 @@ export function createStoryView(scene, game) {
       if (close && !c.near) { c.line = (c.line + 1) % CAST[c.id].lines.length; c.since = time; }
       c.near = close;
       if (close && time - c.since < 4) chat.push({ id: 'k' + c.id, text: CAST[c.id].lines[c.line], x: c.at.x, y: 2.5, z: c.at.y, r: 0.8 });
-      walk(c.model, 0, 0);
+      walk(c.model, 0, 0, { act: close ? 'talk' : null });
     }
     stepProps(view);
     for (const s of [...stalls, ...garages]) {

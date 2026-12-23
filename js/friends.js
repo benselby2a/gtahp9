@@ -1,7 +1,8 @@
 // The other players on screen: their walkers and the name floating over each of them.
 import * as THREE from '../lib/three.module.min.js';
 import { nameTag } from './art.js';
-import { personModel, dropPerson, walk } from './figures.js';
+import { personModel, dropPerson } from './figures.js';
+import { walk } from './moves.js';
 import { lookOf, lookKey } from './characters.js';
 import { COLOURS } from './protocol.js';
 import { heightAt } from './deckheight.js';

@@ -29,13 +29,16 @@ export function weaponGeometry(i) {
   return cache.get(i);
 }
 
+/** Whether there is anything in the hand to hold up. */
+export const holdsWell = i => WEAPONS[i].id !== 'fist';
+
 /** The weapon in somebody's right hand: call each frame with its number (fists show nothing). */
 export function holdWeapon(model, i) {
   let m = model.userData.weapon;
   if (!m) {
     m = model.userData.weapon = new THREE.Mesh(undefined, material);
-    m.position.set(0.04, -0.58, 0.02);
-    model.userData.arms[1].add(m);
+    m.position.set(0.02, -0.36, 0);
+    model.userData.elbows[1].add(m);
   }
   m.visible = WEAPONS[i].id !== 'fist';
   if (m.visible) m.geometry = weaponGeometry(i);

@@ -6,7 +6,7 @@ import { createRenderer, LEVELS } from './render.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { createQuality } from './quality.js';
-import { unlock, hush, horn, crash, splash, alarm, beep, bark, siren, whoosh, smack, boom, fanfare } from './audio.js';
+import { unlock, hush, horn, crash, splash, alarm, beep, bark, siren, whoosh, smack, footstep, boom, fanfare } from './audio.js';
 import { createEngines } from './engines.js';
 import { createSettingsView } from './settingsview.js';
 import { settings, keep } from './settings.js';
@@ -183,7 +183,7 @@ async function start() {
     startAgain();
   });
 
-  let swing = false, wailed = 0;
+  let swing = false, wailed = 0, freeze = 0, feet = 0;
   // the nearest siren, heard now and again
   function sirens(now) {
     if (now - wailed < 650) return;
@@ -241,11 +241,17 @@ async function start() {
     const aim = controls.aimAt && view.groundAt(controls.aimAt.x, controls.aimAt.y), me = game.person;
     game.trouble.aimAt = aim ? Math.atan2(aim.y - me.y, aim.x - me.x) : null;
     if (playing && (swing || controls.attack)) game.trouble.attack = true;
-    owed = Math.min(owed + dt, 5 * STEP);
+    // everything stops dead for an instant when a blow lands (never in a room: the clocks must agree)
+    freeze -= dt;
+    owed = freeze > 0 ? 0 : Math.min(owed + dt, 5 * STEP);
     while (owed >= STEP) {
       owed -= STEP;
       stepGame(game, controls, STEP);
       swing = false;
+      if (!game.car) {
+        const run = Math.hypot(me.vx, me.vy) > 5.2, step = Math.floor(me.stride / (run ? 1.46 : 0.9));
+        if (step !== feet) { feet = step; footstep(run); }
+      }
       if (game.car?.jolt) { game.car.jolt = 0; view.jolt(); }
       for (const e of game.events) {
         view.effect(e);
@@ -256,6 +262,8 @@ async function start() {
         if (e.type === 'swing') whoosh();
         if (e.type === 'splash' && earshot(e) < 20) splash();
         if (e.type === 'thwack' || e.type === 'hurt') smack();
+        if (e.type === 'thwack' && e.yours && !settings.still) { if (!game.share.id) freeze = 0.055; navigator.vibrate?.(18); }
+        if (e.type === 'hurt' && !settings.still) navigator.vibrate?.(35);
         if (e.type === 'bang' && earshot(e) < 80) boom();
         if (e.type === 'arrested' || e.type === 'hospital') fanfare();
         trouble.event(e);

@@ -67,6 +67,7 @@ export const splash = () => noise(0, 0.3, 0.12, 1400, 'bandpass');
 export const alarm = () => { for (let i = 0; i < 4; i++) tone(880, i * 0.3, 0.15, 0.05, 'square', 660); };
 export const siren = (loud = 1) => { tone(660, 0, 0.3, 0.05 * loud, 'triangle'); tone(880, 0.3, 0.3, 0.05 * loud, 'triangle'); };
 export const whoosh = () => noise(0, 0.14, 0.09, 900, 'bandpass');
-export const smack = () => { tone(170, 0, 0.1, 0.14, 'square', 60); noise(0, 0.06, 0.15, 2000); };
+export const smack = () => { tone(170, 0, 0.1, 0.14, 'square', 60); noise(0, 0.06, 0.15, 2000); tone(95, 0, 0.13, 0.22, 'sine', 40); };
+export const footstep = run => { noise(0, 0.05, run ? 0.05 : 0.022, run ? 620 : 420); if (run) tone(80, 0, 0.05, 0.03, 'sine', 50); };
 export const boom = () => { tone(90, 0, 0.5, 0.25, 'sawtooth', 30); noise(0, 0.6, 0.35, 700); };
 export const fanfare = () => { tone(392, 0, 0.18, 0.07); tone(330, 0.2, 0.18, 0.07); tone(262, 0.4, 0.35, 0.07); };

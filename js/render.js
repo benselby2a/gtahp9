@@ -6,7 +6,8 @@ import { createCamera } from './camera.js';
 import { heightAt, slopeAt } from './deckheight.js';
 import { setBroken, nearTrees } from './plants.js';
 import { carModel, animateCar } from './cars.js';
-import { personModel, walk, dropPerson } from './figures.js';
+import { personModel, dropPerson } from './figures.js';
+import { createGait } from './gait.js';
 import { marker, debris } from './art.js';
 import { createSigns } from './signs.js';
 import { createScenery } from './scenery.js';
@@ -24,7 +25,6 @@ import { createStoryView } from './storyview.js';
 import { createRouteLine } from './routeline.js';
 import { lookOf, lookKey } from './characters.js';
 import { holdWeapon } from './weaponmodels.js';
-import { WEAPON } from './weapons.js';
 import { createSun } from './sunlight.js';
 import { hourAt, daytime } from './daynight.js';
 import { TRAFFIC } from './traffic.js';
@@ -64,6 +64,8 @@ export function createRenderer(canvas, game) {
   const scenery = createScenery(scene, game), xmas = festive(new Date()) ? createXmas(scene, game) : null;
   const night = createNight(scene, camera, town, game), bubbles = createBubbles(document.getElementById('bubbles'), camera);
 
+  const gait = createGait(game);
+
   function resize() {
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LEVELS[view.level].ratio));
     renderer.setSize(innerWidth, tall(), false);
@@ -94,6 +96,7 @@ export function createRenderer(canvas, game) {
       if (!cars[i].visible) return;
       place(cars[i], c);
       animateCar(cars[i], c, dt, LEVELS[view.level].wheels);
+      gait.sway(cars[i], c, dt);
     });
     // whoever you have made
     const who = lookKey(game.story.save);
@@ -109,16 +112,8 @@ export function createRenderer(canvas, game) {
     place(person, p);
     // a giant in the model village
     person.scale.setScalar(game.story.step?.giant && !car && Math.hypot(p.x - game.world.map.pois.bekonscot.x, p.y - game.world.map.pois.bekonscot.y) < 90 ? 3.2 : 1.25);
-    // the swing of the bat
-    const { swing, choice } = game.trouble.weapons.state;
-    holdWeapon(person, choice);
-    if (!car) walk(person, p.stride, Math.hypot(p.vx, p.vy));
-    // held out in front, where it can be seen
-    if (!car && choice !== WEAPON.fist) person.userData.arms[1].rotation.z = 0.9;
-    const punching = !car && swing > 0 && choice === WEAPON.fist;
-    person.userData.arms[1].scale.y = punching ? 1.4 : 1;
-    // a punch goes straight out; anything held comes down from overhead
-    if (!car && swing > 0) person.userData.arms[1].rotation.z = punching ? Math.PI / 2 : 0.4 + swing * 9;
+    holdWeapon(person, game.trouble.weapons.state.choice);
+    if (!car) gait.you(person, p, dt);
     const me = car || p;
     const x = lerp(me.px, me.x, blend), y = lerp(me.py, me.y, blend);
     ring.position.set(x, heightAt(x, y, me.lv) + 0.1, y);
@@ -204,7 +199,7 @@ export function createRenderer(canvas, game) {
     if (e.type === 'splash' && onView(e)) { fx.splash(e); if (mine) fx.shout('splash', e.x, e.y); }
     else if (e.type === 'crash' && e.speed > 6 && onView(e)) fx.shout('crash', e.x, e.y);
     else if (e.type === 'smash' && onView(e)) fx.shout('smash', e.x, e.y);
-    else if (e.type === 'thwack' && onView(e)) fx.shout('thwack', e.x, e.y);
+    else if (e.type === 'thwack' && onView(e)) { fx.shout('thwack', e.x, e.y); bits.burst(e.x, e.y, 0xfff1b8, 7, 0.14); if (e.yours) view.shake = Math.max(view.shake, 0.5); }
     else if (e.type === 'bang' && onView(e)) { fx.shout('bang', e.x, e.y); bits.burst(e.x, e.y, 0xff8a2a, 22, 0.5); bits.burst(e.x, e.y, 0x555058, 14, 0.6); view.shake = Math.max(view.shake, 1.8); }
     else if (e.type === 'hurt') view.shake = Math.max(view.shake, 0.4);
     if (e.type === 'smash') {

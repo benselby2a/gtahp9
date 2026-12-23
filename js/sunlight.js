@@ -36,10 +36,14 @@ export function sunlit(material, town = false) {
 /** The smudge under a car or a person, for when there are no real shadows. */
 export const smudge = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide });
 
+// stands in where there are no shadows: a map has to be there even when nobody looks at it
+const nothing = new THREE.DepthTexture(1, 1);
+nothing.compareFunction = THREE.LessEqualCompare;
+nothing.needsUpdate = true;
 /** Draws something that isn't in the town, such as a portrait, with no sun or shadows on it. */
 export function withoutSun(draw) {
   const { sunOn, wideMap, nearMap } = uniforms, was = sunOn.value, maps = [wideMap.value, nearMap.value];
-  sunOn.value = new THREE.Vector4(); wideMap.value = nearMap.value = null; hills.hillOn.value = 0;
+  sunOn.value = new THREE.Vector4(); wideMap.value = nearMap.value = nothing; hills.hillOn.value = 0;
   draw();
   hills.hillOn.value = 1;
   sunOn.value = was; [wideMap.value, nearMap.value] = maps;

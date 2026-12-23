@@ -1,7 +1,9 @@
-// The people and animals on screen. A town full of them has to be cheap, so each one is a
-// single mesh that swaps between a few poses; shadows and leads are one draw each.
+// The people and animals on screen. A town full of them has to be cheap, so people who look alike
+// share one skin, and each is a single draw; shadows and leads are one draw each.
 import * as THREE from '../lib/three.module.min.js';
-import { personModel, lookFor, dropPerson } from './figures.js';
+import { personModel, lookFor } from './figures.js';
+import { bodyGeometry } from './bodies.js';
+import { walk } from './moves.js';
 import { shapes, material } from './shapes.js';
 import { CASTS, smudge } from './sunlight.js';
 import { wordsFor, SET } from './chatter.js';
@@ -9,36 +11,9 @@ import { temperOf, GOOSE, TALK } from './townsfolk.js';
 import { DOWN, FIGHT, FLEE, PHONE } from './reactions.js';
 import { lerp, wrap } from './util.js';
 
-const SEEN = 110, LOOKS = 36, SCALE = 1.25;
+const SEEN = 110, LOOKS = 36, FINE = 0.5;
 const DOGS = [0xd9a85a, 0x2a2226, 0xc98d62, 0xf3f1ea, 0x7a5230];
 const COATS = [0x2a2226, 0xd9822b, 0x8d9096, 0xf3f1ea];
-
-/** One mesh's worth of a person in a pose: legs and arms are angles, forwards is positive. */
-function posed(look, legs, arms) {
-  const model = personModel(look, 0.6), [shadow, ...parts] = model.children;
-  model.userData.legs.forEach((l, i) => { l.rotation.z = legs[i]; });
-  model.userData.arms.forEach((a, i) => { a.rotation.z = arms[i]; });
-  const pos = [], col = [], nor = [];
-  for (const part of parts) {
-    part.updateMatrix();
-    const g = part.geometry.clone().applyMatrix4(part.matrix);
-    for (const v of g.attributes.position.array) pos.push(v);
-    for (const v of g.attributes.color.array) col.push(v);
-    for (const v of g.attributes.normal.array) nor.push(v);
-    g.dispose();
-  }
-  dropPerson(model);
-  shadow.geometry.dispose();
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
-  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  return out;
-}
-const POSES = {
-  stand: [[0, 0], [0, 0]], left: [[0.5, -0.5], [-0.4, 0.4]], right: [[-0.5, 0.5], [0.4, -0.4]],
-  folded: [[0, 0], [1.1, 1.1]], filming: [[0, 0], [0.1, 2.1]], waving: [[0, 0], [0.2, 2.7]],
-};
 
 export function dogShape(colour, step) {
   const s = shapes(), leg = step * 0.1;
@@ -99,34 +74,38 @@ export function createFolkView(scene, game) {
       used.add(w.slot);
       const x = lerp(w.px, w.x, blend), z = lerp(w.py, w.y, blend), a = w.pa + wrap(w.a - w.pa) * blend;
       const step = w.speed > 0.3 ? Math.floor(time * (w.speed > 2 ? 8 : 4) + w.slot) % 4 : 1;
+      const goose = w.slot === GOOSE, look = w.seed % LOOKS;
+      const skin = goose ? null : get('p' + look, () => bodyGeometry(lookFor(look * 97 + 3), FINE));
       let m = people.get(w.slot);
-      if (!m) people.set(w.slot, m = mesh(w.slot === GOOSE ? 1.15 : SCALE));
+      if (!m) {
+        people.set(w.slot, m = goose ? mesh(1.15) : personModel(undefined, FINE, skin));
+        if (!goose) scene.add(m);
+      }
       m.visible = true;
       m.position.set(x, 0, z);
       m.rotation.y = -a;
-      if (w.slot === GOOSE) {
+      if (goose) {
         const s = step === 0 ? 1 : step === 2 ? -1 : 0;
         m.geometry = get('goose' + s, () => gooseShape(s));
         shadow(x, z, 0.9);
         continue;
       }
-      let pose = step === 0 ? 'left' : step === 2 ? 'right' : 'stand';
-      if (w.state === PHONE) pose = 'filming';
-      else if (w.state === FIGHT && w.speed < 0.3) pose = w.shove > 0 ? 'waving' : 'folded';
-      else if (w.state === FLEE && w.speed < 0.3) pose = 'waving';
-      // out cold, flat on their back
-      const down = w.state === DOWN;
-      if (down) pose = 'stand';
+      m.userData.skin.geometry = skin;
+      const slow = w.speed < 0.3, down = w.state === DOWN;
+      let act = null;
+      if (down) act = 'down';      // out cold, flat on their back
+      else if (w.state === PHONE) act = 'film';
+      else if (w.state === FIGHT && slow) act = w.shove > 0 ? 'shove' : 'guard';
+      else if (w.state === FLEE && slow) act = 'rage';
+      else if (w.sayT > 0) {
+        const t = temperOf(w.seed);
+        if (w.set === SET.provoked || w.set === SET.blocked) act = slow ? [null, 'fold', 'film', 'rage'][t] : null;
+        else if (w.set === SET.passing || w.set === SET.splashed || (w.loose && w.set === SET.dog)) act = 'wave';
+        else if (w.state === TALK) act = 'talk';
+      }
       m.rotation.z = down ? Math.PI / 2 : 0;
       m.position.y = down ? 0.35 : 0;
-      if (pose === 'stand' && w.sayT > 0 && !down) {
-        const t = temperOf(w.seed);
-        if (w.set === SET.provoked || w.set === SET.blocked) pose = t === 1 ? 'folded' : t === 2 ? 'filming' : t === 3 ? 'waving' : 'stand';
-        else if (w.set === SET.passing || w.set === SET.splashed || (w.loose && w.set === SET.dog)) pose = 'waving';
-        else if (w.state === TALK && w.part === 1) pose = 'waving';
-      }
-      const look = w.seed % LOOKS;
-      m.geometry = get(`p${look} ${pose}`, () => posed(lookFor(look * 97 + 3), ...POSES[pose]));
+      walk(m, m.userData.gone = (m.userData.gone || 0) + w.speed * dt, down ? 0 : w.speed, { act });
       shadow(x, z, 1);
       const d = w.pet;
       if (!d) continue;

@@ -27,9 +27,12 @@ export function nearest(t, from) {
   return { x: c.x + cos * f - sin * s, y: c.y + sin * f + cos * s };
 }
 
+export const SWING = 0.25;      // seconds a blow takes
+const LUNGE = 5;          // metres a second you step into a blow with
+
 export function createWeapons(game) {
   // have: how many of each you are carrying (Infinity for things you don't use up)
-  const state = { choice: WEAPON.fist, ready: 0, swing: 0, have: { [WEAPON.fist]: Infinity } };
+  const state = { choice: WEAPON.fist, ready: 0, swing: 0, side: 1, blows: 0, landed: false, have: { [WEAPON.fist]: Infinity } };
   const shots = [];       // flying, ours and other people's
   const crumbs = [];      // scones on the ground, for the police dog
 
@@ -58,10 +61,12 @@ export function createWeapons(game) {
     const a = aim(from, towards ?? from.a, level, w.reach ? w.reach + 1 : w.range);
     from.a = a;
     if (w.reach) {
-      state.swing = 0.25;
+      state.swing = SWING;
+      state.side = -state.side; state.blows++; state.landed = false;
+      if (from.vx !== undefined) { from.vx += Math.cos(a) * LUNGE; from.vy += Math.sin(a) * LUNGE; }
       for (const t of level) {
         const at = nearest(t, from), d = Math.hypot(at.x - from.x, at.y - from.y);
-        if (d < w.reach && Math.abs(wrap(angleTo(from, at) - a)) < w.arc) hit(t, state.choice, a);
+        if (d < w.reach && Math.abs(wrap(angleTo(from, at) - a)) < w.arc) { state.landed = true; hit(t, state.choice, a); }
       }
       return { weapon: state.choice, x: from.x, y: from.y, a };
     }

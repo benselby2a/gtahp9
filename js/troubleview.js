@@ -1,7 +1,8 @@
 // Trouble on screen: wardens, officers and crews, the police dog, things thrown, stars round
 // knocked-out heads, smoke and flames, flashing lights, water and the helicopter.
 import * as THREE from '../lib/three.module.min.js';
-import { personModel, walk, dropPerson } from './figures.js';
+import { personModel, dropPerson } from './figures.js';
+import { walk } from './moves.js';
 import { shapes, material } from './shapes.js';
 import { sirenOn, WATER } from './units.js';
 import { healthOf, DAMAGE } from './damage.js';
@@ -93,25 +94,20 @@ export function createTroubleView(scene, game) {
   arc.visible = false;
   scene.add(arc);
   let arcFor = -1;
-  // bare hands are small, so a punch gets a cartoon fist and a burst at the end of it
-  const fist = mesh(new THREE.IcosahedronGeometry(0.34, 1), plain(0xf2c39a));
-  const burst = mesh(new THREE.CircleGeometry(0.85, 16).rotateX(-Math.PI / 2), see(0xffe14a, 0.95));
+  // a burst at the end of a punch
+  const burst = mesh(new THREE.CircleGeometry(0.55, 16).rotateZ(0).rotateY(Math.PI / 2), see(0xffe14a, 0.95));
   const points = burst.geometry.attributes.position;
-  for (let i = 1; i < points.count; i++) if (i % 2) points.setXYZ(i, points.getX(i) * 0.45, 0, points.getZ(i) * 0.45);
-  fist.visible = burst.visible = false;
-  scene.add(fist, burst);
+  for (let i = 1; i < points.count; i++) if (i % 2) points.setXYZ(i, 0, points.getY(i) * 0.45, points.getZ(i) * 0.45);
+  burst.material.side = THREE.DoubleSide;
+  burst.visible = false;
+  scene.add(burst);
   function punched(t) {
-    const { swing, choice } = t.weapons.state, p = game.person;
-    fist.visible = swing > 0 && !game.car && choice === WEAPON.fist;
-    // out fast and back again over the quarter second
-    const out = fist.visible ? Math.sin(Math.PI * Math.min(1, 1 - swing / 0.25)) : 0;
-    burst.visible = out > 0.7;
-    if (!fist.visible) return;
-    const at = d => [p.x + Math.cos(p.a) * d, p.y + Math.sin(p.a) * d];
-    const [x, z] = at(0.6 + out * 1.1), [bx, bz] = at(2.25);
-    fist.position.set(x, 1.5, z);
-    fist.scale.setScalar(0.8 + out * 0.5);
-    burst.position.set(bx, 1.3, bz);
+    const { swing, choice, landed } = t.weapons.state, p = game.person;
+    const out = swing > 0 && landed && !game.car && choice === WEAPON.fist ? Math.sin(Math.PI * Math.min(1, 1.15 - swing / 0.25)) : 0;
+    burst.visible = out > 0.3;
+    if (!burst.visible) return;
+    burst.position.set(p.x + Math.cos(p.a) * 1.45, 1.75, p.y + Math.sin(p.a) * 1.45);
+    burst.rotation.set(0, -p.a, 0);
     burst.scale.setScalar(out);
   }
   function swung(t) {
@@ -173,7 +169,7 @@ export function createTroubleView(scene, game) {
       const x = lerp(f.px, f.x, blend), z = lerp(f.py, f.y, blend), down = f.down > 0;
       m.position.set(x, down ? 0.35 : 0, z);
       m.rotation.set(0, -(f.pa + wrap(f.a - f.pa) * blend), down ? Math.PI / 2 : 0);
-      if (f.kind !== 'dog') walk(m, down ? 0 : time * f.speed, down ? 0 : f.speed);
+      if (f.kind !== 'dog') walk(m, down ? 0 : time * f.speed, down ? 0 : f.speed, { act: down ? 'down' : null });
       if (down) dizzy(x, z, 1);
     }
     for (const [key, m] of people) {

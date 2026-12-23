@@ -57,6 +57,7 @@ export function createTrouble(game) {
     return out;
   }
 
+  const EARLY = 0.2;       // seconds
   const LAW = ['police', 'watch', 'ambulance', 'fire'];
   /** Dents for a vehicle of ours. Its alarm goes off, or its driver has something to say. */
   function dent(c, power) {
@@ -69,7 +70,7 @@ export function createTrouble(game) {
   function bash(c, weapon, a) {
     const w = WEAPONS[weapon];
     if (!w.car) return;
-    note('thwack', { x: c.x, y: c.y });
+    note('thwack', { x: c.x, y: c.y, yours: true });
     if (c.wreck || c.burning) return;
     if (LAW.includes(c.type)) wanted.add('officer'); else wanted.add('vandal');
     if (!c.remote) return dent(c, w.car);
@@ -109,7 +110,7 @@ export function createTrouble(game) {
       note('animal', { x: target.x, y: target.y });
       return;
     }
-    note('thwack', { x: target.x, y: target.y });
+    note('thwack', { x: target.x, y: target.y, yours: true });
     if (target.player) {
       t.outbox.push({ to: target.player.id, what: 0, target: 0, weapon, a });
     } else if (target.foot) {
@@ -325,9 +326,11 @@ export function createTrouble(game) {
     }
 
     const list = targets();
-    if (t.attack && !car && t.hp > 0) {
+    // a tap that comes a moment too soon is kept, not lost
+    t.wish = t.attack ? EARLY : (t.wish || 0) - dt;
+    if (t.wish > 0 && !car && t.hp > 0) {
       const shot = weapons.attack(game.person, t.aimAt, list, hit);
-      if (shot) { t.shots.push(shot); note('swing', shot); }
+      if (shot) { t.wish = 0; t.shots.push(shot); note('swing', shot); }
     }
     t.attack = false;
     weapons.step(dt, list, hit);
