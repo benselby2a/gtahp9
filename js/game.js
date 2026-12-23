@@ -21,7 +21,7 @@ import { createFair } from './fair.js';
 import { fresh } from './save.js';
 
 const START_NAME = 'Vinny & Ted';
-const PARKED = 90;
+const PARKED = 90, ON_DRIVES = 45;
 const REPAIR_DISTANCE = 120;
 
 /** save: what this player had last time (save.js). */
@@ -185,6 +185,15 @@ function parkCars(world, cars, start) {
   // one of each near the start
   const near = roads.filter(e => Math.hypot(e.p[0] - start.car.x, e.p[1] - start.car.y) < 220);
   for (const type of ['sport', 'suv', 'van']) for (let n = 0; n < 300 && !tryPark(near[Math.floor(random() * near.length)], type, 14); n++);
+  const drives = world.plots.filter(p => p.drive && p.drive.d + p.drive.back > 6.5);
+  for (let n = 0, put = 0; n < 1000 && put < ON_DRIVES; n++) {
+    const { w, drive } = drives[Math.floor(random() * drives.length)], d = drive.d - 3.2, type = kinds[put % 2 ? 0 : 1];
+    const x = w.x + w.tx * drive.u + w.nx * d, y = w.y + w.ty * drive.u + w.ny * d;
+    const car = createCar(type, x, y, Math.atan2(-w.ny, -w.nx) + (random() < 0.5 ? Math.PI : 0), Math.floor(random() * 6));
+    if (!clear(x, y, 30) || !insideMap(world, x, y) || [...world.solids.near(x, y, 7)].some(s => s.r === undefined && s.lv === 0 && segmentContact(car, s))) continue;
+    cars.push(car);
+    put++;
+  }
   for (let n = 0; n < 4000 && cars.length < PARKED; n++) tryPark(roads[Math.floor(random() * roads.length)], kinds[cars.length % kinds.length], 45);
   // the odd ones out, within a stroll of the start
   const wide = world.map.edges.filter(e => (e.t === 'residential' || MAIN.has(e.t)) && !e.l && !e.o && e.w >= 6 && Math.hypot(e.p[0] - start.car.x, e.p[1] - start.car.y) < 450);

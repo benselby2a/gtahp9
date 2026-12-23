@@ -1,4 +1,5 @@
 import { MAP, assert, test, run, DT, flatWorld } from './helpers.js';
+import { nearSeg } from '../js/util.js';
 import { createGame, stepGame, startTraffic, getInOrOut } from '../js/game.js';
 import { createShare } from '../js/share.js';
 import { pack, unpack } from '../js/protocol.js';
@@ -210,6 +211,35 @@ test('every shop with a name can hang it over the pavement', () => {
     short += n - spots.length;
   }
   assert.ok(short < 25, `${short} left out`);
+});
+
+test('houses look out on to the road, over a garden and a drive', () => {
+  const { world, cars } = createGame(MAP), { plots } = world;
+  assert.ok(plots.length > 2000 && plots.filter(p => p.drive).length > plots.length * 0.6, `${plots.length} gardens`);
+  let blocked = 0;
+  for (const { w, deep } of plots) {
+    for (const t of world.solids.near(w.x + w.nx * deep / 2, w.y + w.ny * deep / 2, deep / 2 + 1)) {
+      if (t.kind !== 'tree') continue;
+      const u = (t.x - w.x) * w.tx + (t.y - w.y) * w.ty, d = (t.x - w.x) * w.nx + (t.y - w.y) * w.ny;
+      if (Math.abs(u) < w.len / 2 && d > 0 && d < deep) blocked++;
+    }
+  }
+  assert.equal(blocked, 0, 'trees between houses and the road');
+  // nothing across a drive, and somebody at home
+  for (const { w, drive } of plots) {
+    if (!drive) continue;
+    const at = d => [w.x + w.tx * drive.u + w.nx * d, w.y + w.ty * drive.u + w.ny * d], [ax, ay] = at(0.5), [bx, by] = at(drive.d);
+    assert.ok(![...world.solids.query(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by))].some(s => s.id?.[0] === 'g'
+      && nearSeg((s.ax + s.bx) / 2, (s.ay + s.by) / 2, ax, ay, bx, by).d < 0.8 && w.nx * (s.bx - s.ax) + w.ny * (s.by - s.ay) < 0.5 * s.len), `a hedge across a drive at ${bx},${by}`);
+  }
+  assert.ok(cars.filter(c => plots.some(p => p.drive && Math.hypot(c.x - p.w.x, c.y - p.w.y) < p.deep + 5)).length > 25);
+});
+
+test('a name plate stands at the end of each road', () => {
+  const { plates } = createGame(MAP).world, names = new Set(MAP.edges.filter(e => e.n && e.t !== 'motorway').map(e => e.n));
+  const shown = new Set(plates.map(p => p.text));
+  assert.ok(shown.size > names.size * 0.94, [...names].filter(n => !shown.has(n)).join(', '));
+  assert.ok([...shown].every(n => names.has(n)));
 });
 
 await run('town');

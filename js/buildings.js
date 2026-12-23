@@ -1,8 +1,9 @@
 // Houses, shops and the other buildings. Each one is worked out from its own seed, so the
 // plain version made at the start and the detail added later always agree.
-import { rng, SEED, inPoly, nearSeg } from './util.js';
+import { rng, SEED, inPoly } from './util.js';
 import { styleOf } from './buildingstyle.js';
 import { footing } from './hills.js';
+import { areaOf, roadWalls, frontWall, isVinny } from './frontage.js';
 import { as, level, above, tri, quad, fill, disc, ribbon, box, block, shaded } from './mesh.js';
 import { KIND } from './surfaces.js';
 import { wingsOf, wingRoof } from './roofs.js';
@@ -14,13 +15,6 @@ const AWNINGS = [[0xd8483c, 0xf6f1e4], [0x2f6fb0, 0xf6f1e4], [0x2f8a63, 0xf6f1e4
 const BLOOMS = [0xe8485c, 0xf2c13c, 0xe9e4ff, 0xb45ad0, 0xff8a4a];
 const VINNY = { wall: 0xf1e7cc, roof: 0x6b3b36, green: 0x1f5a41, cream: 0xf6efd8 };
 
-export const isVinny = b => b.n === 'Vinny & Ted' || b.s?.[0] === 'Vinny & Ted';
-
-export function areaOf(p) {
-  let a = 0;
-  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) a += p[j] * p[i + 1] - p[i] * p[j + 1];
-  return a / 2;
-}
 
 /** The half of a polygon where f(x, z) <= 0. */
 function clip(p, f) {
@@ -32,28 +26,6 @@ function clip(p, f) {
   }
   return out;
 }
-
-/** The middle of each wall long enough, the one that best faces a road first. */
-export function roadWalls(world, b, shortest = 3) {
-  const walls = [], { at } = footing(b.p);
-  const out = areaOf(b.p) > 0 ? 1 : -1;
-  for (let k = 0, j = b.p.length - 2; k < b.p.length; j = k, k += 2) {
-    const len = Math.hypot(b.p[k] - b.p[j], b.p[k + 1] - b.p[j + 1]);
-    if (len < shortest) continue;
-    const x = (b.p[k] + b.p[j]) / 2, y = (b.p[k + 1] + b.p[j + 1]) / 2;
-    let near = 40, road = null;
-    for (const s of world.roads.near(x, y, 20)) {
-      const n = nearSeg(x, y, s.ax, s.ay, s.bx, s.by);
-      if (n.d < near && !s.lv) { near = n.d; road = n; }
-    }
-    const score = near - Math.min(len, 12) * 0.5;
-    const tx = (b.p[k] - b.p[j]) / len, ty = (b.p[k + 1] - b.p[j + 1]) / len;
-    walls.push({ at, score, x, y, tx, ty, nx: out * ty, ny: -out * tx, len, near, road });
-  }
-  return walls.sort((a, c) => a.score - c.score);
-}
-/** The middle of the wall that faces the nearest road, or null. */
-export const frontWall = (world, b, shortest = 3) => roadWalls(world, b, shortest)[0] || null;
 
 /** Where each of n shop signs goes: side by side on the front, then round the other walls. */
 export function signSpots(world, b, n) {

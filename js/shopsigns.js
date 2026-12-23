@@ -65,6 +65,30 @@ export function styleFor(name) {
   return OTHERS[h % OTHERS.length];
 }
 
+const PLATE_HIGH = 0.42;
+/** A street name plate on two short posts: black on white with a black edge, as the council's are. */
+export function namePlate(text) {
+  const canvas = document.createElement('canvas'), x = canvas.getContext('2d'), font = '700 60px ' + PLAIN;
+  x.font = font;
+  const words = text.toUpperCase(), W = canvas.width = Math.ceil(x.measureText(words).width) + 60, H = canvas.height = 96;
+  x.fillStyle = '#16161a'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#fbfaf5'; x.fillRect(7, 7, W - 14, H - 14);
+  x.font = font; x.fillStyle = '#16161a'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(words, W / 2, H / 2 + 4);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  const wide = PLATE_HIGH * W / H, white = new THREE.MeshBasicMaterial({ map }), dark = new THREE.MeshBasicMaterial({ color: 0x2b2b30 });
+  const board = new THREE.BoxGeometry(wide, PLATE_HIGH, 0.05), leg = new THREE.BoxGeometry(0.07, 0.75, 0.07);
+  const mesh = new THREE.Mesh(board, [dark, dark, dark, dark, white, white]), posts = new THREE.Group();
+  for (const side of [-1, 1]) {
+    const post = new THREE.Mesh(leg, dark);
+    post.position.set(side * (wide / 2 - 0.15), -PLATE_HIGH / 2 - 0.33, -0.06);
+    posts.add(post);
+  }
+  mesh.add(posts);
+  return { mesh, posts, dispose() { map.dispose(); white.dispose(); dark.dispose(); board.dispose(); leg.dispose(); } };
+}
+
 const SLOPE = 0.6, DEEP = 2, DOTS = 56;      // radians from flat; metres down the slope; canvas dots a metre
 
 function face(text, wide, deep = DEEP, dots = DOTS) {

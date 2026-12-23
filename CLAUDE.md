@@ -58,7 +58,10 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/resume.js` | where you were when you left, and carrying on from there |
 | `js/routeline.js` | the blue line on the road to your waypoint or mission |
 | `js/mapmarks.js` | missions, races, games and the waypoint on the maps |
-| `js/signs.js`, `js/shopsigns.js` | where every sign goes; shop fascias and hanging signs in each business's colours |
+| `js/signs.js`, `js/shopsigns.js` | where every sign goes; shop fascias, hanging signs in each business's colours, and street name plates |
+| `js/nameplates.js` | which corner each street's name plate stands on |
+| `js/gardens.js`, `js/gardenview.js` | each house's plot: drive, path, front hedge, and where trees may not stand (`inFront`); drawing lawns, drives and flowerbeds |
+| `js/frontage.js` | which way a building faces, and on to which road |
 | `js/audio.js`, `js/engines.js` | generated sound effects; engines and skids |
 | `js/text.js`, `js/util.js` | words; maths and seeded random |
 | `js/folktext.js`, `js/noticetext.js` | what people on foot say; settings, help, car and shop words |

@@ -3,7 +3,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { TILE, ROOM, above } from './mesh.js';
 import { shapes, material } from './shapes.js';
-import { frontWall } from './buildings.js';
+import { frontWall } from './frontage.js';
 import { buildingAt, roadAt } from './world.js';
 
 const BULBS = [0xff4d4d, 0xffd45c, 0x5cd67a, 0x5cb8ff, 0xffffff];

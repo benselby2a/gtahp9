@@ -2,11 +2,13 @@
 // the two road levels, street names and the edges of the map. No drawing here.
 import { TREES, WEST, NORTH } from './treedata.js';
 import { areaKind } from './buildingstyle.js';
+import { addPlots, inFront, gardenTrees } from './gardens.js';
+import { namePlates } from './nameplates.js';
 import { Grid, rng, SEED, inPoly, nearSeg, clamp } from './util.js';
 
 export const DRIVE = new Set(['trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'service', 'track', 'living_street']);
 export const MAIN = new Set(['trunk', 'primary', 'secondary', 'tertiary']);
-const PAVEMENT = 2.2;          // width of pavement beside a road
+export const PAVEMENT = 2.2;          // width of pavement beside a road
 const HARD_AREAS = new Set(['park_lot', 'paved', 'bays', 'yard', 'dirt', 'com']);
 export const SAPLING = 0.3;           // trunks thinner than this snap
 // share of spots along each kind of road that have a tree
@@ -33,6 +35,9 @@ export function createWorld(map) {
   addBoundary(world);
   addDecks(world);
   addBarriers(world);
+  world.plates = namePlates(world);
+  world.fences = 0;
+  addPlots(world);
   addTrees(world);
   for (const a of map.areas) if (HARD_AREAS.has(a.k)) addPoly(world.hardGrid, a.p, a);
   buildGraph(world);
@@ -48,7 +53,7 @@ function box(p) {
 }
 const addPoly = (grid, p, item) => grid.add(item, ...box(p));
 
-function segment(world, s) {
+export function segment(world, s) {
   const dx = s.bx - s.ax, dy = s.by - s.ay, len = Math.hypot(dx, dy) || 1;
   s.len = len;
   if (s.nx === undefined) { s.nx = dy / len; s.ny = -dx / len; }
@@ -220,6 +225,8 @@ function addTrees(world) {
   }
   /** Whether there was room for it. */
   const place = (x, y, r, sure) => {
+    if (inFront(world, x, y) || world.plates.some(p => Math.abs(p.x - x) < 3.5 && Math.abs(p.y - y) < 3.5)) return false;
+    for (const s of world.solids.near(x, y, 1)) if (s.id?.[0] === 'g' && nearSeg(x, y, s.ax, s.ay, s.bx, s.by).d < 1) return false;
     if (!sure) {
       if (!insideMap(world, x, y) || roadAt(world, x, y, 0, PAVEMENT + 1)) return false;
       for (const s of paths.near(x, y, 0)) if (nearSeg(x, y, s.ax, s.ay, s.bx, s.by).d < s.gap) return false;
@@ -249,7 +256,8 @@ function addTrees(world) {
   }
   const bytes = Uint8Array.from(atob(TREES), c => c.charCodeAt(0)), packed = new Uint32Array(bytes.buffer);
   for (const t of packed) place(WEST + (t >>> 18) / 4, NORTH + (t >>> 4 & 0x3fff) / 4, 2 + (t & 15) / 3.7, false);
-  // Verge trees: Beaconsfield's streets are lined with them.
+  for (const [x, y, r] of gardenTrees(world)) place(x, y, r, false);
+  // Verge trees, where there are no houses for them to stand in front of.
   const verge = rng(SEED + 9);
   for (const e of world.map.edges) {
     if (!VERGES[e.t] || e.l || e.d) continue;

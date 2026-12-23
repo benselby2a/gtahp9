@@ -1,10 +1,11 @@
 // The ground: fields and gardens, roads and rails, and the close-up detail on top of them
-// (kerbs, paving, markings, crossings, driveways, flowerbeds and tufts).
-import { inPoly, rng, SEED } from './util.js';
-import { DRIVE, roadAt, buildingAt } from './world.js';
+// (kerbs, paving, markings, crossings and tufts).
+import { inPoly } from './util.js';
+import { DRIVE } from './world.js';
 import { KIND } from './surfaces.js';
 import { TILE, as, quad, fill, disc, ribbon, piece, dashes, box, shaded } from './mesh.js';
-import { frontWall, areaOf, isVinny } from './buildings.js';
+import { areaOf } from './frontage.js';
+import { gardens } from './gardenview.js';
 
 export const COLOURS = {
   grass: 0x86bd5a, wood: 0x4f8a45, scrub: 0x6b9d4e, meadow: 0x9cc763, farm: 0xd8c172, yard: 0xc4ad85, dirt: 0xbfa882,
@@ -14,7 +15,7 @@ export const COLOURS = {
 const BIG = ['wood', 'res', 'com', 'farm', 'meadow'];
 // ground layers are painted in this order, over one another; the halves are detail
 export const L = {
-  big: 0, mid: 1, small: 2, tuft: 2.2, drive: 2.5, pave: 3, kerb: 3.2, slab: 3.4, path: 4, road: 5, mark: 6,
+  big: 0, mid: 1, small: 2, tuft: 2.2, drive: 2.5, pave: 3, kerb: 3.2, slab: 3.4, apron: 3.6, path: 4, road: 5, mark: 6,
   paint: 6.5, rail: 7, shadow: 8, walls: 20, windows: 21, trim: 22, fine: 23,
 };
 
@@ -222,44 +223,7 @@ function roadDetail(out, world, items) {
   for (const j of items.junctions) giveWay(out.paint, j);
 }
 
-/** Front gardens: a drive or path out to the road, and flowerbeds under the windows. */
-function gardens(out, world, items) {
-  const map = world.map;
-  for (const i of items.buildings) {
-    const b = map.buildings[i];
-    if (b.k === 'o' || b.k === 'g' || b.k === 'c' || b.s || isVinny(b)) continue;
-    const size = Math.abs(areaOf(b.p));
-    if (size > 260 || size < 35) continue;
-    const front = frontWall(world, b);
-    if (!front?.road || front.near > 24) continue;
-    const random = rng(SEED + 9001 + i), road = front.road;
-    const clear = (x, y) => !buildingAt(world, x, y);
-    const line = (from, to, width, colour) => {
-      const mid = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
-      if (clear(...mid) && clear(mid[0] + (from[0] - mid[0]) * 0.6, mid[1] + (from[1] - mid[1]) * 0.6)) ribbon(out.drive, [...from, ...to], width, 0, colour, 0, false);
-    };
-    const door = [front.x + front.nx * 0.2, front.y + front.ny * 0.2];
-    line(door, [road.x, road.y], 1.1, 0xd9cfba);
-    const side = (random() < 0.5 ? 1 : -1) * Math.max(0, front.len / 2 - 1.4);
-    if (random() < 0.65 && front.near > 5 && side) {
-      const from = [door[0] + front.tx * side, door[1] + front.ty * side];
-      line(from, [road.x + front.tx * side, road.y + front.ty * side], 2.7, [0xb9ab92, 0xa9735c, 0x8c8a90, 0xc7bfae][Math.floor(random() * 4)]);
-    }
-    if (random() < 0.55) {
-      const bloom = [0xe8485c, 0xf2c13c, 0xf4efff, 0xb45ad0, 0xff8a4a][Math.floor(random() * 5)];
-      for (let u = -front.len / 2 + 0.5; u < front.len / 2 - 0.3; u += 0.75) {
-        if (Math.abs(u) < 1.1) continue;
-        const x = front.x + front.tx * u + front.nx * 0.75, y = front.y + front.ty * u + front.ny * 0.75;
-        if (!clear(x, y) || roadAt(world, x, y, 0, 1.5)) continue;
-        disc(out.drive, x, y, 0.55, 0, 0x6b4f38, 6);
-        disc(out.drive, x, y, 0.38, 0, 0x4f8f3c, 6);
-        for (let k = 0; k < 2; k++) disc(out.drive, x + (random() - 0.5) * 0.5, y + (random() - 0.5) * 0.5, 0.16, 0, bloom, 5);
-      }
-    }
-  }
-}
-
-/** out: { tuft, drive, kerb, slab, paint, trim, fine } lists for one tile. */
+/** out: { tuft, drive, apron, kerb, slab, paint, trim, fine } lists for one tile. */
 export function groundDetail(out, world, key, items) {
   as(KIND.grass, () => speckle(out, key, items));
   gardens(out, world, items);

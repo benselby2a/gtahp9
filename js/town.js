@@ -15,7 +15,7 @@ import { addTrees, addBarriers } from './plants.js';
 export { TILE };
 const DETAIL_NEAR = 110, DETAIL_FAR = 190;
 // which detail lists go at which level: "trim" lasts longer than "fine"
-const TRIM = ['drive', 'kerb', 'paint', 'trim'], FINE = ['tuft', 'slab', 'fine'];
+const TRIM = ['drive', 'kerb', 'apron', 'paint', 'trim'], FINE = ['tuft', 'slab', 'fine'];
 
 export function buildTown(world) {
   const map = world.map;

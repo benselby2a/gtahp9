@@ -2,12 +2,12 @@
 // Each is made as you come near and let go of once you are well away.
 import { signModel } from './art.js';
 import { signSpots, hangSpots } from './buildings.js';
-import { shopSign, hangingSign } from './shopsigns.js';
+import { shopSign, hangingSign, namePlate } from './shopsigns.js';
 import { rng, SEED, inPoly } from './util.js';
 import { roadAt, buildingAt, MAIN } from './world.js';
 import { MADE_UP, SIGNS, ROAD_CLOSED } from './text.js';
 
-const SIGN_NEAR = 95, HANG_NEAR = 60;       // metres
+const SIGN_NEAR = 95, HANG_NEAR = 60, PLATE_NEAR = 70;       // metres
 const NOT_A_SIGN = /( court| lodge| house| store|waiting room|signal box)$/i;      // homes, and rooms
 
 export function createSigns(scene, world) {
@@ -17,10 +17,13 @@ export function createSigns(scene, world) {
     let made = 0;
     for (const s of signs) {
       const d = Math.hypot(s.x - x, s.y - y);
-      const reach = s.hang ? HANG_NEAR : SIGN_NEAR;
+      const reach = s.hang ? HANG_NEAR : s.plate ? PLATE_NEAR : SIGN_NEAR;
       if (!s.mesh && d < reach && made < 2) {
         made++;
-        if (s.wall) {
+        if (s.plate) {
+          s.shop = namePlate(s.text);
+          s.mesh = s.shop.mesh;
+        } else if (s.wall) {
           s.shop = s.hang ? hangingSign(s.text, s.wall, s.h) : shopSign(s.text, s.wall, s.h);
           s.mesh = s.shop.mesh;
         } else {
@@ -35,6 +38,7 @@ export function createSigns(scene, world) {
         s.mesh = s.shop = null;
       }
       // boards on verges turn to be read; fascias stay fixed to their buildings
+      if (s.mesh && s.plate) turnPlate(s, view);
       if (!s.mesh || s.shop) continue;
       const up = view.chase;
       s.mesh.rotation.set(up ? 0 : -Math.PI / 2, up ? view.yaw : 0, up ? 0 : view.yaw);
@@ -43,6 +47,23 @@ export function createSigns(scene, world) {
       s.mesh.userData.posts.visible = up;
     }
   };
+}
+
+const TURN = 0.9;      // radians a name plate will turn from square to its road, to be read
+function turnPlate(s, view) {
+  s.shop.posts.visible = view.chase;
+  if (!view.chase) {
+    s.mesh.rotation.set(-Math.PI / 2, 0, view.yaw);
+    s.mesh.position.set(s.x, 2.2, s.y);
+    s.mesh.scale.setScalar(3);
+    return;
+  }
+  // three.js faces a board along +z, so a way of a on the map is a turn of 90 degrees less a
+  const square = Math.PI / 2 - s.a, off = Math.atan2(Math.sin(view.yaw - square), Math.cos(view.yaw - square));
+  const back = Math.abs(off) > Math.PI / 2 ? Math.PI * Math.sign(off) : 0;      // it reads the same from behind
+  s.mesh.rotation.set(0, square + back + Math.max(-TURN, Math.min(TURN, off - back)), 0);
+  s.mesh.position.set(s.x, 1.15, s.y);
+  s.mesh.scale.setScalar(1.25);
 }
 
 // ---------------------------------------------------------------- where the writing goes
@@ -81,5 +102,5 @@ function makeSigns(world) {
     if (placed.some(q => Math.hypot(q.x - x, q.y - y) < 90)) continue;
     placed.push({ text: SIGNS[placed.length % SIGNS.length], x, y, h: 1.4, width: 6, style: 'road' });
   }
-  return out.concat(placed);
+  return out.concat(placed, world.plates.map(p => ({ ...p, plate: true })));
 }

@@ -4,7 +4,7 @@ import { rng, SEED, inPoly, nearSeg } from './util.js';
 import { quad, tri, disc, ribbon, block, box, fill, level } from './mesh.js';
 import { footing } from './hills.js';
 import { L } from './ground.js';
-import { frontWall, roadWalls, isVinny } from './buildings.js';
+import { frontWall, roadWalls, isVinny } from './frontage.js';
 import { roadAt, buildingAt } from './world.js';
 
 const STONE = 0xb9ae97, PALE = 0xd4c9b2, DARK = 0x2b2233, GOLD = 0xe2b43c, WHITE = 0xf4f1e8, RED = 0xd8433b;

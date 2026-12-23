@@ -16,7 +16,7 @@
 - Fewer cars out of the Old and New Town, side streets especially (`TRAFFIC.outside`, `quiet`).
 - Camera button (C) swaps between above and behind you (`js/camera.js`); bridges climb (`js/deckheight.js`). Models are smooth-shaded (`turned`, `ball`, `soft` in `js/shapes.js`): about 8,000 triangles a car; far trees less.
 - The offline copy (`sw.js`) checks every file against `files.json` (written by the commit hook) and fetches only what changed.
-- 70,000 trees: real ones from a satellite tree-height map (`tools/build_trees.py`), plus thick verges outside the Old and New Towns (`VERGES`, `VERGE_TOWN` in `js/world.js`).
+- 63,000 trees: real ones (`tools/build_trees.py`) and thick verges out of town (`VERGES` in `js/world.js`), but none between a house and its road (the user asked). Houses have lawns, drives (45 with cars on), paths and low hedges (`js/gardens.js`). Name plates stand at road ends (`js/nameplates.js`).
 - Look: cloud shadows, smoke, leaves, Christmas lights (1 Dec to 6 Jan); sun, shadows and shine (`js/sunlight.js`, `js/surfaces.js`); `LEVELS` in `js/render.js` drops shadows, then textures, on slow phones. Traffic thins at night (`TRAFFIC.night`).
 - Buildings follow their area's look (`js/buildingstyle.js`); roofs are worked out from the outline (`js/roofs.js`). Surveyed ones (Environment Agency LIDAR, `b.r`) wait on its site, which refuses us (429).
 - Both maps mark new missions (not ones you've done), side jobs, races and games; tap the big map to set a waypoint; a blue road line leads to it, or to the mission's next place; Cops and robbers can be started from its mark.
