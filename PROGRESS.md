@@ -5,11 +5,12 @@
 - Real business names on shopfronts, small ones included, several to a long building; home-run ones are not named (`tools/build_map.py`). Hanging signs name each shop again, and about 100 more that had no room (`b.u`).
 - Pedestrians are only created or removed beyond what you can see (further when driving), and keep mostly to side streets.
 - Real hills: the rules stay flat, and the shader lifts everything as it is drawn (`js/hills.js`, `js/hillshader.js`; heights from `tools/build_hills.py`, smoothed). Only your own car feels them (`HANDLING.weight`).
-- Landmarks: church tower and graveyard, station canopies and footbridge, Town Hall, Bekonscot, film school, Vinny & Ted.
+- The Old Town is from the user's photographs (2026-12-23): flint church, Royal Saracens Head, cottages and shopfronts. Other pubs' colours are guesses (`js/inns.js`); photographs would settle them.
+- Landmarks: station canopies and footbridge, Town Hall, Bekonscot, film school, Vinny & Ted.
 - Sound is generated; no radio (user: only worth it with a real station). Settings (title screen and big map): volume, wheel or buttons, left-handed, reduced motion, colour-safe markers, key bindings, and the saved game on its own page.
 - One character each, made at the first Start or New game (`js/charscreen.js`): name, hair, colours, trait. Friends see it; traits are off in races and cops and robbers. Hair and clothes change in Settings.
 - Screen: road name under the minimap; health and money side by side top right; job bar beside the map on phones.
-- A failed mission offers Try again (back beside its giver). Settings: Mission log. ! marks who has a job.
+- A failed mission offers Try again (back beside its giver). Driving jobs, races and cops and robbers end if your car is destroyed. Settings: Mission log. ! marks who has a job.
 - Player steering is eased (`HANDLING` in `js/vehicles.js`). Nothing steers for you (the user asked). On foot: quick starts, a run that gathers (`WALK`), a stick whose centre follows the thumb, blows that step in, stop time for an instant and queue early taps.
 - People are one jointed skin each (`js/bodies.js`, about 10,000 triangles, crowds fewer), moved by `js/moves.js`.
 - Solo games carry on where you left off (`js/resume.js`); a mission under way starts again.
@@ -20,7 +21,6 @@
 - Look: cloud shadows, smoke, leaves, Christmas lights (1 Dec to 6 Jan); sun, shadows and shine (`js/sunlight.js`, `js/surfaces.js`); `LEVELS` in `js/render.js` drops shadows, then textures, on slow phones. Traffic thins at night (`TRAFFIC.night`).
 - Buildings follow their area's look (`js/buildingstyle.js`); roofs are worked out from the outline (`js/roofs.js`). Surveyed ones (Environment Agency LIDAR, `b.r`) wait on its site, which refuses us (429).
 - Both maps mark new missions (not ones you've done), side jobs, races and games; tap the big map to set a waypoint; a blue road line leads to it, or to the mission's next place; Cops and robbers can be started from its mark.
-- Driving jobs, races and cops and robbers fail (or put you out) if your car is destroyed.
 - Shops are real businesses (`js/places.js`): Tesco Express, Waitrose and Sainsbury’s Local (food), Nuts About Bolts (tools, repair kit), Jolly Good Sport (ball, bat). A made-up stall near the start clears the wanted level.
 - Stages 1-5 (driving to rooms of 4). Tests: `node tests/run.js`, `node tests/e2e-rooms.mjs`.
 
@@ -30,7 +30,7 @@
 - A real game of cops and robbers; stage 2's second-device drive on the live site.
 
 ## Not yet confirmed
-- Cars were made tougher 2026-12-22 (`js/damage.js`). No mission played through by hand. A first-time player has not tried mission 1.
+- No mission played through by hand. A first-time player has not tried mission 1.
 
 ## Known oddities
 - Drawing at full detail: about 200 calls, 400k triangles, plus the shadow maps. Left alone: animals check every car each step; `map.js` (950 KB) and three.js load in full.

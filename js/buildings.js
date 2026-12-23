@@ -1,18 +1,20 @@
 // Houses, shops and the other buildings. Each one is worked out from its own seed, so the
 // plain version made at the start and the detail added later always agree.
 import { rng, SEED, inPoly } from './util.js';
-import { styleOf } from './buildingstyle.js';
+import { styleOf, areaKind } from './buildingstyle.js';
 import { footing } from './hills.js';
 import { areaOf, roadWalls, frontWall, isVinny } from './frontage.js';
-import { as, level, above, tri, quad, fill, disc, ribbon, box, block, shaded } from './mesh.js';
+import { as, level, above, tri, quad, fill, disc, ribbon, box, block, shaded, wallAt, panel } from './mesh.js';
+import { BEAM, bay, eavesRoof, timbering, sash, gablePorch, doorcase, dormers, stack, shopfront, churchWall } from './oldtown.js';
+import { innOf, houseOf } from './inns.js';
 import { KIND } from './surfaces.js';
 import { wingsOf, wingRoof } from './roofs.js';
 
-const BEAM = 0x3a2a24;
 const FLAT = [0x8d8a92, 0xa7a29c, 0x77787f, 0xb5aa98];
 const DOORS = [0x2f5f8f, 0x8f2f3a, 0x2f6b4f, 0x333040, 0xe0b23c, 0xf4f1e8];
 const AWNINGS = [[0xd8483c, 0xf6f1e4], [0x2f6fb0, 0xf6f1e4], [0x2f8a63, 0xf6f1e4], [0xe0a03c, 0xf6f1e4], [0x7a4a9a, 0xefe6f4], [0x2b7f86, 0xf2e3c0]];
 const BLOOMS = [0xe8485c, 0xf2c13c, 0xe9e4ff, 0xb45ad0, 0xff8a4a];
+const WHITE = 0xf4f1e8, PAINTS = [WHITE, WHITE, 0x3f5a6b, 0x5b7a68, 0x26304a, 0xb9c4bd, 0x6a2f3a, 0x33363c];
 const VINNY = { wall: 0xf1e7cc, roof: 0x6b3b36, green: 0x1f5a41, cream: 0xf6efd8 };
 
 
@@ -57,12 +59,6 @@ export function hangSpots(world, b, n) {
   return out;
 }
 
-/** A point along a wall: `along` from its start, `off` out from it. */
-const wallAt = (w, along, off, y) => [w.ax + w.tx * along + w.nx * off, y, w.az + w.tz * along + w.nz * off];
-function panel(t, w, from, to, y0, y1, off, colour) {
-  quad(t, wallAt(w, from, off, y0), wallAt(w, to, off, y0), wallAt(w, to, off, y1), wallAt(w, from, off, y1), colour);
-}
-
 /** A striped awning sloping out over a shopfront. */
 function awning(t, w, from, to, y, deep, [a, b]) {
   const n = Math.max(2, Math.round((to - from) / 0.55)), step = (to - from) / n;
@@ -82,12 +78,13 @@ function basket(t, w, along, y) {
   }
 }
 
-function door(out, w, colour, porch) {
+function door(out, w, colour, porch, old) {
   const mid = w.len / 2;
   panel(out.trim, w, mid - 0.68, mid + 0.68, 0, 2.3, 0.09, 0xf4f1e8);
   panel(out.trim, w, mid - 0.52, mid + 0.52, 0, 2.15, 0.11, colour);
   quad(out.trim, wallAt(w, mid - 0.8, 0.1, 0.12), wallAt(w, mid + 0.8, 0.1, 0.12), wallAt(w, mid + 0.8, 0.9, 0.12), wallAt(w, mid - 0.8, 0.9, 0.12), 0xd8d2c4);
   disc(out.fine, ...wallAt(w, mid + 0.3, 0.14, 0).filter((_, i) => i !== 1), 0.07, 1.1, 0xe2b43c, 5);
+  if (old && porch !== null) return old === 'cottage' ? gablePorch(out, w, porch) : doorcase(out, w);
   if (porch === null) return;
   const l = mid - 1.05, r = mid + 1.05;
   quad(out.trim, wallAt(w, l, 0.08, 3), wallAt(w, r, 0.08, 3), wallAt(w, r, 1.15, 2.45), wallAt(w, l, 1.15, 2.45), porch, 1.05);
@@ -96,9 +93,12 @@ function door(out, w, colour, porch) {
 
 function windowsAndFront(out, w, b, eaves, front, style) {
   if (w.len < 2.6 || b.k === 'o' || b.k === 'g') return;
-  const vinny = isVinny(b), shop = b.s || b.k === 'r' || vinny;
+  if (b.k === 'c') return churchWall(out, w, eaves);
+  const vinny = isVinny(b), shop = !style.inn && (b.s || b.k === 'r' || vinny);
+  if (style.dado) panel(out.trim, w, 0, w.len, 0, 0.85, 0.045, style.dado);
   if (out.trim && eaves > 4) {
     if (style.hung) as(KIND.tiles, () => panel(out.trim, w, 0, w.len, 2.55, eaves, 0.03, style.hung));
+    else if (style.old && style.timber) timbering(out.trim, w, eaves, style.timber);
     else if (style.timber) {
       const posts = Math.max(2, Math.round(w.len / 1.3));
       for (const y of [2.5, eaves - 0.2]) panel(out.trim, w, 0, w.len, y, y + 0.2, 0.04, BEAM);
@@ -114,7 +114,9 @@ function windowsAndFront(out, w, b, eaves, front, style) {
       panel(out.fine, w, c - wide - 0.12, c + wide + 0.12, y0 - 0.1, y1 + 0.12, 0.05, style.frame);
       as(KIND.glass, () => panel(out.windows, w, c - wide, c + wide, y0, y1, 0.07, 0x3d5166));
       panel(out.fine, w, c - 0.04, c + 0.04, y0, y1, 0.08, style.frame);
-      if (!low) panel(out.fine, w, c - wide, c + wide, y1 - 0.42, y1 - 0.36, 0.08, style.frame);
+      if (style.inn?.bays && front && !f) bay(out, w, c, wide, y0, y1, style.frame);
+      else if (style.old && !vinny) sash(out.fine, w, c, wide, y0, y1, style.frame, low ? 4 : 3);
+      else if (!low) panel(out.fine, w, c - wide, c + wide, y1 - 0.42, y1 - 0.36, 0.08, style.frame);
       if (!style.hung) panel(out.fine, w, c - wide - 0.2, c + wide + 0.2, y1 + 0.12, y1 + 0.3, 0.045, style.lintel);
       panel(out.fine, w, c - wide - 0.18, c + wide + 0.18, y0 - 0.18, y0 - 0.06, 0.2, 0xe9e3d6);
       // window boxes under some upstairs windows
@@ -127,13 +129,23 @@ function windowsAndFront(out, w, b, eaves, front, style) {
       }
     }
   }
+  if (style.inn) {
+    if (style.inn.dormers && (front || w.len > 8)) dormers(out, w, eaves, style.roof, style.wall, style.wallKind, style.timber);
+    if (style.inn.baskets && w.len > 4) for (let k = 0; k <= n; k++) basket(out.fine, w, Math.max(0.4, Math.min(w.len - 0.4, k * w.len / n)), 2.75);
+    if (front) { door(out, w, style.door, null); gablePorch(out, w, style.roof); }
+    return;
+  }
+  if (shop && style.old && !vinny && front && !style.canvas) {
+    shopfront(out, w, 0.2, w.len - 0.2, style.paint, 0.09);
+    return;
+  }
   if (shop && (front || (vinny && w.len > 4))) {
     const colours = vinny ? [VINNY.green, VINNY.cream] : style.awning;
     panel(out.trim, w, 0.25, w.len - 0.25, 2.2, 2.75, 0.1, colours[0]);
     awning(out.trim, w, 0.35, w.len - 0.35, 2.15, vinny ? 1.7 : 1.35, colours);
     for (let k = 0; k <= n; k++) if (vinny || (front && k % 3 === 0)) basket(out.fine, w, Math.max(0.3, Math.min(w.len - 0.3, k * w.len / n)), 2.95);
     if (front) door(out, w, vinny ? VINNY.green : style.door, null);
-  } else if (front) door(out, w, style.door, style.porch);
+  } else if (front) door(out, w, style.door, style.porch, style.old);
 }
 
 /** A string of little flags round the eaves. */
@@ -150,23 +162,39 @@ function bunting(t, w, y) {
  */
 export function building(out, world, b, index) {
   const { at, drop } = footing(b.p);
-  level(at, () => build(out, world, b, index, at, drop));
+  level(at, () => {
+    build(out, world, b, index, at, drop);
+    if (!world || !out.trim || !b.s || houseOf(b) || isVinny(b)) return;
+    // each restaurant's own front, on the stretch of wall its name is over
+    const names = [b.s[0], ...(b.m || []).map(m => m[0])];
+    signSpots(world, b, names.length).forEach((s, k) => {
+      const inn = innOf(names[k]), wide = Math.min(s.len - 0.3, 9);
+      if (!inn) return;
+      const w = { ax: s.x - s.tx * wide / 2, az: s.y - s.ty * wide / 2, tx: s.tx, tz: s.ty, nx: s.nx, nz: s.ny, len: wide };
+      shopfront(out, w, 0, wide, inn.paint, 0.16);
+      awning(out.trim, w, 0.1, wide - 0.1, 2.35, 1.5, inn.stripes);
+    });
+  });
 }
 function build(out, world, b, index, at, drop) {
   const random = rng(SEED + 7001 + index);
   const pick = list => list[Math.floor(random() * list.length)];
   const p = b.p, winding = areaOf(p) > 0 ? 1 : -1, size = Math.abs(areaOf(p)), vinny = isVinny(b);
   // r, where the laser survey could tell: [0 flat, 1 gabled, 2 hipped; the ridge's direction in degrees; height of the eaves]
-  const known = b.r, pitched = known ? known[0] > 0 : b.k !== 'r' && b.k !== 'o' && size < 420;
+  const known = b.r, old = areaKind(p[0], p[1], size) === 'old' && b.k !== 'o', inn = houseOf(b)?.house, flint = b.k === 'c' && old;
+  // nothing in the Old Town looks flat-roofed from the street, however far back it goes
+  let pitched = known ? known[0] > 0 : inn || old || (b.k !== 'r' && b.k !== 'o' && size < 420);
   const local = styleOf(p[0], p[1], size, index), plain = vinny || 'cog'.includes(b.k || '-');
-  const wall = vinny ? VINNY.wall : b.k === 'c' ? 0xc8bda6 : b.k === 'o' ? 0x9a9284 : local.wall;
-  const roof = vinny ? VINNY.roof : b.k === 'c' ? 0x55606e : local.roof;
-  const wallKind = plain || local.pale ? KIND.render : KIND.brick;
+  const wall = vinny ? VINNY.wall : inn ? inn.wall : flint ? 0xa39f95 : b.k === 'c' ? 0xc8bda6 : b.k === 'o' ? 0x9a9284 : local.wall;
+  const roof = vinny ? VINNY.roof : inn ? inn.roof : flint ? 0x77746f : b.k === 'c' ? 0x55606e : local.roof;
+  const wallKind = flint ? KIND.flint : inn ? (inn.brick ? KIND.brick : KIND.render) : plain || local.pale ? KIND.render : KIND.brick;
   const style = {
-    timber: !plain && local.timber, hung: !plain && pitched && local.hung ? shaded(roof, 1.08) : null,
+    timber: inn ? inn.timber : !plain && local.timber && 'wide', hung: !inn && !plain && pitched && local.hung ? shaded(roof, 1.08) : null,
     lintel: shaded(wall, 0.8), frame: random() < 0.8 ? 0xf4f1e8 : 0x3a3a48, door: pick(DOORS), awning: pick(AWNINGS), bloom: pick(BLOOMS),
     porch: random() < 0.55 ? shaded(roof, 1.25) : null, boxes: random() < 0.25,
   };
+  if (old || inn) Object.assign(style, { old: size < 95 || random() < 0.35 ? 'cottage' : 'georgian', porch: shaded(roof, 1.1), roof, wall, wallKind, canvas: random() < 0.3, paint: pick(PAINTS) });
+  if (inn) Object.assign(style, { inn, dado: inn.dado, door: inn.door, frame: inn.frame || WHITE });
   // the ridge runs along the longest wall
   let ux = 1, uz = 0, longest = 0;
   for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
@@ -181,11 +209,12 @@ function build(out, world, b, index, at, drop) {
     return [lo, hi];
   };
   const wings = pitched ? wingsOf(p, ux, uz) : null, main = wings?.[0];
+  if (!known && !wings && size > 700) pitched = false;
   if (main) { ux = main.ux; uz = main.uz; }
   const [lo, hi] = main ? [main.lo, main.hi] : range(across), [alo, ahi] = main ? [main.alo, main.ahi] : range(along);
   const half = (hi - lo) / 2 || 1, mid = (lo + hi) / 2;
   const eaves = !pitched ? b.h : known ? known[2] : b.h * 0.78;
-  const rise = !pitched ? 0 : known ? Math.max(0.4, b.h - eaves) : Math.min(half * 0.75, 3.2);
+  const rise = !pitched ? 0 : known ? Math.max(0.4, b.h - eaves) : Math.min(half * (old ? 0.9 : 0.75), old ? 4 : 3.2);
   // a roof is the lowest of a few slopes: two make a gable, four a hipped roof
   const slopes = [
     { d: (x, z) => across(x, z) - lo, nx: uz, nz: -ux },
@@ -234,22 +263,23 @@ function build(out, world, b, index, at, drop) {
     const look = { eaves, steep: rise / half, most: Math.max(rise, 0.4), hipped, roof, wall, wallKind, edge: vinny ? VINNY.cream : shaded(roof, 0.55) };
     for (const w of wings) wingRoof(out, w, look);
   } else if (pitched) roofSlopes(out, p, slopes, top, roof, half);
-  else flatRoof(out, p, b, wall, size, random);
+  else { flatRoof(out, p, b, wall, size, random); if (old) eavesRoof(out, p, winding, b.h, roof); }
 
-  if (pitched && size > 45 && (vinny || random() < 0.7)) {      // chimneys, on the ridge
-    const ends = random() < 0.4 ? [0.2, 0.8] : [random() < 0.5 ? 0.2 : 0.8];
+  if (pitched && b.k !== 'c' && size > 45 && (vinny || old || random() < 0.7)) {      // chimneys, on the ridge
+    const ends = random() < (old && size > 90 ? 0.9 : 0.4) ? [0.2, 0.8] : [random() < 0.5 ? 0.2 : 0.8];
     for (const e of ends) {
       const a = alo + (ahi - alo) * e, x = a * ux - mid * uz, z = a * uz + mid * ux;
       if (!inPoly(p, x, z)) continue;
       const y = top(x, z);
       if (out.walls) (b.chimneys ||= []).push([x, y + 1.6 + above(at, x, z), z]);      // for the smoke
+      if (old || inn) { stack(out, x, z, ux, uz, y, 2 + Math.floor(random() * 3)); continue; }
       box(out.walls, x, z, ux, uz, 1, 0.65, y - 0.4, y + 1, 0x9c4a38);
       box(out.trim, x, z, ux, uz, 1.15, 0.8, y + 1, y + 1.12, 0xc9bda8);
       for (const s of [-0.25, 0.25]) box(out.fine, x + ux * s, z + uz * s, ux, uz, 0.26, 0.26, y + 1.12, y + 1.5, 0xd9774a);
     }
   }
 
-  if (pitched && !vinny && size > 70 && random() < 0.35) {      // a dormer window
+  if (pitched && !vinny && !inn && b.k !== 'c' && size > 70 && random() < 0.35) {      // a dormer window
     const s = slopes[random() < 0.5 ? 0 : 1], e = alo + (ahi - alo) * (0.35 + random() * 0.3);
     const a = s === slopes[0] ? lo + half * 0.45 : hi - half * 0.45;
     const x = e * ux - a * uz, z = e * uz + a * ux;

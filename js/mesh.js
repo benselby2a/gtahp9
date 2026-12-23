@@ -121,6 +121,13 @@ export function box(t, x, z, ux, uz, long, wide, y0, y1, colour, lid = 1.1) {
 }
 export const block = (t, x, y, z, w, h, d, colour) => box(t, x, z, 1, 0, w, d, y, y + h, colour);
 
+/** A point along a wall: `along` from its start, `off` out from it. */
+export const wallAt = (w, along, off, y) => [w.ax + w.tx * along + w.nx * off, y, w.az + w.tz * along + w.nz * off];
+/** A flat piece of a wall, standing `off` out from it. */
+export function panel(t, w, from, to, y0, y1, off, colour) {
+  quad(t, wallAt(w, from, off, y0), wallAt(w, to, off, y0), wallAt(w, to, off, y1), wallAt(w, from, off, y1), colour);
+}
+
 /** Which way each flat face looks, four bytes a corner. The light works out which side you see. */
 function facing(pos) {
   const out = new Int8Array(pos.length / 3 * 4);

@@ -3,13 +3,15 @@
 import { rng, SEED, inPoly, nearSeg } from './util.js';
 import { quad, tri, disc, ribbon, block, box, fill, level } from './mesh.js';
 import { footing } from './hills.js';
+import { church } from './church.js';
+import { forecourts } from './forecourt.js';
 import { L } from './ground.js';
 import { frontWall, roadWalls, isVinny } from './frontage.js';
 import { roadAt, buildingAt } from './world.js';
 
 const STONE = 0xb9ae97, PALE = 0xd4c9b2, DARK = 0x2b2233, GOLD = 0xe2b43c, WHITE = 0xf4f1e8, RED = 0xd8433b;
 
-const open = (world, x, y, room = 0.6) => !roadAt(world, x, y, 0, room) && !buildingAt(world, x, y);
+export const open = (world, x, y, room = 0.6) => !roadAt(world, x, y, 0, room) && !buildingAt(world, x, y);
 
 /** A flat shape standing upright, facing (nx, nz): clock faces, boards, roundels. */
 function upright(t, x, y, z, nx, nz, r, colour, n = 12) {
@@ -19,7 +21,7 @@ function upright(t, x, y, z, nx, nz, r, colour, n = 12) {
     tri(t, [x, y, z], at(a), at(b), colour);
   }
 }
-function clock(t, x, y, z, nx, nz, r) {
+export function clock(t, x, y, z, nx, nz, r) {
   upright(t, x, y, z, nx, nz, r * 1.18, DARK);
   upright(t, x + nx * 0.02, y, z + nz * 0.02, nx, nz, r, WHITE);
   block(t, x + nx * 0.08, y - 0.06, z + nz * 0.08, 0.1, r * 0.8, 0.1, DARK);
@@ -30,41 +32,6 @@ const flagpole = (t, x, y, z, colour) => {
   block(t, x, y, z, 0.18, 3.6, 0.18, 0x444455);
   block(t, x + 0.85, y + 2.8, z, 1.5, 0.8, 0.12, colour);
 };
-
-/** A square tower with bell openings, clocks, battlements and a flag, and the churchyard. */
-function church(t, world, b) {
-  let x = 0, z = 0, far = 0, fx = 0, fz = 0;
-  const n = b.p.length / 2;
-  for (let i = 0; i < b.p.length; i += 2) { x += b.p[i] / n; z += b.p[i + 1] / n; }
-  for (let i = 0; i < b.p.length; i += 2) if (x - b.p[i] > far) { far = x - b.p[i]; fx = b.p[i]; fz = b.p[i + 1]; }
-  const tx = fx + (x - fx) * 0.25, tz = fz + (z - fz) * 0.4, top = 20;
-  block(t, tx, 0, tz, 6, top, 6, STONE);
-  for (const y of [8, 14, top]) block(t, tx, y, tz, 6.6, 0.35, 6.6, PALE);
-  for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    for (const side of [-1.1, 1.1]) {      // bell openings, slatted
-      const px = tx + nx * 3.02 - nz * side, pz = tz + nz * 3.02 + nx * side;
-      for (let k = 0; k < 5; k++) block(t, px, 15.1 + k * 0.6, pz, nx ? 0.1 : 1.2, 0.34, nz ? 0.1 : 1.2, DARK);
-    }
-    clock(t, tx + nx * 3.06, 11.4, tz + nz * 3.06, nx, nz, 1.25);
-    for (let k = -2; k <= 2; k += 2) block(t, tx + nx * 2.8 - nz * k, top + 0.3, tz + nz * 2.8 + nx * k, 0.9, 1, 0.9, STONE);
-  }
-  for (const [dx, dz] of [[-2.8, -2.8], [2.8, -2.8], [-2.8, 2.8], [2.8, 2.8]]) {
-    block(t, tx + dx, top + 0.3, tz + dz, 0.8, 2.2, 0.8, PALE);
-    block(t, tx + dx, top + 2.5, tz + dz, 0.35, 1, 0.35, PALE);
-  }
-  flagpole(t, tx, top, tz, RED);
-  const random = rng(SEED + 907);
-  let placed = 0;
-  for (let tries = 0; placed < 60 && tries < 600; tries++) {
-    const gx = x + (random() - 0.5) * 70, gz = z + (random() - 0.5) * 60;
-    const px = Math.round(gx / 2.2) * 2.2, pz = Math.round(gz / 3) * 3;
-    if (!open(world, px, pz, 2) || inPoly(b.p, px, pz)) continue;
-    placed++;
-    if (random() < 0.15) { block(t, px, 0, pz, 0.2, 1.4, 0.2, PALE); block(t, px, 0.9, pz, 0.8, 0.2, 0.2, PALE); }
-    else block(t, px, 0, pz, 0.75, 0.6 + random() * 0.5, 0.22, random() < 0.5 ? 0x8d8a92 : PALE);
-    block(t, px, 0, pz + 0.9, 0.8, 0.14, 1.3, 0x6f9e52);
-  }
-}
 
 /** Platform canopies beside the tracks, a footbridge, and the station's name. */
 function station(t, world, at) {
@@ -236,6 +203,7 @@ export function addLandmarks(tiles, world) {
   // each stands level, whatever the ground does
   const flat = (b, draw) => level(footing(b.p).at, () => draw(on(b.p[0], b.p[1]), world, b));
   if (nave) flat(nave, church);
+  forecourts(on, world, tiles);
   if (hall) flat(hall, townHall);
   if (school) flat(school, studios);
   if (pub) flat(pub, vinny);

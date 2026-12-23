@@ -14,12 +14,17 @@ export function createSigns(scene, world) {
   const signs = makeSigns(world);
   return view => {
     const { x, y } = view;
-    let made = 0;
+    // two at a time, the nearest first
+    let first = null, second = null;
     for (const s of signs) {
-      const d = Math.hypot(s.x - x, s.y - y);
-      const reach = s.hang ? HANG_NEAR : s.plate ? PLATE_NEAR : SIGN_NEAR;
-      if (!s.mesh && d < reach && made < 2) {
-        made++;
+      s.d = Math.hypot(s.x - x, s.y - y);
+      s.reach = s.hang ? HANG_NEAR : s.plate ? PLATE_NEAR : SIGN_NEAR;
+      if (s.mesh || s.d >= s.reach) continue;
+      if (!first || s.d < first.d) { second = first; first = s; } else if (!second || s.d < second.d) second = s;
+    }
+    for (const s of signs) {
+      const { d, reach } = s;
+      if (s === first || s === second) {
         if (s.plate) {
           s.shop = namePlate(s.text);
           s.mesh = s.shop.mesh;

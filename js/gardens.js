@@ -2,6 +2,7 @@
 // and the ground that trees must keep off. The same for everyone. No drawing here.
 import { Grid, rng, SEED, inPoly, nearSeg } from './util.js';
 import { areaOf, frontWall, roadWalls, isVinny } from './frontage.js';
+import { areaKind } from './buildingstyle.js';
 import { DRIVE, PAVEMENT, buildingAt, roadAt, segment } from './world.js';
 
 export const PLOT = {
@@ -12,10 +13,12 @@ export const PLOT = {
   drive: 0.93, wide: 3.1, double: 5,
   gate: 1.5,                  // gap in the hedge for the path
   view: 46,                   // metres from the road within which a house wants no trees before it
+  shop: 30,                   // the same for a shop or a pub, on any road
   tree: 0.8,                  // trees stay this far behind the front of the house
 };
 /** What runs along the front: how likely, and what it is made of. */
 const FRONTS = [[0.45, 'hedge', 'box'], [0.65, 'fence', 'picket'], [0.88, 'fence', 'lowwall'], [1, null, null]];
+const COTTAGE = [1, 'fence', 'picket'];      // in the Old Town
 // houses along these keep clear views of the road
 const HOMES = new Set(['residential', 'living_street', 'unclassified', 'tertiary', 'service']);
 const NO_GARDEN = new Set(['bays', 'park_lot', 'com', 'water', 'pool', 'sport', 'pitch', 'paved', 'yard']);
@@ -122,7 +125,7 @@ export function addPlots(world) {
   for (const p of plots) { fence(p, p.sides); delete p.sides; }
 
   function fence(plot, sides) {
-    const { w, edge, drive } = plot, [, kind, look] = FRONTS.find(f => plot.pick < f[0]), at = (u, d) => [w.x + w.tx * u + w.nx * d, w.y + w.ty * u + w.ny * d];
+    const { w, edge, drive } = plot, [, kind, look] = areaKind(w.x, w.y) === 'old' ? COTTAGE : FRONTS.find(f => plot.pick < f[0]), at = (u, d) => [w.x + w.tx * u + w.nx * d, w.y + w.ty * u + w.ny * d];
     if (!kind) return;
     const gaps = [];
     if (drive) gaps.push([drive.u - drive.wide / 2 - 0.35, drive.u + drive.wide / 2 + 0.35]);
@@ -160,18 +163,19 @@ export function addPlots(world) {
 /** Whether x, y is between a house and the road. */
 export function inFront(world, x, y) {
   for (const p of world.fronts.near(x, y, 0)) if (inPoly(p, x, y)) return true;
-  // houses at an angle, or side on: is there one straight behind, as seen from the road?
-  let d = PLOT.view, road = null;
+  // houses at an angle, or side on, and shops: is there one straight behind, as seen from the road?
+  if (!world.buildingGrid.near(x, y, PLOT.view).size) return false;
+  let d = PLOT.view, road = null, home = true;
   for (const s of world.roads.near(x, y, PLOT.view)) {
-    if (s.lv || !HOMES.has(s.e.t)) continue;
+    if (s.lv) continue;
     const n = nearSeg(x, y, s.ax, s.ay, s.bx, s.by);
-    if (n.d < d) { d = n.d; road = n; }
+    if (n.d < d) { d = n.d; road = n; home = HOMES.has(s.e.t); }
   }
   if (!road || d < 0.1) return false;
   const ux = (x - road.x) / d, uy = (y - road.y) / d;
   for (let k = 1.5; k + d < PLOT.view; k += 1.5) {
     const b = buildingAt(world, x + ux * k, y + uy * k);
-    if (b) return isHouse(b);
+    if (b) return b.s ? k + d < PLOT.shop : home && isHouse(b);
   }
   return false;
 }

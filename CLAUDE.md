@@ -44,6 +44,8 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/hillshader.js`, `js/terrain.js` | lifts everything drawn on to the hills; the land itself, and heights measured from where you are |
 | `js/town.js` | puts the town together in tiles; bridges; makes close-up detail near you |
 | `js/buildingstyle.js` | what each part of town is built of: walls, roofs, beams |
+| `js/inns.js` | the Old Town's pubs and restaurants: colours, timbers, awnings and the picture on each sign |
+| `js/oldtown.js`, `js/church.js`, `js/forecourt.js` | drawing the Old Town: timbering, sashes, porches, shopfronts, chimneys; St Mary's tower and churchyard; pub tables, tubs and what stands outside the Saracens Head |
 | `js/roofs.js` | pitched roofs: a ridge for each wing of a building |
 | `js/surfaces.js`, `js/sunlight.js` | brick, tiles, grass, glass and paint, worked out in the shader (`KIND`); the sun and its shadows (`sunlit`, `CASTS`) |
 | `js/buildings.js`, `js/ground.js`, `js/plants.js` | houses and shops; ground, roads and markings; trees, hedges, fences |
@@ -69,7 +71,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/shop.js`, `js/shophud.js` | shops and garages: what they sell and do (the businesses are listed in `places.js`); the shop's card |
 | `js/help.js` | first-time help in mission 1 |
 | `js/scenery.js`, `js/xmas.js` | cloud shadows, chimney smoke, leaves; December's lights and trees |
-| `js/landmarks.js` | church, station, Town Hall, Bekonscot, film school, Vinny & Ted |
+| `js/landmarks.js` | station, Town Hall, Bekonscot, film school, Vinny & Ted |
 | `js/roads.js`, `js/traffic.js`, `js/drivers.js` | traffic lanes; driving, queuing, giving way; tempers and delivery drops |
 | `js/trouble.js`, `js/wanted.js` | health, arrest, hospital, money, tickets; the wanted level |
 | `js/police.js`, `js/rescue.js`, `js/units.js`, `js/pilot.js` | wardens to helicopter; ambulance and fire engine; their slots and crews; driving them |

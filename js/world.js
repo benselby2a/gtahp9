@@ -225,7 +225,7 @@ function addTrees(world) {
   }
   /** Whether there was room for it. */
   const place = (x, y, r, sure) => {
-    if (inFront(world, x, y) || world.plates.some(p => Math.abs(p.x - x) < 3.5 && Math.abs(p.y - y) < 3.5)) return false;
+    if (world.plates.some(p => Math.abs(p.x - x) < 3.5 && Math.abs(p.y - y) < 3.5)) return false;
     for (const s of world.solids.near(x, y, 1)) if (s.id?.[0] === 'g' && nearSeg(x, y, s.ax, s.ay, s.bx, s.by).d < 1) return false;
     if (!sure) {
       if (!insideMap(world, x, y) || roadAt(world, x, y, 0, PAVEMENT + 1)) return false;
@@ -239,6 +239,7 @@ function addTrees(world) {
     for (const b of world.buildingGrid.near(x, y, 3)) {
       if (inPoly(b.p, x, y) || inPoly(b.p, x + 2, y) || inPoly(b.p, x - 2, y) || inPoly(b.p, x, y + 2) || inPoly(b.p, x, y - 2)) return false;
     }
+    if (inFront(world, x, y)) return false;      // last: it takes the longest to tell
     const trunk = r < 1.7 ? 0.2 : 0.35 + (r - 1.7) * 0.12;
     const tree = { kind: 'tree', x, y, r: trunk, crown: r, lv: 0, id: 't' + world.trees.length };
     world.trees.push(tree);

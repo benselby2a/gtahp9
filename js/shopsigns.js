@@ -2,6 +2,7 @@
 // and style of lettering (no logos). Sloped, so it can be read from above.
 import * as THREE from '../lib/three.module.min.js';
 import { above } from './mesh.js';
+import { innOf, signed } from './inns.js';
 
 const SANS = "'Trebuchet MS', system-ui, sans-serif", PLAIN = 'Arial, Helvetica, sans-serif',
   SERIF = "Georgia, 'Times New Roman', serif", SCRIPT = "'Brush Script MT', 'Snell Roundhand', cursive";
@@ -57,7 +58,13 @@ const OTHERS = [
   look('#f4efe4', '#2b2233', '#2b2233', SERIF), look('#23405f', '#fff6d8', '#f2c13c', SANS), look('#7a2f3a', '#fbeedc', '#fbeedc', SERIF, 'italic 700'),
   look('#2f5c4a', '#f6efd8', '#f6efd8', SERIF), look('#33313c', '#ffffff', '#e8a03c', SANS), look('#c8d8d2', '#1f3a34', '#1f3a34', SANS),
 ];
+const hex = c => '#' + c.toString(16).padStart(6, '0');
 export function styleFor(name) {
+  const inn = innOf(name);
+  if (inn) {
+    const [r, g, b] = [inn.paint >> 16, inn.paint >> 8 & 255, inn.paint & 255], pale = r * 0.3 + g * 0.59 + b * 0.11 > 150;
+    return look(hex(inn.paint), pale ? '#2b2233' : '#fff3d6', pale ? '#2b2233' : '#e8c46a', SERIF);
+  }
   const known = BRANDS.find(([match]) => match.test(name));
   if (known) return known[1];
   let h = 0;
@@ -102,8 +109,8 @@ function face(text, wide, deep = DEEP, dots = DOTS) {
     x.font = font(100);
     return Math.min(most, ...lines.map(l => 100 * (W - 40) / x.measureText(l).width));
   };
-  let lines = [text], size = fit(lines, H * 0.7);
-  const words = text.split(' ');
+  const said = signed(text), words = said.split(' ');
+  let lines = [said], size = fit(lines, H * 0.7);
   for (let i = 1; i < words.length; i++) {
     const two = [words.slice(0, i).join(' '), words.slice(i).join(' ')], bigger = fit(two, H * 0.4);
     if (bigger > size) { lines = two; size = bigger; }
@@ -154,16 +161,39 @@ const hangBox = new THREE.BoxGeometry(HANG.wide, HANG.deep, HANG.thick), bar = n
 hangBox.clearGroups();
 hangBox.addGroup(0, 24, 0);
 hangBox.addGroup(24, 12, 1);
+/** An inn's sign: its picture, with the name underneath. */
+const INN = { wide: 1.5, deep: 1.95, dots: 110 }, innBox = new THREE.BoxGeometry(INN.wide, INN.deep, HANG.thick);
+innBox.clearGroups();
+innBox.addGroup(0, 24, 0);
+innBox.addGroup(24, 12, 1);
+function innFace(text) {
+  const s = styleFor(text), canvas = document.createElement('canvas'), x = canvas.getContext('2d');
+  const W = canvas.width = INN.wide * INN.dots, H = canvas.height = Math.round(INN.deep * INN.dots);
+  x.fillStyle = s.board; x.fillRect(0, 0, W, H);
+  x.strokeStyle = s.edge; x.lineWidth = 7; x.strokeRect(6, 6, W - 12, H - 12);
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = '#f6efd8'; x.beginPath(); x.arc(W / 2, H * 0.36, W * 0.38, 0, 7); x.fill();
+  x.fillStyle = '#2b2233'; x.font = `${Math.round(W * 0.5)}px ${SANS}`; x.fillText(innOf(text).symbol, W / 2, H * 0.38);
+  // the name, on as many lines as let it be biggest
+  const words = text.split(' '), rows = [];
+  for (const w of words) if (rows.length && (rows.at(-1) + w).length < 9) rows[rows.length - 1] += ' ' + w; else rows.push(w);
+  x.font = `700 100px ${SERIF}`;
+  const size = Math.min(H * 0.27 / rows.length, ...rows.map(r => 100 * (W - 30) / x.measureText(r).width));
+  x.font = `700 ${size}px ${SERIF}`; x.fillStyle = s.ink;
+  rows.forEach((r, i) => x.fillText(r, W / 2, H * 0.81 + (i - (rows.length - 1) / 2) * size * 1.02));
+  return canvas;
+}
 /** A small board sticking out over the pavement, to be read as you come along the street. */
 export function hangingSign(text, wall, high) {
-  const map = new THREE.CanvasTexture(face(text, HANG.wide, HANG.deep, HANG.dots).canvas);
+  const inn = innOf(text), deep = inn ? INN.deep : HANG.deep;
+  const map = new THREE.CanvasTexture(inn ? innFace(text) : face(text, HANG.wide, HANG.deep, HANG.dots).canvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  const front = new THREE.MeshBasicMaterial({ map }), mesh = new THREE.Mesh(hangBox, [iron, front]), arm = new THREE.Mesh(bar, iron);
+  const front = new THREE.MeshBasicMaterial({ map }), mesh = new THREE.Mesh(inn ? innBox : hangBox, [iron, front]), arm = new THREE.Mesh(bar, iron);
   front.defines = { RIGID: '' };
-  const y = Math.max(3, Math.min(4.6, high - 0.7)), out = 0.25 + HANG.wide / 2;
+  const y = Math.max(3, Math.min(4.6, high - 0.7)) + (inn ? 0.45 : 0), out = 0.25 + HANG.wide / 2;
   mesh.position.set(wall.x + wall.nx * out, y + above(wall.at, wall.x + wall.nx * out, wall.y + wall.ny * out), wall.y + wall.ny * out);
   mesh.rotation.y = -Math.atan2(wall.ny, wall.nx);
-  arm.position.set(-0.1, HANG.deep / 2 + 0.05, 0);
+  arm.position.set(-0.1, deep / 2 + 0.05, 0);
   mesh.add(arm);
   return { mesh, dispose() { map.dispose(); front.dispose(); } };
 }

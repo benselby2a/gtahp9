@@ -9,7 +9,8 @@ import { createTrains, TRAIN } from '../js/trains.js';
 import { createCar, stepCars } from '../js/vehicles.js';
 import { hourAt, darkness, SOLO_START, sunAt, daytime } from '../js/daynight.js';
 import { wingsOf } from '../js/roofs.js';
-import { hangSpots } from '../js/buildings.js';
+import { hangSpots, signSpots } from '../js/buildings.js';
+import { INNS, innOf, signed } from '../js/inns.js';
 
 test('traffic and broken furniture survive the trip', () => {
   const t = { slot: 30, owner: 2, epoch: 9, gone: false, rail: true, spilled: true, type: 5, colour: 3, x: 1.5, y: -2, a: 1, vx: 3, vy: -4, link: 700, s: 31.5, lat: -2.3, serial: 200, mood: 3, line: 40, drop: 7.5 };
@@ -240,6 +241,26 @@ test('a name plate stands at the end of each road', () => {
   const shown = new Set(plates.map(p => p.text));
   assert.ok(shown.size > names.size * 0.94, [...names].filter(n => !shown.has(n)).join(', '));
   assert.ok([...shown].every(n => names.has(n)));
+});
+
+test('every Old Town pub shows its face, and its name, to a street', () => {
+  const { world } = createGame(MAP), seen = new Set();
+  for (const b of MAP.buildings) {
+    const names = b.s ? [b.s[0], ...(b.m || []).map(m => m[0])] : [b.n];
+    if (!names.some(innOf)) for (const n of b.u || []) if (innOf(n)) seen.add(n);
+    if (!names.some(innOf)) continue;
+    signSpots(world, b, names.length).forEach((w, i) => {
+      const inn = innOf(names[i]);
+      if (!inn) return;
+      seen.add(names[i]);
+      if (!inn.house) return;
+      const trees = [...world.solids.near(w.x + w.nx * 6, w.y + w.ny * 6, 5)].filter(t => t.kind === 'tree' && (t.x - w.x) * w.nx + (t.y - w.y) * w.ny > 0 && (t.x - w.x) * w.nx + (t.y - w.y) * w.ny < 9 && Math.abs((t.x - w.x) * w.tx + (t.y - w.y) * w.ty) < 4);
+      assert.equal(trees.length, 0, `trees in front of ${names[i]}`);
+    });
+    (b.u || []).forEach(n => innOf(n) && seen.add(n));
+  }
+  assert.deepEqual(Object.keys(INNS).filter(n => !seen.has(n)), []);
+  assert.equal(signed('The Old Swan').split('\u00a0')[1], 'The Old Swan');
 });
 
 await run('town');

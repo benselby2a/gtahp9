@@ -2,7 +2,7 @@
 // are drawn, so there are no pictures to download. js/sunlight.js puts this on the materials.
 
 /** Each corner of the town and of a car carries one of these in the fourth part of its colour. */
-export const KIND = { brick: 1, render: 2, tiles: 3, grass: 4, tarmac: 5, paving: 6, glass: 7, paint: 8, plain: 255 };
+export const KIND = { brick: 1, render: 2, tiles: 3, grass: 4, tarmac: 5, paving: 6, glass: 7, paint: 8, flint: 9, plain: 255 };
 
 export const VERTEX = `
 #include <project_vertex>
@@ -52,6 +52,13 @@ float sunny(highp sampler2DShadow map, highp mat4 to, highp vec3 at, float texel
 }
 /** How much lighter or darker this spot is than plain paint would be. px: metres to a pixel. */
 float grain(float kind, highp vec3 at, vec3 n, float px) {
+  if (kind > 8.5) {                                   // flint: dark and pale stones set in mortar
+    highp vec2 uv = vec2(dot(at.xz, normalize(vec2(-n.z, n.x) + 1e-5)), at.y) / vec2(0.17, 0.13);
+    uv.x += hash(vec2(floor(uv.y), 3.0));
+    vec2 f = abs(fract(uv) - 0.5);
+    float near = 1.0 - smoothstep(0.04, 0.16, px);
+    return 1.0 + (noise(uv * 0.12) - 0.5) * 0.16 + near * (smoothstep(0.5, 0.36, max(f.x, f.y)) * (hash(floor(uv)) * 0.62 - 0.5) + 0.12);
+  }
   if (kind < 2.5) {                                   // walls
     highp vec2 t = normalize(vec2(-n.z, n.x) + 1e-5);
     highp vec2 uv = vec2(dot(at.xz, t), at.y);
@@ -107,7 +114,7 @@ float kind = 255.0;
   float open = 1.0;
   if (sunOn.y > 0.0) open = sunny(wideMap, wideTo, off, 1.0 / 2048.0);
   if (sunOn.z > 0.0) open = min(open, sunny(nearMap, nearTo, vAt + n * 0.09, 1.0 / 1024.0));
-  if (sunOn.w > 0.0 && kind < 6.5) diffuseColor.rgb *= grain(kind, vAt, n, px);
+  if (sunOn.w > 0.0 && (kind < 6.5 || kind > 8.5 && kind < 9.5)) diffuseColor.rgb *= grain(kind, vAt, n, px);
   #ifdef TOWN
     float sun = open * smoothstep(0.0, 0.25, ndl);
     vec3 lit = mix(shadeHue * (0.9 + 0.2 * n.y), vec3(n.y > 0.95 ? clamp(1.0 - dot(vSlope, sunDir.xz) * 1.6, 0.7, 1.25) : 0.72 + 0.34 * ndl), sun);
