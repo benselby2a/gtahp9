@@ -241,6 +241,15 @@ test('a name plate stands at the end of each road', () => {
   const shown = new Set(plates.map(p => p.text));
   assert.ok(shown.size > names.size * 0.94, [...names].filter(n => !shown.has(n)).join(', '));
   assert.ok([...shown].every(n => names.has(n)));
+  // each lies along the road it names
+  for (const p of plates) {
+    let near = Infinity, along = 0;
+    for (const e of MAP.edges) if (e.n === p.text) for (let i = 0; i + 3 < e.p.length; i += 2) {
+      const [ax, ay, bx, by] = e.p.slice(i, i + 4), n = nearSeg(p.x, p.y, ax, ay, bx, by);
+      if (n.d < near) { near = n.d; along = Math.abs(Math.cos(p.a) * (bx - ax) + Math.sin(p.a) * (by - ay)) / Math.hypot(bx - ax, by - ay); }
+    }
+    assert.ok(along < 0.5, `${p.text} is across its road`);
+  }
 });
 
 test('every Old Town pub shows its face, and its name, to a street', () => {

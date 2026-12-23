@@ -43,7 +43,7 @@ export function createSigns(scene, world) {
         s.mesh = s.shop = null;
       }
       // boards on verges turn to be read; fascias stay fixed to their buildings
-      if (s.mesh && s.plate) turnPlate(s, view);
+      if (s.mesh && s.plate) setPlate(s, view.chase);
       if (!s.mesh || s.shop) continue;
       const up = view.chase;
       s.mesh.rotation.set(up ? 0 : -Math.PI / 2, up ? view.yaw : 0, up ? 0 : view.yaw);
@@ -54,21 +54,14 @@ export function createSigns(scene, world) {
   };
 }
 
-const TURN = 0.9;      // radians a name plate will turn from square to its road, to be read
-function turnPlate(s, view) {
-  s.shop.posts.visible = view.chase;
-  if (!view.chase) {
-    s.mesh.rotation.set(-Math.PI / 2, 0, view.yaw);
-    s.mesh.position.set(s.x, 2.2, s.y);
-    s.mesh.scale.setScalar(3);
-    return;
-  }
+/** A name plate never turns: it stands along its road, and from above lies back the same way. */
+function setPlate(s, up) {
   // three.js faces a board along +z, so a way of a on the map is a turn of 90 degrees less a
-  const square = Math.PI / 2 - s.a, off = Math.atan2(Math.sin(view.yaw - square), Math.cos(view.yaw - square));
-  const back = Math.abs(off) > Math.PI / 2 ? Math.PI * Math.sign(off) : 0;      // it reads the same from behind
-  s.mesh.rotation.set(0, square + back + Math.max(-TURN, Math.min(TURN, off - back)), 0);
-  s.mesh.position.set(s.x, 1.15, s.y);
-  s.mesh.scale.setScalar(1.25);
+  const square = Math.PI / 2 - s.a;
+  s.shop.posts.visible = up;
+  if (up) s.mesh.rotation.set(0, square, 0); else s.mesh.rotation.set(-Math.PI / 2, 0, square);
+  s.mesh.position.set(s.x, up ? 1.15 : 2.2, s.y);
+  s.mesh.scale.setScalar(up ? 1.25 : 2);
 }
 
 // ---------------------------------------------------------------- where the writing goes
