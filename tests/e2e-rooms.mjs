@@ -164,6 +164,7 @@ try {
   await shoot(phone, 'lobby.png');
 
   // the pause card can't stop a room; its Main menu leaves it, and you can make another from there
+  await c.evaluate(() => { document.querySelector('#caught').hidden = true; });      // whatever the last game left up
   await c.click('#pause');
   const before = await c.evaluate(() => window.bucks.game.clock);
   await wait(c, t => window.bucks.game.clock !== t, before);
