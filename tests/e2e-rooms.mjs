@@ -164,6 +164,17 @@ try {
   await phone.click('#friends');
   await shoot(phone, 'lobby.png');
 
+  // the pause card can't stop a room; its Main menu leaves it, and you can make another from there
+  await c.evaluate(() => { document.querySelector('#caught').hidden = true; });      // whatever the last game left up
+  await c.click('#pause');
+  const before = await c.evaluate(() => window.bucks.game.clock);
+  await wait(c, t => window.bucks.game.clock !== t, before);
+  await c.click('#mainmenu');
+  await wait(c, () => !document.querySelector('#title').hidden && !window.bucks.game.share.id);
+  await c.click('#friends');
+  await c.click('#create');
+  await wait(c, () => document.querySelector('#title').hidden && window.bucks.game.share.id > 0);
+
   // the server vanishes: play carries on, alone
   stopWorker();
   await wait(a, () => document.querySelector('#roomstatus').textContent.includes('Lost'));

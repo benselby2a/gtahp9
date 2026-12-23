@@ -32,6 +32,7 @@ import { whereNow, resume } from './resume.js';
 import { createUpdateCheck, CHECK } from './update.js';
 
 const STEP = 1 / 60;
+const NEW_GAME = 'bucks.newgame';     // set across the reload that starts one from the main menu
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 
@@ -119,14 +120,14 @@ async function start() {
 
   let playing = false, last = performance.now(), owed = 0;
   // an iPhone leaves sound stopped after you switch away: the next touch brings it back
-  for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(type, () => playing && unlock(), true);
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(type, () => playing && !atMenu && unlock(), true);
   addEventListener('resize', () => { view.resize(); hud.resize(); });
 
   // you make a character once, the first time you play, and keep it until you start a new game
   const save = game.story.save;
   const make = (then, from) => askCharacter(from, made => { Object.assign(save, made, { made: 1 }); store(save); then(); });
   const withYou = then => save.made ? then() : make(then, { ...save, name: save.name || lobby.before });
-  const begin = () => withYou(() => playing || enter());
+  const begin = () => withYou(go);
   function startAgain() {
     make(() => {
       const { money, done, gnomes, dog, jobs } = fresh();
@@ -135,7 +136,11 @@ async function start() {
       game.story.pets.delete('mine');
       store(save);
       clearWhere();
-      enter();
+      if (!playing) return enter();
+      // a game is waiting behind the menu: only loading afresh clears all of it away
+      playing = false;
+      try { sessionStorage.setItem(NEW_GAME, '1'); } catch { /* private browsing */ }
+      location.reload();
     }, fresh());
   }
   function enter() {
@@ -145,28 +150,73 @@ async function start() {
     if (!game.share.id) resume(game, loadWhere());
     playing = true;
     setInterval(keepPlace, 2000);
+    toGame();
+  }
+  function toGame() {
+    atMenu = false;
     $('title').hidden = true;
     document.body.classList.add('playing');
     input.actions.length = 0;
   }
+  // Start or Carry on: into the game, or back into the one left waiting behind the main menu
+  const go = () => {
+    if (!playing) return enter();
+    if (!atMenu) return;
+    unlock();
+    paused = false;
+    toGame();
+  };
   // where to carry on from, in case the game is closed
   const keepPlace = () => { if (playing) storeWhere(whereNow(game)); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) keepPlace(); });
   addEventListener('pagehide', keepPlace);
-  // Hidden or minimised, the game stops. In a room the others carry on, so there is no card.
-  let paused = false;
-  document.addEventListener('visibilitychange', () => {
-    if (!playing || !document.hidden) return;
+  // The pause card stops the game. In a room the others carry on, so only your own hands come off.
+  let paused = false, atMenu = false;
+  function pause() {
     hush();
-    if (!game.share.id) { paused = true; $('paused').hidden = false; }
+    paused = !game.share.id;
+    $('pausedline').textContent = game.share.id ? UI.pausedRoom : UI.pausedLine;
+    $('paused').hidden = false;
+    input.actions.length = 0;
+    $('resume').focus();
+  }
+  function unpause() {
+    paused = false;
+    $('paused').hidden = true;
+    input.actions.length = 0;
+    unlock();
+  }
+  // the title screen again, with the game waiting behind it
+  function toMenu() {
+    keepPlace();
+    lobby.leave();
+    hush();
+    hud.toggleMap(false);
+    paused = atMenu = true;
+    $('paused').hidden = true;
+    document.body.classList.remove('playing');
+    $('rejoin').hidden = true;
+    play.textContent = UI.carryOnGame;
+    play.classList.remove('second');
+    again.hidden = !save.made;
+    $('lobby').hidden = true;
+    $('title').hidden = false;
+    play.focus();
+  }
+  // Hidden or minimised, the game stops. In a room there is no card.
+  document.addEventListener('visibilitychange', () => {
+    if (!playing || atMenu || !document.hidden) return;
+    hush();
+    if (!game.share.id) pause();
   });
-  $('resume').addEventListener('click', () => { paused = false; $('paused').hidden = true; input.actions.length = 0; unlock(); });
+  $('resume').addEventListener('click', unpause);
+  $('mainmenu').addEventListener('click', toMenu);
 
   let lobby = null;
   game.share = createShare(game, data => lobby.send(data));
   const drawFriends = createFriends(view, game);
   let spread = false;
-  lobby = createLobby(game.share, () => playing || enter(), { ready: withYou, get name() { return save.name; } });
+  lobby = createLobby(game.share, () => { spread = false; go(); }, { ready: withYou, get name() { return save.name; } });
 
   const play = $('play');
   if (save.made && !lobby.offered) play.textContent = UI.carryOnGame;      // a game is under way
@@ -198,6 +248,9 @@ async function start() {
   function act(action) {
     if (action === 'getin' && game.modes.held) return;
     if (prefs.isOpen) return;
+    if (!$('paused').hidden) { if (action === 'pause' || action === 'closemap') unpause(); return; }
+    // Escape closes whatever is open; with nothing open, it pauses
+    if (action === 'pause' || (action === 'closemap' && !(hud.mapOpen || trouble.open || tales.open || sport.open || shop.isOpen))) return pause();
     if (action === 'camera') { settings.view = settings.view === 'chase' ? 'above' : 'chase'; keep(); }
     else if (action === 'games') sport.menu();
     else if (action === 'getin') {
@@ -224,17 +277,16 @@ async function start() {
     const ms = Math.max(0, now - last), dt = Math.min(ms / 1000, 0.1);
     last = now;
     let controls = input.read(!!game.car);
-    if (playing) for (const a of input.actions.splice(0)) act(a);
+    if (playing && !atMenu) for (const a of input.actions.splice(0)) act(a);
     else input.actions.length = 0;
     const hushed = !playing || paused || hud.mapOpen || prefs.isOpen;
     engines(hushed);
     if (paused) {
-      input.actions.length = 0;
       view.draw(owed / STEP, 0);
       requestAnimationFrame(frame);
       return;
     }
-    if (!playing || hud.mapOpen || trouble.open || tales.open || sport.open || prefs.isOpen || shop.isOpen) { controls = {}; swing = false; }
+    if (!playing || !$('paused').hidden || hud.mapOpen || trouble.open || tales.open || sport.open || prefs.isOpen || shop.isOpen) { controls = {}; swing = false; }
     // on the grid: no jumping the start
     if (game.modes.held) controls = {};
     // seen from behind, the stick means "that way on the screen"
@@ -325,5 +377,6 @@ async function start() {
   loader.done();
   last = performance.now();
   requestAnimationFrame(frame);
+  try { if (sessionStorage.getItem(NEW_GAME)) { sessionStorage.removeItem(NEW_GAME); enter(); } } catch { /* private browsing */ }
   window.bucks = { game, view };      // handy when testing
 }
