@@ -299,4 +299,20 @@ test('the New Town: every key place faces a way in, the shops are in order and t
   assert.deepEqual(MAP.buildings.filter(rowOf).map(b => b.h), high, 'raising the rows twice changes nothing');
 });
 
+test('every bridge crosses the railway or carries a road', () => {
+  const up = MAP.edges.filter(e => e.l), group = new Map(up.map(e => [e, e])), top = e => (group.get(e) === e ? e : top(group.get(e)));
+  for (const e of up) for (const o of up) if (e !== o && [o.a, o.b].some(n => n === e.a || n === e.b)) group.set(top(e), top(o));
+  const side = (a, b, c, d, x, y) => (c - a) * (y - b) - (d - b) * (x - a);
+  const cross = (p, q) => {
+    for (let i = 0; i + 3 < p.length; i += 2) for (let j = 0; j + 3 < q.length; j += 2) {
+      const [a, b, c, d] = p.slice(i, i + 4), [e, f, g, h] = q.slice(j, j + 4);
+      if (side(a, b, c, d, e, f) * side(a, b, c, d, g, h) < 0 && side(e, f, g, h, a, b) * side(e, f, g, h, c, d) < 0) return true;
+    }
+    return false;
+  };
+  const rail = new Set(up.filter(e => MAP.rails.some(r => cross(e.p, r.p))).map(top));
+  assert.ok(up.some(e => e.n === 'Station Road'), 'the bridge over the railway has gone');
+  for (const e of up) if (/footway|path|steps/.test(e.t)) assert.ok(rail.has(top(e)), `a bridge over nothing at ${e.p.slice(0, 2)}`);
+});
+
 await run('town');

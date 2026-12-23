@@ -16,7 +16,7 @@ import { revs } from '../js/engines.js';
 import { judge, startRun } from '../js/missions.js';
 import { STOCK, buy, refusal, repairCar, repairCost } from '../js/shop.js';
 import { WEAPON } from '../js/weapons.js';
-import { createGame, stepGame, enterCar } from '../js/game.js';
+import { createGame, stepGame, enterCar, startTraffic, getInOrOut } from '../js/game.js';
 import { LINES } from '../js/folktext.js';
 import { SIGNS, ROAD_CLOSED, SHOUTS, ARGUE, JACKED, YIELD } from '../js/text.js';
 import { HELP, SETTINGS_UI } from '../js/noticetext.js';
@@ -239,6 +239,19 @@ test('the maps mark who has a mission, each race and the games', () => {
   const givers = Object.keys(g.story.places.haunts).filter(who => g.story.offers(who).some(o => o.kind !== 'mission'));
   assert.equal(kinds().filter(k => k === 'job').length, givers.length);
   assert.ok(givers.length >= jobs);
+});
+
+test('a car pulling over for a siren stops saying so once you take it', () => {
+  const game = createGame(MAP);
+  startTraffic(game);
+  for (let i = 0; i < 240 && !game.traffic.active().length; i++) stepGame(game, {}, DT);
+  game.cars.length = 0;
+  const c = game.traffic.active()[0];
+  Object.assign(c, { vx: 0, vy: 0 });
+  c.ai.yielding = 1.5;
+  Object.assign(game.person, { x: c.x, y: c.y, lv: c.lv });
+  assert.ok(getInOrOut(game) && game.car === c, 'did not get in');
+  assert.equal(c.ai.yielding, 0);
 });
 
 // a word taken out of the text files leaves "undefined" on screen

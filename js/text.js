@@ -181,7 +181,7 @@ export const UNIT_LINES = {
   dog: ['WOOF!', 'Woof. Woof woof.'],
 };
 /** From drivers pulling over for a siren. */
-export const YIELD = ['After you! No, after you!', 'I’m pulling over! I’m pulling over!', 'Ooh, a siren. How exciting.', 'Off you pop! Mind how you go!'];
+export const YIELD = ['After you! No, after you!', 'I’m pulling over! I’m pulling over!', 'Off you pop! Mind how you go!'];
 
 export const WANTED_NAMES = ['', 'Tutting', 'Strongly Worded Letter', 'Neighbourhood Watch', 'Actual Police', 'Front Page of the Local Paper'];
 export const WANTED_GONE = ['They’ve stopped for a cup of tea.', 'Everyone has lost interest. It’s lunch.', 'The committee has moved on to bins.'];

@@ -58,7 +58,9 @@ export function keepApart(game, dt) {
     }
     if (!o) continue;
     // they give way a little to somebody pushing, and slide round somebody who isn't
-    const back = walking ? into > 0.3 ? CROWD.give * dt : 0 : deep, aside = back * 0.7;
+    const back = walking ? into > 0.3 ? CROWD.give * dt : 0 : deep;
+    // round whichever side of you they are already on
+    const aside = back * 0.7 * (Math.sin(o.a) * nx - Math.cos(o.a) * ny < 0 ? -1 : 1);
     if (!back) continue;
     o.x += -nx * back - ny * aside; o.y += -ny * back + nx * aside;
     pushOut(game.world, o, game.all);

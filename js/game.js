@@ -284,7 +284,7 @@ export function enterCar(game, c) {
 /** Help yourself to a car from the traffic. It stays a traffic slot, so the others still see it. */
 function takeTraffic(game, c) {
   if (c.driver === 'ai') game.queue.push({ type: 'jacked', car: c });
-  Object.assign(c.ai, { taken: true, mood: 0, drop: 0, blocker: null });
+  Object.assign(c.ai, { taken: true, mood: 0, drop: 0, yielding: 0, blocker: null });
   Object.assign(c, { rail: false, control: null, remote: false, tracked: null, bumped: false });
   c.owner = game.share?.id || 1;
   c.epoch = (c.epoch + 1) & 255;

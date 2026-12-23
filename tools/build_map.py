@@ -285,6 +285,17 @@ at_station(-350, -1140)['k'] = 'p'
 # its footbridge is drawn with the station (js/station.js), so the path over it goes
 edges = [e for e in edges if not (e['t'] in ('steps', 'footway') and all(abs(x + 481) < 5 for x in e['p'][::2]) and all(-1119 < y < -1092 for y in e['p'][1::2]))]
 
+# a raised path that crosses no railway isn't a bridge (one ran along by Waitrose and over the roundabout)
+line_of = lambda p: LineString(list(zip(p[::2], p[1::2])))
+rail_lines = unary_union([line_of(r['p']) for r in rails])
+raised = [e for e in edges if e.get('l')]
+while raised:
+    group = [raised.pop()]
+    for e in group:
+        for o in [o for o in raised if {o['a'], o['b']} & {e['a'], e['b']}]: raised.remove(o); group.append(o)
+    if all(e['t'] in ('footway', 'steps', 'path') for e in group) and not any(line_of(e['p']).crosses(rail_lines) for e in group):
+        for e in group: del e['l']
+
 # ---------------------------------------------------------------- land cover
 KIND = {}
 for ks, v in {'wood forest': 'wood', 'scrub': 'scrub', 'meadow grassland grass': 'meadow', 'farmland': 'farm', 'farmyard': 'yard',

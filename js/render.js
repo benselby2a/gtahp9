@@ -160,7 +160,7 @@ export function createRenderer(canvas, game) {
     const out = [];
     for (const c of game.traffic.cars) {
       if (c.off) continue;
-      if (c.ai.yielding > 0 && c.slot % 3 === 0) out.push({ id: 'y' + c.slot, text: YIELD[c.slot % YIELD.length], x: c.x, y: heightAt(c.x, c.y, c.lv) + 1.6, z: c.y, r: c.spec.len / 2 });
+      if (c.ai.yielding > 0 && c.driver === 'ai' && !c.remote && c.slot % 3 === 0) out.push({ id: 'y' + c.slot, text: YIELD[c.slot / 3 % YIELD.length], x: c.x, y: heightAt(c.x, c.y, c.lv) + 1.6, z: c.y, r: c.spec.len / 2 });
       if (c.ai.mood < 2) continue;
       const lines = c.ai.mood === 3 ? ARGUE : SHOUTS, on = c.ai.mood === 3 && traffic.driverAt(c);
       // over the driver once they are out, otherwise over the car
