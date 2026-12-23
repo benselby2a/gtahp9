@@ -1,6 +1,7 @@
 // What drivers do when they are blocked or bumped, and the delivery drivers' errands.
 // No drawing and no words here: a driver only says which line, by number.
 import { speedOf } from './vehicles.js';
+import { clamp } from './util.js';
 
 export const TEMPER = { honk: 2, shout: 4.5, getOut: 8, outFor: 7, calm: 4, hard: 7 };
 export const DROP = 11;       // seconds to carry a parcel to a door and back
@@ -60,4 +61,17 @@ export function delivery(car, dt, random, cars) {
     ai.drop = DROP;
   }
   return { lat: -(link.half - link.off - 0.1), limit: ai.drop > DROP - 1.2 ? 2 : 0 };
+}
+
+/** Where the driver has got to: [along the car, out to the side, heading, walking]. */
+export function errand(c) {
+  const ai = c.ai, w = c.spec.wid / 2;
+  if (ai.drop > 0) {
+    const p = 1 - ai.drop / DROP, go = clamp((p - 0.15) / 0.3, 0, 1), back = clamp((p - 0.6) / 0.3, 0, 1);
+    if (p < 0.12 || p > 0.93) return null;
+    const out = w + 0.6 + (go - back) * 3.6;
+    return { f: 0.6, s: -out, a: back > 0 ? Math.PI / 2 : -Math.PI / 2, moving: (go > 0 && go < 1) || (back > 0 && back < 1), parcel: p < 0.5 };
+  }
+  if (ai.mood === 3) return { f: 0.7, s: w + 0.75, a: 0, moving: false, angry: true };
+  return null;
 }

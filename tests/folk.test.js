@@ -178,4 +178,38 @@ test('nobody appears where you could see it, and few walk the main roads', () =>
   }
 });
 
+test('you can’t walk through anybody, and nobody can pin you', () => {
+  const g = quietGame(), p = g.person, w = g.folk.list[0], home = { x: p.x, y: p.y };
+  const nearest = o => Math.hypot(o.x - p.x, o.y - p.y);
+  /** Walks at o for a while; how close it got, and whether it came out on the far side. */
+  const barge = (o, a, sprint) => {
+    let least = 9;
+    for (let t = 0; t < 1.5; t += DT) {
+      stepGame(g, { mx: Math.cos(a), my: Math.sin(a), sprint }, DT);
+      least = Math.min(least, nearest(o));
+    }
+    return least;
+  };
+  for (const sprint of [false, true]) {
+    for (const o of g.folk.list) if (!o.off) g.folk.remove(o);
+    place(p, home.x, home.y);
+    g.folk.fill(w, { seed: 1, x: p.x + 2.5, y: p.y });
+    w.owner = 1;
+    assert.ok(barge(w, 0, sprint) > 0.6, 'through a passer-by');
+  }
+  for (const o of g.folk.list) if (!o.off) g.folk.remove(o);
+  // one of the cast stays put
+  const at = g.story.places.haunts.marjorie;
+  place(p, at.x, at.y);
+  for (let i = 0; i < 40; i++) stepGame(g, {}, DT);
+  assert.ok(nearest(at) > 0.75, 'left standing inside somebody');
+  assert.ok(barge(at, Math.atan2(at.y - p.y, at.x - p.x), true) > 0.6, 'through Marjorie');
+  // standing still, you are not shoved about by people going past
+  place(p, home.x, home.y);
+  g.folk.fill(w, { seed: 1, x: p.x + 0.3, y: p.y });
+  w.owner = 1;
+  for (let i = 0; i < 60; i++) stepGame(g, {}, DT);
+  assert.ok(Math.hypot(p.x - home.x, p.y - home.y) < 0.05 && nearest(w) > 0.7);
+});
+
 await run('folk');

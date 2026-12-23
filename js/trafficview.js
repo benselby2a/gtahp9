@@ -4,9 +4,9 @@ import * as THREE from '../lib/three.module.min.js';
 import { carModel, animateCar } from './cars.js';
 import { personModel, lookFor, dropPerson } from './figures.js';
 import { walk } from './moves.js';
-import { DROP } from './drivers.js';
+import { errand } from './drivers.js';
 import { heightAt } from './deckheight.js';
-import { lerp, wrap, clamp } from './util.js';
+import { lerp, wrap } from './util.js';
 
 const SEEN = 120;      // beyond this a car is not drawn
 
@@ -49,19 +49,6 @@ export function createTrafficView(scene, game) {
       scene.add(s.driver);
     }
     return s.driver;
-  }
-
-  /** Where the driver has got to: [along the car, out to the side, heading, walking]. */
-  function errand(c) {
-    const ai = c.ai, w = c.spec.wid / 2;
-    if (ai.drop > 0) {
-      const p = 1 - ai.drop / DROP, go = clamp((p - 0.15) / 0.3, 0, 1), back = clamp((p - 0.6) / 0.3, 0, 1);
-      if (p < 0.12 || p > 0.93) return null;
-      const out = w + 0.6 + (go - back) * 3.6;
-      return { f: 0.6, s: -out, a: back > 0 ? Math.PI / 2 : -Math.PI / 2, moving: (go > 0 && go < 1) || (back > 0 && back < 1), parcel: p < 0.5 };
-    }
-    if (ai.mood === 3) return { f: 0.7, s: w + 0.75, a: 0, moving: false, angry: true };
-    return null;
   }
 
   return {

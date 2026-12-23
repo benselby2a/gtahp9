@@ -3,6 +3,7 @@ import { rng, SEED, nearSeg, inPoly } from './util.js';
 import { createWorld, roadAt, surfaceAt, buildingAt, insideMap, clampToMap, doorstep, MAIN } from './world.js';
 import { createCar, stepCars, speedOf, corners, segmentContact, TYPES } from './vehicles.js';
 import { createPerson, stepPerson } from './people.js';
+import { keepApart } from './crowd.js';
 import { createTraffic, SHOPS } from './traffic.js';
 import { addFurniture } from './furniture.js';
 import { createTrains } from './trains.js';
@@ -332,6 +333,7 @@ export function stepGame(game, input, dt) {
   game.pigeons.step(movers(game), dt);
   shoved(game);
   game.trouble.step(players(game), dt);
+  keepApart(game, dt);
   spills(game);
   game.loose.step(game.world, game.all, dt);
   repair(game);

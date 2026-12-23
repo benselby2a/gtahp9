@@ -4,7 +4,7 @@ export const SETTINGS_UI = {
   title: 'Settings', done: 'Done', back: 'Back', on: 'On', off: 'Off',
   sound: 'Sound', steering: 'Touch driving', steerings: { thumb: 'One thumb', wheel: 'Wheel and pedals', buttons: 'Buttons and pedals' }, easy: 'Easy controls',
   sky: 'Sky', skies: { clock: 'Clock', day: 'Day', night: 'Night' },
-  view: 'Camera', above: 'From above', chase: 'From behind', lefty: 'Left-handed', still: 'Reduced motion', safe: 'Colour-safe markers',
+  view: 'Camera', above: 'From above', chase: 'From behind', side: 'Joystick side', left: 'Left (buttons right)', right: 'Right (buttons left)', still: 'Reduced motion', safe: 'Colour-safe markers',
   keys: 'Keys', keysAbout: 'Tap one, then press the new key. Arrows, Enter and Escape always work.', press: 'Press a key…', resetKeys: 'Put the keys back',
   actions: {
     up: 'Forward', down: 'Back', left: 'Left', right: 'Right', handbrake: 'Handbrake, or hit on foot', sprint: 'Run', getin: 'Get in or out',
@@ -14,12 +14,12 @@ export const SETTINGS_UI = {
 
 /** The first job, one step at a time. {key} is filled in with the key to press. */
 export const HELP = {
-  find: { touch: 'Your left thumb walks. Follow the gold route to Marjorie.', keys: 'Walk with {key}. Follow the gold route to Marjorie.' },
+  find: { touch: 'Drag the joystick to walk. Follow the gold route to Marjorie.', keys: 'Walk with {key}. Follow the gold route to Marjorie.' },
   talk: { touch: 'That’s Marjorie. Tap Talk.', keys: 'That’s Marjorie. Press {key} to talk.' },
   take: { touch: 'Tap “Take the job”.', keys: 'Click “Take the job”.' },
   car: { touch: 'Walk to the car and tap Get in.', keys: 'Walk to the car and press {key}.' },
   drive: { touch: 'Hold a thumb down to go, and slide it to steer. Follow the gold route.', keys: '{key} to go, arrows or A and D to steer. Follow the gold route.' },
-  wheel: 'Hold GO. Drag your left thumb sideways to steer. Follow the gold route.',
+  wheel: 'Hold GO. Drag the wheel sideways to steer. Follow the gold route.',
   arrows: 'Hold GO. ◀ and ▶ steer. Follow the gold route.',
   stuck: { touch: 'Stuck? Pull your thumb back, or hold BRAKE, to reverse.', keys: 'Stuck? Hold back to reverse.' },
   out: 'Back in a car to carry on.',

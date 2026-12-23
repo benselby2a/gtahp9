@@ -90,6 +90,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/fair.js`, `js/characters.js`, `js/save.js` | Charter Fair and dodgems; what a character can look like, and traits; saving and save codes |
 | `js/storyview.js`, `js/storyhud.js` | cast, markers and props; goal bar, talk card, title choices |
 | `js/pavements.js`, `js/townsfolk.js` | where people walk; pedestrians, chats and reactions |
+| `js/crowd.js` | people take up room: you can't walk through anybody |
 | `js/animals.js`, `js/sharefolk.js` | dogs, cats, Gerald; who looks after which person |
 | `js/chatter.js`, `js/stack.js` | which line comes next (words in `text.js`); fitting bubbles together |
 | `js/folkview.js` | people and animals on screen, one mesh each |
