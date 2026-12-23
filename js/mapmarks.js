@@ -51,3 +51,22 @@ export function pin(c, x, y, r) {
   c.beginPath(); c.moveTo(x, y); c.arc(x, y - r * 1.5, r * 0.8, Math.PI * 0.8, Math.PI * 2.2); c.closePath();
   c.fillStyle = '#14c8e8'; c.strokeStyle = '#2b2233'; c.lineWidth = r * 0.25; c.fill(); c.stroke();
 }
+
+/** You, on the big map: nothing else there is as big, or has a glow. a is which way you face, or where to look if you are off the edge. */
+export function youMark(c, x, y, a, r, label) {
+  c.beginPath(); c.arc(x, y, r * 1.9, 0, 7);
+  c.fillStyle = '#e8403a55'; c.fill();
+  c.beginPath(); c.arc(x, y, r, 0, 7);
+  c.fillStyle = '#fff'; c.strokeStyle = '#2b2233'; c.lineWidth = r * 0.2; c.fill(); c.stroke();
+  c.save(); c.translate(x, y); c.rotate(a); c.scale(r * 0.72, r * 0.72);
+  c.beginPath(); c.moveTo(1, 0); c.lineTo(-0.7, 0.75); c.lineTo(-0.35, 0); c.lineTo(-0.7, -0.75); c.closePath();
+  c.fillStyle = '#e8403a'; c.fill();
+  c.restore();
+  c.font = `800 ${r}px 'Trebuchet MS', system-ui`;
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  const w = c.measureText(label).width + r * 0.9, h = r * 1.35, top = y + r * 1.25;
+  c.beginPath(); c.arc(x - w / 2 + h / 2, top + h / 2, h / 2, Math.PI / 2, Math.PI * 1.5); c.arc(x + w / 2 - h / 2, top + h / 2, h / 2, -Math.PI / 2, Math.PI / 2); c.closePath();
+  c.fillStyle = '#e8403a'; c.strokeStyle = '#fff'; c.lineWidth = r * 0.14; c.fill(); c.stroke();
+  c.fillStyle = '#fff'; c.fillText(label, x, top + h * 0.54);
+  c.textBaseline = 'alphabetic';
+}

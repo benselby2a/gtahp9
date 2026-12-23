@@ -35,7 +35,7 @@ export const UI = {
     newer: 'Your game is newer than the room’s. Ask the others to refresh.',
     replaced: 'You joined this room from somewhere else.',
   },
-  mapTitle: 'Beaconsfield',
+  mapTitle: 'Beaconsfield', you: 'You', findMe: 'Find me',
   policeStation: 'Police Station',
   hit: 'HIT',
   swap: 'Choose a weapon',

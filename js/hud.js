@@ -5,7 +5,7 @@ import { STORY_UI } from './storytext.js';
 import { COLOURS, cleanColour } from './protocol.js';
 import { streetAt, DRIVE } from './world.js';
 import { legsTo, nextStops } from './roadline.js';
-import { marks, badge, pin, LOOK, ARRIVED } from './mapmarks.js';
+import { marks, badge, pin, youMark, LOOK, ARRIVED } from './mapmarks.js';
 import { settings } from './settings.js';
 import { atShop, atGarage, repairCost } from './shop.js';
 import { healthOf, DAMAGE } from './damage.js';
@@ -180,6 +180,7 @@ export function createHud(game, fps, guide = () => null) {
   }
 
   let pan = null, drag = null;     // how far the big map has been dragged, in screen pixels
+  let lost = null, shownAt = null;      // the way back to you, when you are off the edge; where you were when last drawn
   let scale = 1, placed = [];      // as last drawn: map zoom, and where each mark landed
   const info = $('mapinfo'), infoName = $('mapname'), startCops = $('mapcops'), clear = $('mapclear');
   startCops.textContent = MODE_UI.start;
@@ -208,6 +209,7 @@ export function createHud(game, fps, guide = () => null) {
   function tap(clientX, clientY) {
     const ratio = bigCanvas.width / innerWidth, x = clientX * ratio, y = clientY * ratio, reach = 20 * ratio;
     const near = (px, py) => Math.hypot(px - x, py - y) < reach;
+    if (lost && Math.hypot(lost.px - x, lost.py - y) < 34 * ratio) { pan = null; return drawBig(); }
     const hit = placed.find(m => near(m.px, m.py));
     const wx = (x - pan.x) / scale / SCALE + picture.x0, wy = (y - pan.y) / scale / SCALE + picture.y0;
     const onPin = waypoint && near(((waypoint.x - picture.x0) * SCALE) * scale + pan.x, ((waypoint.y - picture.y0) * SCALE) * scale + pan.y);
@@ -292,7 +294,14 @@ export function createHud(game, fps, guide = () => null) {
       dot(c, x, y, p.colour, 7 * ratio / s, p.name);
     }
     if (waypoint) pin(c, ...at(waypoint.x, waypoint.y), 9 * ratio / s);
-    arrow(c, ...at(me.x, me.y), me.a, 11 * ratio / s);
+    // you, over everything; dragged out of sight, you wait at the edge and a tap brings the map back
+    const [mx, my] = at(me.x, me.y), px = mx * s + pan.x, py = my * s + pan.y, r = 15 * ratio, edge = 44 * ratio;
+    const key = $('maplegend').getBoundingClientRect(), ex = clamp(px, edge, w - edge), top = ex < key.right * ratio ? key.bottom * ratio : 0;      // clear of the key
+    const ey = clamp(py, edge + (px < edge ? top : 0), h - edge), off = Math.hypot(px - ex, py - ey) > edge;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    if (off) youMark(c, ex, ey, Math.atan2(py - ey, px - ex), r, UI.findMe); else youMark(c, px, py, me.a, r, UI.you);
+    lost = off ? { px: ex, py: ey } : null;
+    shownAt = { x: me.x, y: me.y };
   }
 
   return {
@@ -314,7 +323,9 @@ export function createHud(game, fps, guide = () => null) {
       if (timer <= 0) {
         timer = 0.1;
         if (!game.car) drawMini();
-        const me = game.car || game.person, name = streetAt(game.world, me.x, me.y, me.lv);
+        const me = game.car || game.person;
+        if (!big.hidden && !drag && Math.hypot(me.x - shownAt.x, me.y - shownAt.y) > 3) drawBig();      // still rolling
+        const name = streetAt(game.world, me.x, me.y, me.lv);
         if (name !== lastStreet) { lastStreet = name; street.textContent = name; street.hidden = !name; }
       }
     },
