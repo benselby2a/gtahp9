@@ -106,6 +106,11 @@ try {
   await wait(b, () => window.bucks.game.traffic.cars.some(c => !c.off && c.remote));
 
   // two reach for the same car
+  // (people make room for each other, so by now they may have been nudged out of reach: one each side of it)
+  await Promise.all([a, b].map((p, i) => p.evaluate(side => {
+    const { person, cars: [c] } = window.bucks.game, x = c.x - Math.sin(c.a) * side, y = c.y + Math.cos(c.a) * side;
+    Object.assign(person, { x, y, px: x, py: y, vx: 0, vy: 0 });
+  }, i ? 1.6 : -1.6)));
   await Promise.all([a.keyboard.press('e'), b.keyboard.press('e')]);
   await wait(a, () => !!window.bucks.game.car || window.bucks.game.cars[0].driver === 'peer');
   await wait(b, () => !!window.bucks.game.car || window.bucks.game.cars[0].driver === 'peer');
