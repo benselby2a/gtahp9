@@ -1,5 +1,7 @@
 // How you like the game: kept on this device. No drawing and no page here, so it can be tested.
 
+import { SEASONS } from './treekinds.js';
+
 export const KEY_ACTIONS = {
   up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', handbrake: 'Space', sprint: 'ShiftLeft',
   getin: 'KeyE', hit: 'KeyF', weapon: 'KeyQ', horn: 'KeyH', map: 'KeyM', job: 'KeyT', games: 'KeyG', repair: 'KeyR', camera: 'KeyC', lock: 'KeyX',
@@ -21,6 +23,7 @@ export const fresh = still => ({
   still: !!still,         // reduced motion
   safe: false,            // colour-safe markers
   sky: 'clock',           // how it looks: by the game's clock, or always 'day' or 'night'
+  season: 'date',         // the trees: by the calendar, or always 'spring', 'summer', 'autumn' or 'winter'
   view: 'above',          // or 'chase', from behind
   told: 0,                // which one-off hints have been given
   keys: { ...KEY_ACTIONS },
@@ -33,6 +36,7 @@ export function clean(data, still) {
   if (data.steering === 'buttons' || (data.steering === 'wheel' && data.v >= 2)) out.steering = data.steering;
   if (data.view === 'chase') out.view = 'chase';
   if (data.sky === 'day' || data.sky === 'night') out.sky = data.sky;
+  if (SEASONS.includes(data.season)) out.season = data.season;
   if (Number.isInteger(data.told)) out.told = data.told & 3;
   if (Number.isFinite(data.sound)) out.sound = Math.max(0, Math.min(1, data.sound));
   for (const action of Object.keys(KEY_ACTIONS)) {

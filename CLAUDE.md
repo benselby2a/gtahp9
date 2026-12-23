@@ -38,7 +38,8 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/vehicles.js`, `js/people.js` | handling and crashes; walking (fighting later) |
 | `js/render.js` | moving things on screen |
 | `js/camera.js` | the camera from above and from behind; sky and haze |
-| `js/treedata.js` | where the real trees are (from `tools/build_trees.py`) |
+| `js/treedata.js`, `js/treekinds.js` | where the real trees are, how tall and what kind (from `tools/build_trees.py`; never open); the kinds, and the seasons by date |
+| `js/trees.js` | drawing trees: six kinds, in leaf or bare, ragged close to, swaying |
 | `js/deckheight.js` | how high a bridge is at each point |
 | `js/hills.js`, `js/hilldata.js` | how high the ground is, and how steep (for the rules too); the heights (from `tools/build_hills.py`; never open) |
 | `js/hillshader.js`, `js/terrain.js` | lifts everything drawn on to the hills; the land itself, and heights measured from where you are |
@@ -50,7 +51,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/keyplaces.js`, `js/station.js`, `js/highstreet.js` | the key places' fronts; the station's platforms, canopies, bridge and boards; paving, planters and mini-roundabout |
 | `js/roofs.js` | pitched roofs: a ridge for each wing of a building |
 | `js/surfaces.js`, `js/sunlight.js` | brick, tiles, grass, glass and paint, worked out in the shader (`KIND`); the sun and its shadows (`sunlit`, `CASTS`) |
-| `js/buildings.js`, `js/ground.js`, `js/plants.js` | houses and shops; ground, roads and markings; trees, hedges, fences |
+| `js/buildings.js`, `js/ground.js`, `js/plants.js` | houses and shops; ground, roads and markings; hedges, fences |
 | `js/cars.js`, `js/bigcars.js` | car models, wheels and brake lights |
 | `js/figures.js`, `js/bodies.js`, `js/moves.js` | people: looks (`lookFor`) and joints; the one skin over them; every way they move (`walk`, `ACTS`) |
 | `js/stride.js`, `js/knocks.js` | where feet are planted and how a leg bends to reach (tested in Node); being hit, falling and getting up, for anybody |
@@ -72,7 +73,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/folktext.js`, `js/noticetext.js` | what people on foot say; settings, help, car and shop words |
 | `js/settings.js`, `js/settingsview.js`, `js/savepanel.js` | settings and key bindings; their panel; its saved game page |
 | `js/shop.js`, `js/shophud.js` | shops and garages: what they sell and do (the businesses are listed in `places.js`); the shop's card |
-| `js/help.js` | first-time help in mission 1 |
+| `js/lesson.js`, `js/help.js` | a new game's first job, which shows the controls, and its thief; first-time help in mission 1 |
 | `js/scenery.js`, `js/xmas.js` | cloud shadows, chimney smoke, leaves; December's lights and trees |
 | `js/landmarks.js` | Town Hall, Bekonscot, film school, Vinny & Ted |
 | `js/roads.js`, `js/traffic.js`, `js/drivers.js` | traffic lanes; driving, queuing, giving way; tempers and delivery drops |

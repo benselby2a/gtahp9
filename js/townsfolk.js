@@ -44,7 +44,7 @@ export function createFolk(world, seed = SEED + 13) {
   function fill(w, { seed, dog = 0, loose = false, path = 0, s = 0, dir = 1, x, y }) {
     Object.assign(w, { off: false, gone: false, remote: false, seed, dog, loose, path, s, dir, x, y, px: x, py: y, a: 0, pa: 0, lv: 0, lat: 0, latT: 0,
       state: IDLE, set: 0, line: 0, part: 0, sayT: 0, target: 0, cool: 0, shoutCool: 0, cross: 0, crossT: 0, blocked: 0, ghost: 0, followed: 0, held: 0, met: false,
-      stuck: 0, speed: 0, leap: null, shove: 0, hurt: 0, struck: 0, fly: null, rise: 0, downT: 0, timer: 0, punch: 0, rest: 0, hiss: 0, chased: 0, wander: 0, tx: x, ty: y, odd: (seed % 17) / 17,
+      stuck: 0, speed: 0, leap: null, shove: 0, hurt: 0, struck: 0, fly: null, rise: 0, downT: 0, timer: 0, punch: 0, rest: 0, hiss: 0, chased: 0, thug: false, tough: 0, wander: 0, tx: x, ty: y, odd: (seed % 17) / 17,
       pet: dog ? { x, y, px: x, py: y, a: 0, leap: null, bark: 0, wander: 0, tx: x, ty: y, speed: 0 } : null });
   }
   const remove = w => { w.off = true; w.remote = false; w.pet = null; };
@@ -85,6 +85,15 @@ export function createFolk(world, seed = SEED + 13) {
       return true;
     }
     return false;
+  }
+
+  /** Somebody who has come for you, in one of our own places: the furthest makes way if all are taken. */
+  function villain(id, x, y, tough) {
+    const first = (Math.max(1, id) - 1) * PER_PLAYER, ours = list.slice(first, first + PER_PLAYER);
+    const w = ours.find(o => o.off) || ours.reduce((a, b) => Math.hypot(b.x - x, b.y - y) > Math.hypot(a.x - x, a.y - y) ? b : a);
+    const path = ground.paths.reduce((best, p, i) => { const d = Math.hypot(p.p[0] - x, p.p[1] - y); return d < best.d ? { d, i } : best; }, { d: Infinity, i: 0 }).i;
+    fill(w, { seed: 8, path, s: 0, x, y });      // the feisty sort
+    return Object.assign(w, { thug: true, tough, owner: id, epoch: (w.epoch + 1) & 255 });
   }
 
   function hatch(ctx) {
@@ -304,7 +313,7 @@ export function createFolk(world, seed = SEED + 13) {
       if (w.pet && (!w.remote || !w.loose)) stepDog(world, w, ctx.cars, ctx.loose, dt, events);
       else if (w.pet) clearOfCars(w.pet, ctx.cars);
       // the shove lands on whoever it was meant for, on their own device
-      if (w.shove > 0 && w.target === ctx.id && !w.shoved) { w.shoved = true; events.push({ type: 'shove', x: w.x, y: w.y, goose: w.slot === GOOSE }); }
+      if (w.shove > 0 && w.target === ctx.id && !w.shoved) { w.shoved = true; events.push({ type: 'shove', x: w.x, y: w.y, goose: w.slot === GOOSE, soft: w.thug }); }
       else if (!(w.shove > 0)) w.shoved = false;
     }
     step.quiet = ctx.quiet;
@@ -319,6 +328,6 @@ export function createFolk(world, seed = SEED + 13) {
     for (let n = 0; n < (ctx.want ?? FOLK.want) * 3 && active().length < (ctx.want ?? FOLK.want); n++) spawn({ ...ctx, starting: true }, 8);
   }
 
-  return { list, ground, decks, step, prefill, spawn, fill, remove, active, strike, fling, tether: w => tether(world, w),
+  return { list, ground, decks, step, prefill, spawn, villain, fill, remove, active, strike, fling, tether: w => tether(world, w),
     honk: (x, y, id) => honks.push({ x, y, id }), clear: () => list.forEach(remove) };
 }

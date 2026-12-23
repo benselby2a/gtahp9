@@ -6,6 +6,7 @@ import { rival, COUNTDOWN } from './missions.js';
 import { questOf } from './modes.js';
 import { modeGoal } from './modehud.js';
 import { createHelp } from './help.js';
+import { LESSON } from './lesson.js';
 import { settings, keyName } from './settings.js';
 import { HELP } from './noticetext.js';
 
@@ -23,7 +24,9 @@ export function helpText(key) {
   const line = key === 'drive' && document.body.classList.contains('touch') && settings.steering !== 'thumb' ? settings.steering === 'wheel' ? HELP.wheel : HELP.arrows : HELP[key];
   if (typeof line === 'string') return line;
   if (document.body.classList.contains('touch')) return line.touch;
-  const k = settings.keys, bound = { find: `${keyName(k.up)} ${keyName(k.left)} ${keyName(k.down)} ${keyName(k.right)}`, talk: keyName(k.getin), car: keyName(k.getin), drive: keyName(k.up), lock: keyName(k.lock) };
+  const k = settings.keys, bound = { find: `${keyName(k.up)} ${keyName(k.left)} ${keyName(k.down)} ${keyName(k.right)}`, talk: keyName(k.getin), car: keyName(k.getin), drive: keyName(k.up), lock: keyName(k.lock),
+    brake: keyName(k.down), arrive: keyName(k.down), camera: keyName(k.camera), map: keyName(k.map), horn: keyName(k.horn), getout: keyName(k.getin), hit: keyName(k.hit), swap: keyName(k.weapon) };
+  bound.walk = bound.find;
   return line.keys.replace('{key}', bound[key]);
 }
 
@@ -79,6 +82,7 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
       if (cardOpen()) say(line, 6); else caught(title, line);
       if (e.what === 'failed') offer(STORY_UI.retry, () => story.retry(e.id));
     } else if (e.what === 'start') say(MISSIONS[e.id].title, 3);
+    else if (e.what === 'skipped') say(STORY_UI.skipped, 5);
     else if (e.what === 'gnome') say(STORY_UI.gnomes.replace('{n}', e.found).replace('{pay}', e.pay), 4);
     else if (e.what === 'allgnomes') say(STORY_UI.allGnomes, 8);
     else if (e.what === 'fair') say(STORY_UI.fair, 5);
@@ -114,6 +118,7 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
     goal.hidden = !step && !sport && !tip;
     document.body.classList.toggle('onjob', !goal.hidden);
     quit.hidden = !step && !sport;
+    quit.textContent = step && state.id === LESSON.id ? STORY_UI.skip : STORY_UI.quit;
     if (tip && !step) {
       const text = helpText(tip.say);
       if (text !== shown) { shown = text; words.textContent = text; clock.textContent = ''; }
@@ -141,7 +146,7 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
       const full = tip ? helpText(tip.say) : text + count;
       const key = `${full}|${note}`;
       if (key !== shown) { shown = key; words.textContent = full; clock.textContent = note; }
-      point();
+      point(story.targets().length ? null : guide);
     }
     // keep what you have, now and then
     if ((since += dt) > 1) {

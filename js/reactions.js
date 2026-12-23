@@ -43,10 +43,10 @@ export function struck(w, power, by, temper, say) {
   w.hurt = (w.hurt || 0) + power;
   w.struck = (w.struck || 0) + 1;
   // knocked back a step, or off their feet, facing whoever did it
-  const [push, t] = w.hurt >= 2 ? ATTACKED.floor : ATTACKED.stagger, a = Math.atan2(w.y - by.y, w.x - by.x);
+  const enough = w.tough || 2, [push, t] = w.hurt >= enough ? ATTACKED.floor : ATTACKED.stagger, a = Math.atan2(w.y - by.y, w.x - by.x);
   w.fly = { x: Math.cos(a) * push, y: Math.sin(a) * push, t };
   w.a = wrap(a + Math.PI);
-  if (w.hurt >= 2) {
+  if (w.hurt >= enough) {
     w.state = DOWN; w.downT = ATTACKED.down; w.sayT = 0; w.leap = null;
     return true;
   }

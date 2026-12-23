@@ -116,7 +116,7 @@ test('the story’s spots are on the map, clear of buildings and schools, and th
 });
 
 test('save codes come back as they went, and nonsense does not', () => {
-  const save = { ...fresh(), name: 'Zoë 🐶', trait: 3, hair: 8, skin: 9, top: 4, legs: 7, made: 1, money: 12345, done: 63, gnomes: 2 ** 25 - 1, dog: 1, jobs: 7 };
+  const save = { ...fresh(), name: 'Zoë 🐶', trait: 3, hair: 8, skin: 9, top: 4, legs: 7, made: 1, money: 12345, done: 63, gnomes: 2 ** 25 - 1, dog: 1, jobs: 7, taught: 1 };
   const code = encode(save);
   assert.ok(code.length < 80, code);
   assert.deepEqual(decode(` ${code.toLowerCase()} `), save);
@@ -154,6 +154,56 @@ test('talking, winning and being paid', () => {
   car.driver = null;
   g.car = null;
   assert.equal(story.offers('joan')[0].id, 'tea');
+});
+
+test('the first job shows you the controls: parcel, car, thief, Geoffrey', () => {
+  const g = game(), story = g.story, says = () => story.lesson.next(DT)?.say, car = g.cars[0];
+  story.start('first');
+  tick(g);
+  assert.equal(says(), 'walk');
+  const [parcel] = story.targets();
+  assert.ok(Math.hypot(parcel.x - g.person.x, parcel.y - g.person.y) < 20, 'close by');
+  at(g, parcel.x, parcel.y);
+  tick(g, 0.1);
+  assert.equal(says(), 'car');
+  car.driver = 'player'; g.car = car;
+  tick(g, 0.1);
+  assert.equal(says(), 'drive');
+  const [green] = story.targets();
+  assert.ok(Math.hypot(green.x - g.start.person.x, green.y - g.start.person.y) > 1200, 'the other end of town');
+  Object.assign(car, { x: green.x, y: green.y, px: green.x, py: green.y, vx: 0, vy: 0 });
+  tick(g, 0.1);
+  assert.deepEqual([story.state.step, says(), story.lesson.thug], [3, 'getout', null], 'he waits until you are out');
+  car.driver = null; g.car = null;
+  const friend = story.stepsFor()[4].at;
+  at(g, friend.x, friend.y);
+  tick(g, 12);
+  const thug = story.lesson.thug;
+  assert.ok(Math.hypot(thug.x - g.person.x, thug.y - g.person.y) < 2, 'he comes for you');
+  assert.ok(g.trouble.hp < 100, 'and means it');
+  tick(g, 30);
+  assert.ok(g.trouble.hp >= 40, `but spares you: ${g.trouble.hp}`);
+  assert.equal(says(), 'hit');
+  for (let n = 0; n < 60 * 20 && story.state.step === 3; n++) { if (n % 20 === 0) g.trouble.attack = true; stepGame(g, {}, DT); }
+  assert.equal(story.state.step, 4, 'fists are enough');
+  assert.equal(g.trouble.wanted.stars, 0, 'and nobody minds');
+  at(g, friend.x, friend.y);
+  tick(g, 0.1);
+  assert.deepEqual([story.state.result, story.save.taught, story.save.jobs, story.save.done], ['won', 1, 0, 0]);
+});
+
+test('the first job can be skipped, and played again', () => {
+  const g = game(), story = g.story;
+  story.start('first');
+  tick(g);
+  story.quit();
+  tick(g);
+  assert.equal(story.save.taught, 1);
+  assert.ok(story.retry('first'));
+  tick(g);
+  assert.ok(!story.state.result && story.state.id === 'first');
+  assert.equal(clean({ name: 'Sam', made: 1 }).taught, 1, 'not for anybody already playing');
+  assert.equal(clean({ ...fresh(), name: 'Sam', made: 1 }).taught, 0);
 });
 
 test('being knocked out fails a solo run, and gnomes and the dog are kept', () => {

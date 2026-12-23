@@ -18,7 +18,7 @@
 - Fewer cars out of the Old and New Town, side streets especially (`TRAFFIC.outside`, `quiet`).
 - Camera button (C) swaps between above and behind you (`js/camera.js`); bridges climb (`js/deckheight.js`). Models are smooth-shaded (`turned`, `ball`, `soft` in `js/shapes.js`): about 8,000 triangles a car; far trees less.
 - The offline copy (`sw.js`) checks every file against `files.json` (written by the commit hook) and fetches only what changed.
-- 63,000 trees: real ones (`tools/build_trees.py`) and thick verges out of town (`VERGES` in `js/world.js`), but none between a house and its road (the user asked). Houses have lawns, drives (45 with cars on), paths and low hedges (`js/gardens.js`). Name plates stand at road ends (`js/nameplates.js`).
+- 63,000 trees: real ones with measured heights (`tools/build_trees.py`), in six kinds (`js/trees.js`): woods from winter satellite photographs, garden trees by likelihood. Bare, blossom, green or autumn by the date, or as Settings says. Seen from above they are drawn at 0.55 of their height (`PRESSED`). Thick verges out of town (`VERGES` in `js/world.js`), but none between a house and its road (the user asked). Houses have lawns, drives (45 with cars on), paths and low hedges (`js/gardens.js`). Name plates stand at road ends (`js/nameplates.js`).
 - Look: cloud shadows, smoke, leaves, Christmas lights (1 Dec to 6 Jan); sun, shadows and shine (`js/sunlight.js`, `js/surfaces.js`); `LEVELS` in `js/render.js` drops shadows, then textures, on slow phones. Traffic thins at night (`TRAFFIC.night`).
 - Buildings follow their area's look (`js/buildingstyle.js`); roofs are worked out from the outline (`js/roofs.js`). Surveyed ones (Environment Agency LIDAR, `b.r`) wait on its site, which refuses us (429).
 - Both maps mark new missions (not ones you've done), side jobs, races and games; tap the big map to set a waypoint; a blue road line leads to it, or to the mission's next place; Cops and robbers can be started from its mark.
@@ -30,7 +30,7 @@
 - Whether to add: rewards per mission, saved weapons, a real radio station. A real game of cops and robbers; stage 2's second-device drive on the live site.
 
 ## Not yet confirmed
-- No mission played through by hand. A first-time player has not tried mission 1.
+- No mission played through by hand. A first-time player has not tried mission 1. A new solo game opens with a tutorial job, `first` (`js/lesson.js`): parcel, car, thief, Geoffrey; it can be skipped, or replayed from Settings (`save.taught`).
 
 ## Known oddities
 - Drawing at full detail: about 200 calls, 400k triangles, plus the shadow maps. Left alone: animals check every car each step; `map.js` (950 KB) and three.js load in full.

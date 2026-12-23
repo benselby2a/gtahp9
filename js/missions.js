@@ -1,7 +1,8 @@
 // Judges a mission as it runs. The state is small and plain, so that the player in charge can
 // send it to the others and whoever takes over can carry on from it. No drawing here.
 //
-// players: [{ id, x, y, foot, car, hp, speed, stars, out, knocks, seen, wrecked }]
+// players: [{ id, x, y, foot, car, hp, speed, stars, out, knocks, seen, wrecked, beat }]
+//   beat: the man they were to fight is down;
 //   car is the kind of vehicle they are in, or null; seen is the step they last caught up with.
 
 export const stamp = s => `${s.n}:${s.step}`;
@@ -107,6 +108,8 @@ export function judge(state, steps, players, clock, dt) {
   } else if (step.kind === 'escape') {
     // wait until everyone has been given their stars before looking to see that they've gone
     if (clock - state.t0 > 3 && players.every(p => p.out || (p.seen === stamp(state) && !p.stars))) advance(state, steps, clock);
+  } else if (step.kind === 'fight') {
+    if (players.some(p => p.beat)) advance(state, steps, clock);
   } else if (step.kind === 'chase') {
     const him = runner(state, step, clock);
     if (able.some(p => within(p, him, step.r)) && clock - state.t0 > HEAD_START) state.held += dt;

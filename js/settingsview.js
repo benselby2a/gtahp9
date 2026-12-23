@@ -4,6 +4,7 @@ import { savePanel } from './savepanel.js';
 import { STORY_UI, MISSIONS, CAST, MAKER } from './storytext.js';
 import { askCharacter } from './charscreen.js';
 import { store } from './save.js';
+import { LESSON } from './lesson.js';
 import { settings, keep, rebind, fresh, keyName, KEY_ACTIONS } from './settings.js';
 
 const $ = id => document.getElementById(id);
@@ -14,6 +15,8 @@ const button = (text, act, className = '') => {
   b.addEventListener('click', act);
   return b;
 };
+
+const playing = () => document.body.classList.contains('playing');
 
 export function createSettingsView(game) {
   const root = $('settings');
@@ -85,7 +88,9 @@ export function createSettingsView(game) {
       toggle(T.still, settings.still, () => { settings.still = !settings.still; }),
       toggle(T.safe, settings.safe, () => { settings.safe = !settings.safe; }),
       cycle(T.sky, T.skies, settings.sky, next => { settings.sky = next; }),
+      cycle(T.season, T.seasons, settings.season, next => { settings.season = next; }),
       ...(game.story.save.made ? [button(MAKER.edit, changeLook, 'wide')] : []),
+      ...(playing() && !game.share?.id && !game.story.step && !game.modes.on ? [button(STORY_UI.lesson, () => { open(false); game.story.retry(LESSON.id); }, 'wide')] : []),
       button(STORY_UI.log.title, () => { sub = 'log'; draw(); }, 'wide'),
       button(STORY_UI.saved, () => { sub = 'saved'; draw(); }, 'wide'));
     const keys = el('div', 'keylist');

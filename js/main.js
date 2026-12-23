@@ -25,6 +25,7 @@ import { DAY } from './daynight.js';
 import { createStoryHud } from './storyhud.js';
 import { createModeHud } from './modehud.js';
 import { helpText } from './storyhud.js';
+import { LESSON } from './lesson.js';
 import { keyOf } from './lockon.js';
 import { load, store, fresh, loadWhere, storeWhere, clearWhere } from './save.js';
 import { MAKER } from './storytext.js';
@@ -130,8 +131,8 @@ async function start() {
   const begin = () => withYou(go);
   function startAgain() {
     make(() => {
-      const { money, done, gnomes, dog, jobs } = fresh();
-      Object.assign(save, { money, done, gnomes, dog, jobs });
+      const { money, done, gnomes, dog, jobs, taught } = fresh();
+      Object.assign(save, { money, done, gnomes, dog, jobs, taught });
       game.trouble.money = money;
       game.story.pets.delete('mine');
       store(save);
@@ -148,6 +149,11 @@ async function start() {
     stayAwake();
     // on your own, you carry on from where you left off
     if (!game.share.id) resume(game, loadWhere());
+    // a new game opens with the job that shows you the controls; a room gets straight on
+    if (!game.share.id && !save.taught && !save.done && !game.story.step) {
+      const { x, y } = game.start.person;
+      if (Math.hypot(game.person.x - x, game.person.y - y) < 30) game.story.start(LESSON.id); else game.story.retry(LESSON.id);
+    }
     playing = true;
     setInterval(keepPlace, 2000);
     toGame();

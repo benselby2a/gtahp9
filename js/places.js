@@ -135,7 +135,9 @@ export function createPlaces(world, start) {
   let fiveK = null, fiveLine = null, gates = null, flight = null;
   const route = (...stops) => stops.slice(1).reduce((all, b, i) => all.concat(roadPath(world, stops[i].x, stops[i].y, b.x, b.y)), []);
 
-  return { shops, garages, 
+  return { shops, garages,
+    /** Where a new game's first parcel is waiting. */
+    parcel: near(start.person, -9, 0, 1.2),
     open, spot, road, near, scatter, haunts, gnomes, route, along,
     /** Somewhere along the streets to send a parcel or a patient. */
     homes: (seed, centre, n, min, max, apart) => scatter(seed, centre, n, min, max, apart),

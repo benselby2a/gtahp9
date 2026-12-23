@@ -20,7 +20,7 @@ export const STORY_UI = {
   done: 'Job done',
   failed: 'Job failed',
   paid: 'You were paid £{n}.',
-  retry: 'Try again',
+  retry: 'Try again', skip: 'Skip', skipped: 'Tutorial skipped. It’s in Settings if you want it.', lesson: 'Play the tutorial',
   stunt: 'Stunt course', fairName: 'Charter Fair',
   log: {
     title: 'Mission log', active: 'Active now', idle: 'Not active', locked: 'Locked until the rest are done', from: 'From {name}.',
@@ -66,6 +66,11 @@ export const CAST = {
 
 /** title, what the cast member says, each step's instruction, and how it turned out. */
 export const MISSIONS = {
+  first: {
+    title: 'Special delivery', brief: 'You’re new. Good. There’s a parcel for Geoffrey, on St Michael’s Green. Do try to arrive with it.',
+    steps: ['Pick up the parcel', 'Get into a car', 'Drive to St Michael’s Green and stop', 'See off the parcel thief', 'Hand Geoffrey his parcel'],
+    done: 'Geoffrey has his parcel. It was a smaller parcel. You know all the controls: Marjorie has a proper job for you now.',
+  },
   train: {
     title: 'The 7:42', brief: 'My nephew’s hamper is on the 7:42, and it will not wait. Borrow a car. Borrow it nicely. Get to the station.',
     steps: ['Get into any car', 'Reach Beaconsfield Station before the 7:42'],
@@ -122,6 +127,9 @@ export const ADOPT = {
   have: 'How’s Crumpet? Still eating gateposts?',
 };
 
+/** The first job's thief, one after another, and Geoffrey. */
+export const THIEF = ['Oi! That’s a nice parcel.', 'Hand it over. Please.', 'I’ve been doing yoga for this.', 'I’ll have that and your parking space.', 'I’m from the good end of Gerrards Cross!'];
+export const GEOFFREY = 'Is that mine? I’ve been in all day. Since Tuesday.';
 export const FAIR_SIGN = 'CHARTER FAIR · DODGEMS';
 export const SUSPECT = 'Mr Pemberton-Grimes';
 export const GIVE_JOB = { taxi: 'Start a fare', delivery: 'Start a round', ambulance: 'Start a run', fire: 'Answer a call', stunt: 'Start stunts' };

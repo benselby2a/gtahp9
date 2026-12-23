@@ -18,7 +18,7 @@ import { speedOf } from './vehicles.js';
 export const TROUBLE = {
   health: 100, heal: 4, healAfter: 6,
   crowd: 15,                 // most damage a second that villagers can do between them
-  punch: 9, goose: 6, bang: 30,
+  punch: 9, goose: 6, soft: 5, spare: 40, bang: 30,
   knock: 6,                  // m/s: a car going faster than this sends people flying
   runOver: 35,               // and this is what it does to another player
   money: 200, fine: 40, minFine: 80, bill: 60, ticket: 30,
@@ -132,10 +132,10 @@ export function createTrouble(game) {
       else strikeFoot(target.foot, w.power);
     } else if (target.folk && w.power) {
       const p = target.folk, by = { id: myId(), x: me().x, y: me().y };
-      wanted.add('hit');
+      if (!p.thug) wanted.add('hit');                  // you may defend yourself
       if (p.remote) t.outbox.push({ to: p.owner, what: 1, target: p.slot, weapon, a });
-      else if (game.folk.strike(p, w.power, by)) wanted.add('knockout');
-      witnesses(target, p);
+      else if (game.folk.strike(p, w.power, by) && !p.thug) wanted.add('knockout');
+      if (!p.thug) witnesses(target, p);
     } else if (target.folk) note('scone', { x: target.x, y: target.y });
   }
 
@@ -164,10 +164,10 @@ export function createTrouble(game) {
         if (target.theirs) t.outbox.push({ to: target.theirs.id, what: 2, target: o.id, weapon: CAR, a });
         else strikeFoot(o, 2);
       } else {
-        wanted.add('knockout');
+        if (!o.thug) wanted.add('knockout');
         if (o.remote) t.outbox.push({ to: o.owner, what: 1, target: o.slot, weapon: CAR, a });
         else fling(o, c.vx, c.vy);
-        witnesses(target, o);
+        if (!o.thug) witnesses(target, o);
       }
     }
   }
@@ -204,7 +204,8 @@ export function createTrouble(game) {
   function shoves() {
     for (const e of game.events) {
       if (e.type !== 'shove' || game.car) continue;
-      const amount = Math.min(e.goose ? TROUBLE.goose : TROUBLE.punch, t.crowd);
+      // the man in the first job pulls his punches, and never finishes you off
+      const amount = Math.min(e.goose ? TROUBLE.goose : e.soft ? Math.min(TROUBLE.soft, Math.max(0, t.hp - TROUBLE.spare)) : TROUBLE.punch, t.crowd);
       t.crowd -= amount;
       if (amount > 0) hurt(amount);
     }

@@ -10,7 +10,8 @@ import { addTerrain } from './terrain.js';
 import { L, COLOURS, groundBase, groundIndex, groundDetail } from './ground.js';
 import { building } from './buildings.js';
 import { addLandmarks } from './landmarks.js';
-import { addTrees, addBarriers } from './plants.js';
+import { addBarriers } from './plants.js';
+import { addTrees } from './trees.js';
 
 export { TILE };
 const DETAIL_NEAR = 110, DETAIL_FAR = 190;

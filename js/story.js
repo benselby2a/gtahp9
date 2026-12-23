@@ -6,6 +6,7 @@ import { build, STORY, GIVER, PAY, VEHICLE_JOBS, JOB_GIVER } from './missiondata
 import { startRun, judge, quit, running, stamp, targets } from './missions.js';
 import { speedOf } from './vehicles.js';
 import { healthOf } from './damage.js';
+import { createLesson, LESSON } from './lesson.js';
 import { perkOf, partsOf } from './characters.js';
 import { rng, SEED } from './util.js';
 import { pushOut } from './people.js';
@@ -18,6 +19,7 @@ export function createStory(game, save) {
   let state = null, steps = [], builtFor = '', hosting = true;
   let ask = null, asked = 0, outRun = 0, knocks = 0, seen = '', watched = 0, settled = 0, lastStamp = '', fairTold = false;
   const handled = new Map();
+  const lesson = createLesson(game);
   const pets = new Map();          // the dogs following people about, by key
   game.trouble.money = save.money;
 
@@ -44,7 +46,7 @@ export function createStory(game, save) {
   function status() {
     const c = game.car, p = game.person;
     return { car: c?.type || null, wrecked: !!c && !!(c.wreck || c.burning), hp: c ? Math.round(healthOf(c)) : 100, speed: c ? Math.round(speedOf(c) * 10) / 10 : Math.round(Math.hypot(p.vx, p.vy) * 10) / 10,
-      out: !!state && outRun === state.n, knocks, seen, look: partsOf(save), dog: save.dog };
+      out: !!state && outRun === state.n, knocks, seen, beat: lesson.beaten, look: partsOf(save), dog: save.dog };
   }
 
   function players() {
@@ -70,6 +72,7 @@ export function createStory(game, save) {
     const id = state.id, i = STORY.indexOf(id);
     game.trouble.money += PAY[id];
     if (i >= 0) save_.done |= 1 << i;
+    else if (id === LESSON.id) save_.taught = 1;
     else save_.jobs++;
     note('won', { id, pay: PAY[id] });
   }
@@ -89,6 +92,7 @@ export function createStory(game, save) {
     } else if (watched === state.n && settled !== state.n) {
       settled = state.n;
       if (state.result === 'won') take(save);
+      else if (state.id === LESSON.id && state.why === 'quit') { save.taught = 1; note('skipped'); }
       else note('failed', { id: state.id, why: state.why });
     }
   }
@@ -167,6 +171,8 @@ export function createStory(game, save) {
       if (hosting) handle(wants);
     }
     for (const id of handled.keys()) if (!game.share?.peers.has(id)) handled.delete(id);
+    if (game.share?.id && running(state) && state.id === LESSON.id) quit(state);      // for one player
+    lesson.step(dt);
     if (hosting && running(state)) judge(state, stepsFor(state), players(), game.clock, dt);
     if (hosting) ask = null;
     notice();
@@ -219,7 +225,7 @@ export function createStory(game, save) {
 
   /** Another go at a mission, from the start: back beside whoever gave it, on foot, nobody after you. */
   function retry(id) {
-    if (running(state) || game.modes?.on || !STORY.includes(id)) return false;
+    if (running(state) || game.modes?.on || !(STORY.includes(id) || id === LESSON.id)) return false;
     const at = places.haunts[GIVER[id]], p = game.person, c = game.car;
     if (c) {
       c.driver = null;
@@ -228,6 +234,9 @@ export function createStory(game, save) {
     }
     Object.assign(p, { x: at.x + 1.5, y: at.y + 1.5, px: at.x + 1.5, py: at.y + 1.5, vx: 0, vy: 0, lv: 0 });
     pushOut(game.world, p, game.all);
+    // the lesson needs a car close by: the one you started with comes home
+    const own = game.cars[0], home = game.start.car;
+    if (id === LESSON.id && !own.driver && !own.off && !own.wreck) Object.assign(own, { x: home.x, y: home.y, a: home.a, px: home.x, py: home.y, pa: home.a, vx: 0, vy: 0, w: 0, lv: 0 });
     game.trouble.wanted.clear();
     request({ id, seed: state?.id === id ? state.seed : 1 + Math.floor(random() * 60000) });
     return true;
@@ -237,12 +246,12 @@ export function createStory(game, save) {
   const log = () => STORY.map((id, i) => ({ id, who: GIVER[id], done: !!(save.done & (1 << i)), active: !!running(state) && state.id === id, locked: !unlocked(i) }));
 
   return {
-    places, pets, save, players, retry, log,
+    places, pets, save, players, retry, log, lesson,
     get state() { return state; },
     get step() { return step(); },
     get hosting() { return hosting; },
     get gnomeCount() { return GNOMES; },
-    targets: () => running(state) ? targets(state, step(), game.clock) : [],
+    targets: () => !running(state) ? [] : step().kind === 'fight' ? (lesson.thug ? [lesson.thug] : []) : targets(state, step(), game.clock),
     stepsFor: () => stepsFor(state),
     /** What the others need to hear from us. */
     note: () => ({ me: status(), ...(ask && { q: ask }), ...(hosting && state && { s: { ...state, held: Math.round(state.held * 10) / 10 } }) }),

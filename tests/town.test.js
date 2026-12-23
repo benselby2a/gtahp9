@@ -2,6 +2,7 @@ import { KEY, keyOf, rowOf, raiseRows } from '../js/newtown.js';
 import { stationBoards } from '../js/station.js';
 import { MAP, assert, test, run, DT, flatWorld } from './helpers.js';
 import { nearSeg } from '../js/util.js';
+import { KINDS, seasonOn, seasonFor } from '../js/treekinds.js';
 import { createGame, stepGame, startTraffic, getInOrOut } from '../js/game.js';
 import { createShare } from '../js/share.js';
 import { pack, unpack } from '../js/protocol.js';
@@ -184,6 +185,17 @@ test('trees are thick, but nothing in the story is stuck in one', () => {
   for (const { x, y } of spots) for (const t of g.world.solids.near(x, y, 2)) if (t.kind === 'tree') assert.ok(Math.hypot(t.x - x, t.y - y) > t.r + 0.35, `a tree on ${x},${y}`);
   const cover = g.world.trees.reduce((sum, t) => sum + Math.PI * t.crown ** 2, 0);
   assert.ok(cover > 2e6, `${cover}`);
+});
+
+test('trees have a kind and a height, and follow the seasons', () => {
+  const { trees } = createGame(MAP).world, count = KINDS.map((_, n) => trees.filter(t => t.what === n).length);
+  assert.ok(count.every(n => n > 2000), `${count}`);
+  assert.ok(trees.every(t => t.tall > 2 && t.tall < 33 && t.crown > 0.8), 'sizes');
+  assert.ok(trees.filter(t => t.tall > 15).length > 2000, 'some are tall');
+  const on = (m, d) => seasonOn(new Date(2026, m - 1, d));
+  assert.deepEqual([on(12, 23), on(3, 10), on(3, 20), on(5, 31), on(7, 1), on(10, 10), on(11, 30)], ['winter', 'winter', 'spring', 'spring', 'summer', 'autumn', 'autumn']);
+  assert.equal(seasonFor('summer', new Date(2026, 11, 23)), 'summer');
+  assert.equal(seasonFor('date', new Date(2026, 11, 23)), 'winter');
 });
 
 test('each wing of a house has its own roof', () => {

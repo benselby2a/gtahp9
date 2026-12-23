@@ -110,6 +110,9 @@ float kind = 255.0;
   // seen from behind? On a hill the ground leans, and may be above your eye without being overhead
   if (dot(n - n.y * vec3(vSlope.x, 0.0, vSlope.y), look) > 0.03 * length(look)) n = -n;
   float ndl = dot(n, sunDir);
+  #ifdef LEAFY
+    ndl = ndl * 0.6 + 0.4;                            // light comes through leaves
+  #endif
   highp vec3 off = vAt + n * 0.14 + vec3(0.0, wideRise, 0.0);
   float open = 1.0;
   if (sunOn.y > 0.0) open = sunny(wideMap, wideTo, off, 1.0 / 2048.0);
@@ -118,6 +121,9 @@ float kind = 255.0;
   #ifdef TOWN
     float sun = open * smoothstep(0.0, 0.25, ndl);
     vec3 lit = mix(shadeHue * (0.9 + 0.2 * n.y), vec3(n.y > 0.95 ? clamp(1.0 - dot(vSlope, sunDir.xz) * 1.6, 0.7, 1.25) : 0.72 + 0.34 * ndl), sun);
+    #ifdef LEAFY
+      lit = mix(lit, vec3(0.86, 0.9, 0.86), 0.38);
+    #endif
     diffuseColor.rgb *= mix(vec3(0.8 + 0.2 * n.y), lit, sunOn.x);
   #else
     float sun = mix(1.0, open, smoothstep(0.0, 0.2, ndl));      // the model has its own shading already

@@ -1,7 +1,8 @@
 // Turns the map data into the things game rules need: what you can bump into, the roads,
 // the two road levels, street names and the edges of the map. No drawing here.
 import { raiseRows, onPlatform } from './newtown.js';
-import { TREES, WEST, NORTH } from './treedata.js';
+import { TREES, SORTS, WEST, NORTH } from './treedata.js';
+import { KINDS, likely } from './treekinds.js';
 import { areaKind } from './buildingstyle.js';
 import { addPlots, inFront, gardenTrees } from './gardens.js';
 import { namePlates } from './nameplates.js';
@@ -216,7 +217,7 @@ export function streetAt(world, x, y, lv = 0) {
 // Beaconsfield's own trees, where satellite photographs show them (tools/build_trees.py), and
 // more along the verges from the shared seed, so that every player sees the same ones.
 function addTrees(world) {
-  const random = rng(SEED), bare = new Grid(32), paths = new Grid(16), near = new Grid(8);
+  const random = rng(SEED), pick = rng(SEED + 21), bare = new Grid(32), paths = new Grid(16), near = new Grid(8);
   for (const a of world.map.areas) if (BARE.includes(a.k)) addPoly(bare, a.p, a);
   // room to walk, and for trains
   for (const [list, gap] of [[world.map.edges.filter(e => !DRIVE.has(e.t)), 1.2], [world.map.rails, 3]]) {
@@ -225,8 +226,8 @@ function addTrees(world) {
       paths.add(s, Math.min(s.ax, s.bx) - s.gap, Math.min(s.ay, s.by) - s.gap, Math.max(s.ax, s.bx) + s.gap, Math.max(s.ay, s.by) + s.gap);
     }
   }
-  /** Whether there was room for it. */
-  const place = (x, y, r, sure) => {
+  /** Whether there was room for it. what: a place in KINDS; tall: metres. */
+  const place = (x, y, r, sure, what = likely('garden', pick()), tall = 1.5 + r * 2.2) => {
     if (world.plates.some(p => Math.abs(p.x - x) < 3.5 && Math.abs(p.y - y) < 3.5)) return false;
     for (const s of world.solids.near(x, y, 1)) if (s.id?.[0] === 'g' && nearSeg(x, y, s.ax, s.ay, s.bx, s.by).d < 1) return false;
     if (!sure) {
@@ -244,7 +245,7 @@ function addTrees(world) {
     if (onPlatform(world.map, x, y)) return false;
     if (inFront(world, x, y)) return false;      // last: it takes the longest to tell
     const trunk = r < 1.7 ? 0.2 : 0.35 + (r - 1.7) * 0.12;
-    const tree = { kind: 'tree', x, y, r: trunk, crown: r, lv: 0, id: 't' + world.trees.length };
+    const tree = { kind: 'tree', x, y, r: trunk, crown: r * KINDS[what].slim, tall: Math.max(tall, r * 1.5), what, lv: 0, id: 't' + world.trees.length };
     world.trees.push(tree);
     near.add(tree, x, y, x, y);
     world.solids.add(tree, x - trunk, y - trunk, x + trunk, y + trunk);
@@ -259,7 +260,8 @@ function addTrees(world) {
     }
   }
   const bytes = Uint8Array.from(atob(TREES), c => c.charCodeAt(0)), packed = new Uint32Array(bytes.buffer);
-  for (const t of packed) place(WEST + (t >>> 18) / 4, NORTH + (t >>> 4 & 0x3fff) / 4, 2 + (t & 15) / 3.7, false);
+  const sorts = Uint8Array.from(atob(SORTS), c => c.charCodeAt(0));
+  packed.forEach((t, i) => place(WEST + (t >>> 18) / 4, NORTH + (t >>> 4 & 0x3fff) / 4, 2 + (t & 15) / 3.7, false, sorts[i] & 7, sorts[i] >> 3));
   for (const [x, y, r] of gardenTrees(world)) place(x, y, r, false);
   // Verge trees, where there are no houses for them to stand in front of.
   const verge = rng(SEED + 9);
@@ -273,11 +275,11 @@ function addTrees(world) {
         for (const side of [1, -1]) {
           const kind = areaKind(ax + dx * d / len, ay + dy * d / len);
           if (verge() > VERGES[e.t] * (kind === 'old' || kind === 'new' ? VERGE_TOWN : 1)) continue;
-          const r = 1.9 + verge() * 1.5, back = verge() * 1.6;
+          const r = 1.9 + verge() * 1.5, back = verge() * 1.6, what = likely(kind === 'old' || kind === 'new' ? 'town' : 'verge', pick());
           // as near the road as there is room for one
           for (const more of [0, 1.7, 3.4, 5.1]) {
             const off = side * (e.w / 2 + PAVEMENT + 1.2 + back + more);
-            if (place(ax + dx * d / len - dy / len * off, ay + dy * d / len + dx / len * off, r, false)) break;
+            if (place(ax + dx * d / len - dy / len * off, ay + dy * d / len + dx / len * off, r, false, what)) break;
           }
         }
       }

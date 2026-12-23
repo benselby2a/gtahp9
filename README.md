@@ -7,7 +7,7 @@ A top-down cartoon driving game set in Beaconsfield, for phones and desktops, wi
 - `map.js`: roads, buildings and land cover, in metres (generated, don't edit)
 - `tools/fetch_overture.py`: downloads the source data to `tools/osm/` (not committed)
 - `tools/build_map.py`: turns that data into `map.js`
-- `tools/build_trees.py`: finds the town's trees in a map of tree heights, into `js/treedata.js`
+- `tools/build_trees.py`: finds the town's trees in a map of tree heights, and which are evergreen from winter and summer satellite photographs, into `js/treedata.js`
 
 To rebuild the map: `pip install pyarrow s3fs shapely`, then run the two scripts in that order.
 
@@ -20,3 +20,4 @@ Map data © OpenStreetMap contributors, ODbL, via Overture Maps.
 Heights of the ground: Terrain Tiles on AWS (Mapzen), from Environment Agency laser surveys © Environment Agency, Open Government Licence v3, and EU-DEM, produced using Copernicus data and information funded by the European Union.
 
 Tree heights © Meta and World Resources Institute, Global Canopy Height Maps, CC BY 4.0.
+Which trees are evergreen: contains modified Copernicus Sentinel data 2022–2025.

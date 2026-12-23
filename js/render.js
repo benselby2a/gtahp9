@@ -4,7 +4,9 @@ import * as THREE from '../lib/three.module.min.js';
 import { buildTown, underDeck } from './town.js';
 import { createCamera } from './camera.js';
 import { heightAt, slopeAt } from './deckheight.js';
-import { setBroken, nearTrees } from './plants.js';
+import { setBroken } from './plants.js';
+import { wind } from './trees.js';
+import { seasonFor } from './treekinds.js';
 import { carModel, animateCar } from './cars.js';
 import { personModel, dropPerson } from './figures.js';
 import { createGait } from './gait.js';
@@ -29,7 +31,7 @@ import { holdWeapon } from './weaponmodels.js';
 import { createSun } from './sunlight.js';
 import { hourAt, daytime } from './daynight.js';
 import { TRAFFIC } from './traffic.js';
-import { settings } from './settings.js';
+import { settings, watch } from './settings.js';
 import { rise } from './terrain.js';
 import { lerp, wrap, clamp } from './util.js';
 import { buildingAt } from './world.js';
@@ -66,6 +68,7 @@ export function createRenderer(canvas, game) {
   const night = createNight(scene, camera, town, game), bubbles = createBubbles(document.getElementById('bubbles'), camera);
 
   const gait = createGait(game);
+  watch(s => { if (town.trees.dress(seasonFor(s.season, new Date()))) sun.changed(); });
 
   function resize() {
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LEVELS[view.level].ratio));
@@ -124,7 +127,8 @@ export function createRenderer(canvas, game) {
 
     rig.update(x, y, me, car, me.pa + wrap(me.a - me.pa) * blend, dt);
 
-    nearTrees(town.trees, x, y, LEVELS[view.level].leaves);
+    wind.value.set(settings.still ? 0 : wind.value.x + dt, settings.still ? 0 : 1);
+    if (town.trees.near(x, y, LEVELS[view.level].leaves, view.chase)) sun.changed();
     for (const d of town.decks) {
       const under = !view.chase && !me.lv && underDeck(d, x, y);
       d.mesh.material.opacity = lerp(d.mesh.material.opacity, under ? 0.35 : 1, Math.min(1, dt * 8));

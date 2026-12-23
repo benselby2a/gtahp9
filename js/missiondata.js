@@ -3,15 +3,15 @@
 //
 // Step kinds: goto (reach a spot), collect (reach several, in any order), path (several, in
 // order), take (get into a kind of vehicle), escape (lose the police), chase (stay close to
-// somebody on the move).
+// somebody on the move), fight (knock down the man in js/lesson.js).
 // Extras: r radius, limit seconds, foot / car (who counts), stop (must be nearly still), hold
 // seconds there, heat stars given, careful (a bump fails it), unscratched (damage fails it),
 // giant, prop (what to draw at the spot), carry (who was here now has the dog).
 import { rng, SEED } from './util.js';
 
 export const STORY = ['train', 'tea', 'range', 'model', 'five', 'orders'];
-export const GIVER = { train: 'marjorie', tea: 'joan', range: 'walter', model: 'clive', five: 'desmond', orders: 'marjorie' };
-export const PAY = { train: 100, tea: 150, range: 200, model: 300, five: 250, orders: 500, taxi: 25, round: 60, ambulance: 80, carfire: 60, cat: 40, stunt: 75, lostdog: 50 };
+export const GIVER = { first: 'marjorie', train: 'marjorie', tea: 'joan', range: 'walter', model: 'clive', five: 'desmond', orders: 'marjorie' };
+export const PAY = { first: 50, train: 100, tea: 150, range: 200, model: 300, five: 250, orders: 500, taxi: 25, round: 60, ambulance: 80, carfire: 60, cat: 40, stunt: 75, lostdog: 50 };
 /** The job each kind of vehicle offers. */
 export const VEHICLE_JOBS = { taxi: ['taxi'], delivery: ['round'], ambulance: ['ambulance'], fire: ['carfire', 'cat'] };
 export const JOB_GIVER = { pippa: 'lostdog' };
@@ -25,6 +25,17 @@ export function build(id, seed, places, map) {
   const P = { map }, at = places.haunts, pois = map.pois, random = rng(SEED + seed);
   const newTown = pois.waitrose, pick = list => list[Math.floor(random() * list.length)];
   switch (id) {
+    // a new game's first job, which shows you the controls: js/lesson.js says how
+    case 'first': {
+      const [end] = places.scatter(SEED + 64, newTown, 1, 160, 320, 50, true);
+      return [
+        { kind: 'goto', foot: true, r: 2, at: places.parcel, prop: 'parcel' },
+        { kind: 'goto', car: true, r: 5000, at: places.parcel },
+        { kind: 'goto', car: true, stop: true, r: 13, at: end },
+        { kind: 'fight', r: 1.5 },
+        { kind: 'goto', foot: true, r: 2.5, at: places.spot(end.x, end.y, 1.6), prop: 'friend' },
+      ];
+    }
     case 'train': return [
       { kind: 'goto', car: true, r: 3000, at: at.marjorie },
       { kind: 'goto', r: 40, at: places.road(pois.station.x, pois.station.y), limit: 240 },
