@@ -5,6 +5,7 @@ import { DRIVE } from './world.js';
 import { KIND } from './surfaces.js';
 import { TILE, as, quad, fill, disc, ribbon, piece, dashes, box, shaded } from './mesh.js';
 import { areaOf } from './frontage.js';
+import { BAY, corner } from './parking.js';
 import { gardens } from './gardenview.js';
 import { highStreet } from './highstreet.js';
 
@@ -151,28 +152,16 @@ function speckle(out, key, items) {
   }
 }
 
-/** Lines for parking spaces, in rows along the longest side of a car park. */
-function carParks(t, items) {
-  for (const { a, bounds } of items.areas) {
-    if (a.k !== 'park_lot' || Math.abs(areaOf(a.p)) < 150) continue;
-    const p = a.p;
-    let ux = 1, uy = 0, longest = 0;
-    for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
-      const len = Math.hypot(p[i] - p[j], p[i + 1] - p[j + 1]);
-      if (len > longest) { longest = len; ux = (p[i] - p[j]) / len; uy = (p[i + 1] - p[j + 1]) / len; }
-    }
-    const mx = (bounds[0] + bounds[2]) / 2, my = (bounds[1] + bounds[3]) / 2;
-    const reach = Math.min(120, Math.hypot(bounds[2] - bounds[0], bounds[3] - bounds[1]) / 2);
-    const at = (u, v) => [mx + ux * u - uy * v, my + uy * u + ux * v];
-    const inside = q => inPoly(p, q[0], q[1]) && !a.i?.some(h => inPoly(h, q[0], q[1]));
-    for (let v = -reach; v <= reach; v += 11) {
-      for (let u = -reach; u <= reach; u += 2.6) {
-        const near = at(u, v), far = at(u, v + 4.6), next = at(u + 2.6, v);
-        if (!inside(near) || !inside(far)) continue;
-        ribbon(t, [...near, ...far], 0.12, 0, 0xe8e8ea, 0, false);
-        if (inside(next)) ribbon(t, [...near, ...next], 0.12, 0, 0xe8e8ea, 0, false);
-      }
-    }
+/** The white lines of each parking space near here. */
+function carParks(t, world, key) {
+  const [i, j] = key.split(',').map(Number);
+  const line = (b, u, v, u2, v2) => ribbon(t, [...corner(b, u, v), ...corner(b, u2, v2)], 0.1, 0, 0xe8e8ea, 0, false);
+  for (const b of world.bays || []) {
+    if (Math.floor(b.x / TILE) !== i || Math.floor(b.y / TILE) !== j) continue;
+    const w = BAY.wide / 2, l = BAY.long / 2;
+    line(b, w, -l, w, l);
+    if (!b.left) line(b, -w, -l, -w, l);
+    line(b, -w, l, w, l);
   }
 }
 
@@ -232,5 +221,5 @@ export function groundDetail(out, world, key, items) {
   gardens(out, world, items);
   highStreet(out, world, key, items);
   roadDetail(out, world, items);
-  carParks(out.paint, items);
+  carParks(out.paint, world, key);
 }

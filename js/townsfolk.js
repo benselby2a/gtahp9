@@ -5,7 +5,7 @@ import { rng, SEED, wrap } from './util.js';
 import { pushOut } from './people.js';
 import { levelFor } from './world.js';
 import { createPavements } from './pavements.js';
-import { stepDog, stepGoose, tether, danger, clearOfCars, ANIMALS } from './animals.js';
+import { stepDog, stepGoose, tether, danger, clearOfCars, carsNear, ANIMALS } from './animals.js';
 import { createDecks, SET, TRIGGERS } from './chatter.js';
 import { struck, behave, fling, DOWN } from './reactions.js';
 
@@ -297,8 +297,10 @@ export function createFolk(world, seed = SEED + 13) {
     ctx.quiet = (step.quiet = (step.quiet || 0) - dt);
     ctx.remarkQuiet = (step.remark = (step.remark || 0) - dt);
     for (const e of events) if (e.type === 'splash') soak(e);
+    const every = ctx.cars, near = carsNear(every);
     for (const w of list) {
       if (w.off) continue;
+      ctx.cars = near(w.x, w.y);
       if (!w.remote) {
         w.shove = Math.max(0, w.shove - dt);
         if (w.slot === GOOSE) {
@@ -316,6 +318,7 @@ export function createFolk(world, seed = SEED + 13) {
       if (w.shove > 0 && w.target === ctx.id && !w.shoved) { w.shoved = true; events.push({ type: 'shove', x: w.x, y: w.y, goose: w.slot === GOOSE, soft: w.thug }); }
       else if (!(w.shove > 0)) w.shoved = false;
     }
+    ctx.cars = every;
     step.quiet = ctx.quiet;
     step.remark = ctx.remarkQuiet;
     honks.length = 0;

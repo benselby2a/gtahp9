@@ -13,6 +13,16 @@ const inside = list => {
   return out;
 };
 
+/** The first traffic car that will do, once there is one. */
+function waitFor(game, suits) {
+  for (let i = 0; i < 60 * 60; i++) {
+    const car = game.traffic.active().find(suits);
+    if (car) return car;
+    stepGame(game, {}, DT);
+  }
+  throw new Error('no such car came along');
+}
+
 test('traffic runs for 30 minutes without a permanent jam', () => {
   const game = createGame(MAP);
   startTraffic(game);
@@ -50,7 +60,7 @@ test('a six-car pile-up settles in a few seconds with nothing inside anything', 
 test('a stopped van does not block the road', () => {
   const game = createGame(MAP);
   startTraffic(game);
-  const car = game.traffic.active().find(c => c.ai.link.len - c.ai.s > 40 && c.ai.link.half >= 3);
+  const car = waitFor(game, c => c.ai.link.len - c.ai.s > 40 && c.ai.link.half >= 3);
   game.traffic.cars.forEach(c => c !== car && game.traffic.remove(c));
   game.want = 0;
   Object.assign(game.person, { x: car.x + 40, y: car.y + 40 });
@@ -67,7 +77,7 @@ test('a stopped van does not block the road', () => {
 test('a knocked car finds its way back to its lane', () => {
   const game = createGame(MAP);
   startTraffic(game);
-  const car = game.traffic.active().find(c => c.ai.link.len - c.ai.s > 40 && c.ai.link.half >= 3);
+  const car = waitFor(game, c => c.ai.link.len - c.ai.s > 40 && c.ai.link.half >= 3);
   game.traffic.cars.forEach(c => c !== car && game.traffic.remove(c));
   game.want = 0;
   game.cars.length = 0;

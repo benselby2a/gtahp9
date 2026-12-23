@@ -4,7 +4,6 @@ import { savePanel } from './savepanel.js';
 import { STORY_UI, MISSIONS, CAST, MAKER } from './storytext.js';
 import { askCharacter } from './charscreen.js';
 import { store } from './save.js';
-import { LESSON } from './lesson.js';
 import { settings, keep, rebind, fresh, keyName, KEY_ACTIONS } from './settings.js';
 
 const $ = id => document.getElementById(id);
@@ -18,7 +17,7 @@ const button = (text, act, className = '') => {
 
 const playing = () => document.body.classList.contains('playing');
 
-export function createSettingsView(game) {
+export function createSettingsView(game, { lesson }) {
   const root = $('settings');
   let waiting = null;          // the action that the next key press is for
   let sub = null;              // on a page of its own: 'saved' or 'log'
@@ -90,7 +89,7 @@ export function createSettingsView(game) {
       cycle(T.sky, T.skies, settings.sky, next => { settings.sky = next; }),
       cycle(T.season, T.seasons, settings.season, next => { settings.season = next; }),
       ...(game.story.save.made ? [button(MAKER.edit, changeLook, 'wide')] : []),
-      ...(playing() && !game.share?.id && !game.story.step && !game.modes.on ? [button(STORY_UI.lesson, () => { open(false); game.story.retry(LESSON.id); }, 'wide')] : []),
+      ...(playing() && !game.share?.id && !game.story.step && !game.modes.on ? [button(STORY_UI.lesson, () => { open(false); lesson(); }, 'wide')] : []),
       button(STORY_UI.log.title, () => { sub = 'log'; draw(); }, 'wide'),
       button(STORY_UI.saved, () => { sub = 'saved'; draw(); }, 'wide'));
     const keys = el('div', 'keylist');

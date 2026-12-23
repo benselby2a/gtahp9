@@ -55,6 +55,8 @@ export function createLobby(share, play, you) {
     $('players').replaceChildren(...rows);
   }
 
+  /** In a room, or on the way into one. */
+  const inRoom = () => room !== null;
   function leave() {
     net?.close();
     net = null;
@@ -128,7 +130,7 @@ export function createLobby(share, play, you) {
 
   return {
     send: data => net?.send(data),
-    refresh: panel, before, leave,
+    refresh: panel, before, leave, inRoom,
     get offered() { return offer ? $('rejoin') : null; },
   };
 }

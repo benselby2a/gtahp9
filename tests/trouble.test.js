@@ -5,7 +5,7 @@ import { DOWN, FLEE, FIGHT, PHONE } from '../js/reactions.js';
 import { temperOf, GOOSE } from '../js/townsfolk.js';
 import { pack, unpack, STATE } from '../js/protocol.js';
 import { createShare } from '../js/share.js';
-import { DAMAGE } from '../js/damage.js';
+import { DAMAGE, crashes, healthOf, stepDamage } from '../js/damage.js';
 import { WANTED } from '../js/wanted.js';
 import { WEAPON } from '../js/weapons.js';
 import { stepCars } from '../js/vehicles.js';
@@ -323,6 +323,7 @@ test('crashes dent, then smoke, then go bang and throw you clear', () => {
   for (let i = 0; i < 12 && !car.burning; i++) {
     g.queue.push({ type: 'crash', speed: 28, car, x: car.x, y: car.y });
     stepGame(g, {}, DT);
+    if (!car.burning) steps(g, DAMAGE.again + 0.1);
   }
   // the queue is read before the cars move, so hand the crashes straight in as well
   assert.ok(car.hp < DAMAGE.smoke, `hp ${car.hp}`);
@@ -331,6 +332,27 @@ test('crashes dent, then smoke, then go bang and throw you clear', () => {
   assert.equal(g.car, null);
   assert.ok(g.trouble.hp < 100);
   assert.ok(!getInOrOut(g) || g.car !== car, 'a wreck can’t be driven');
+});
+
+test('a hard crash costs a car one of its five chunks, and it mends by itself', () => {
+  const g = game(), car = g.cars[0], hit = speed => crashes([{ type: 'crash', speed, car }]);
+  const mend = seconds => { for (let n = 0; n < seconds * 60; n++) stepDamage([car], [car], DT, () => {}); };
+  hit(DAMAGE.severe - 1);
+  assert.equal(healthOf(car), 100, 'a bump is nothing');
+  hit(30); hit(30);
+  assert.equal(car.hp, 80, 'one crash, one chunk, however hard');
+  mend(2);
+  hit(DAMAGE.severe + 1);
+  assert.equal(car.hp, 60);
+  mend(DAMAGE.rest - 1);
+  assert.equal(car.hp, 60, 'not straight away');
+  mend(40 / DAMAGE.mend + 2);
+  assert.equal(car.hp, 100);
+  car.tough = 0.6;
+  hit(DAMAGE.severe + 2);
+  assert.equal(car.hp, 100, 'a careful owner');
+  hit(30);
+  assert.equal(car.hp, 80);
 });
 
 test('a car left on the road gets a ticket after half a minute', () => {

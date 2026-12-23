@@ -6,7 +6,7 @@ import { KIND } from './surfaces.js';
 import { TILE, as, quad, disc, tri, box, level } from './mesh.js';
 import { hill } from './hills.js';
 import { rowOf } from './newtown.js';
-import { signSpots } from './buildings.js';
+import { signSpots } from './frontage.js';
 
 const PAVING = 0xc9b7a4, FAR = 16, METAL = 0x9a9ea6, TROUGH = 0x6d7178, BLOOMS = [0xe8483c, 0xf2c13c, 0xf4efff, 0xe8485c];
 const ROUND = [-588, -994];      // where Burkes Road comes in

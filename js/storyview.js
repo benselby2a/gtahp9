@@ -11,7 +11,7 @@ import { nameTag, signModel } from './art.js';
 import { carModel } from './cars.js';
 import { TYPES } from './vehicles.js';
 import { lookOf } from './characters.js';
-import { CAST, FAIR_SIGN, SUSPECT, THIEF, GEOFFREY } from './storytext.js';
+import { CAST, FAIR_SIGN, SUSPECT, THIEF } from './storytext.js';
 import { runner, rival } from './missions.js';
 import { RIVALS } from './missiondata.js';
 import { settings } from './settings.js';
@@ -39,6 +39,7 @@ const PROPS = {
     s.post(0, 0, 0.18, 0.22, 0, 0.32, 0x2f6fd0, 8, 0.8); s.post(0, 0, 0.16, 0.16, 0.32, 0.55, 0xf2c39a, 8);
     s.post(0.08, 0, 0.14, 0.14, 0.28, 0.42, 0xf3f1ea, 8, 0.6); s.post(0, 0, 0.19, 0.19, 0.52, 0.98, 0xd8433b, 8, 0.05);
   }),
+  croissant: () => solid(s => { for (let k = -3; k <= 3; k++) s.ball(Math.sin(k * 0.42) * 0.62, 0.62 + Math.sin(k * 0.42 + 1.57) * 0.12, Math.cos(k * 0.42) * 0.62 - 0.4, 0.21 - Math.abs(k) * 0.035, 0.24 - Math.abs(k) * 0.045, 0.24 - Math.abs(k) * 0.045, k % 2 ? 0xc98438 : 0xdc9b4a); }),
   parcel: () => solid(s => { s.box(0, 0.35, 0, 0.7, 0.6, 0.7, 0xc29a62, 0xd8b27a); s.box(0, 0.67, 0, 0.74, 0.04, 0.16, 0xd8433b); }),
   // a pint big enough to steer by
   pint: () => solid(s => {
@@ -98,7 +99,7 @@ export function createStoryView(scene, game) {
     scene.add(ring);
     return { ring, arrow: mesh('flag'), props: new Map() };
   });
-  const folk = { fare: person(lookFor(21)), casualty: person(lookFor(33)), owner: person(lookFor(47)), friend: person({ hair: 0xeeeae2, style: 'bald', shirt: 0x3f7fb5, clothes: 'jumper' }), suspect: person({ shirt: 0x6a6872, trousers: 0x6a6872, style: 'bald' }) };
+  const folk = { fare: person(lookFor(21)), casualty: person(lookFor(33)), owner: person(lookFor(47)), suspect: person({ shirt: 0x6a6872, trousers: 0x6a6872, style: 'bald' }) };
   const suspectCar = carModel('float', TYPES.float, 1);
   const suspectTag = nameTag(SUSPECT, 0xb8473c);
   suspectCar.visible = suspectTag.visible = false;
@@ -205,14 +206,13 @@ export function createStoryView(scene, game) {
       const prop = at && (at.prop || step.prop);      // some steps have nowhere to go: take a car, lose the police
       if (!mark || !prop || !near(at, view)) return;
       // off to one side of where you have to be, so that you can see it
-      if (prop === 'fare' || prop === 'casualty' || prop === 'owner' || prop === 'friend' || prop === 'suspect') {
+      if (prop === 'fare' || prop === 'casualty' || prop === 'owner' || prop === 'suspect') {
         const m = folk[prop];
         m.visible = true;
-        if (prop === 'friend') { m.rotation.y = -Math.atan2(game.person.y - at.y, game.person.x - at.x); chat.push({ id: 'geoffrey', text: GEOFFREY, x: at.x, y: 2.5, z: at.y, r: 0.8 }); }
         const dx = prop === 'casualty' || prop === 'fare' ? 2 : 0;
         m.position.set(at.x + dx, prop === 'casualty' ? 0.35 : 0, at.y);
         m.rotation.z = prop === 'casualty' ? Math.PI / 2 : 0;
-        walk(m, 0, 0, { act: prop === 'fare' || prop === 'friend' ? 'hail' : prop === 'casualty' ? 'down' : prop === 'owner' ? 'rage' : null });
+        walk(m, 0, 0, { act: prop === 'fare' ? 'hail' : prop === 'casualty' ? 'down' : prop === 'owner' ? 'rage' : null });
         return;
       }
       if (prop === 'cat') { catMesh.visible = true; catMesh.position.set(at.x + 4, 3.45, at.y); catMesh.scale.setScalar(1.6); }

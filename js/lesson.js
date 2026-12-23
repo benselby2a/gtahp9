@@ -1,5 +1,5 @@
-// The first job of a new game, which shows you the controls one at a time: carry a parcel, drive
-// it across town, and see off the man who wants it. What to say next, and the man himself.
+// The first job of a new game, which shows you the controls one at a time: drive to the car park
+// behind the bakery, see off the man who is waiting there, and fetch a croissant. What to say next, and the man himself.
 // No words and no drawing here: see HELP in noticetext.js.
 import { running } from './missions.js';
 import { inSight } from './wanted.js';
@@ -9,7 +9,8 @@ import { DOWN, FIGHT, react } from './reactions.js';
 export const LESSON = {
   id: 'first',
   tips: [[14, 'drive'], [22, 'brake'], [30, 'camera'], [38, 'map'], [46, 'horn']],      // seconds at the wheel, and what is said until then
-  arrive: 130,          // metres off when told to slow down
+  walk: 9,              // metres on foot before anybody turns up
+  arrive: 90,           // metres off when told to slow down
   stuck: 4,             // seconds nearly still before mentioning reverse
   from: 21, lost: 28,   // metres: how far off he starts, and when he has lost you
   tough: 3,             // what it takes to put him down: most people are 2
@@ -17,7 +18,7 @@ export const LESSON = {
 };
 
 export function createLesson(game) {
-  let thug = null, wheel = 0, still = 0, slow = 0;
+  let thug = null, from = null, wheel = 0, still = 0, slow = 0;
   const on = () => { const s = game.story?.state; return running(s) && s.id === LESSON.id ? s : null; };
 
   /** He turns up from behind you, where there is nothing between you and him. */
@@ -26,7 +27,7 @@ export function createLesson(game) {
     let at = null;
     for (let i = 0; !at && i < 14; i++) {
       const a = p.a + Math.PI + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.45, x = p.x + Math.cos(a) * LESSON.from, y = p.y + Math.sin(a) * LESSON.from;
-      if (game.folk.ground.openAt(x, y) && inSight(game.world, x, y, p.x, p.y, LESSON.from + 1)) at = { x, y };
+      if (game.story.places.open(x, y) && inSight(game.world, x, y, p.x, p.y, LESSON.from + 1)) at = { x, y };
     }
     at ||= { x: p.x - Math.cos(p.a) * 6, y: p.y - Math.sin(p.a) * 6 };
     thug = game.folk.villain(game.share?.id || 1, at.x, at.y, LESSON.tough);
@@ -41,9 +42,12 @@ export function createLesson(game) {
       if (thug) { thug.thug = false; if (thug.state === FIGHT) thug.state = 0; thug = null; }
       return;
     }
-    if (s.step < 3 && thug) { game.folk.remove(thug); thug = null; }
-    if (s.step !== 3) return;
+    if (s.step < 2 && thug) { game.folk.remove(thug); thug = null; }
+    if (s.step !== 2) { from = null; return; }
     if (game.car) return;
+    // he lets you get a little way from the car first
+    from ||= { x: p.x, y: p.y };
+    if (!thug && Math.hypot(p.x - from.x, p.y - from.y) < LESSON.walk) return;
     if (!thug || thug.off || !thug.thug) { summon(); game.trouble.weapons.give(WEAPON.brolly); game.trouble.weapons.select(WEAPON.fist); }
     if (thug.state === DOWN) return;
     const d = Math.hypot(thug.x - p.x, thug.y - p.y);
@@ -68,9 +72,8 @@ export function createLesson(game) {
   function next(dt) {
     const s = on(), car = game.car, at = game.story.targets()[0] || null;
     if (!s) return null;
-    if (s.step === 0) { wheel = 0; return { say: car ? 'getout' : 'walk', at }; }
-    if (s.step === 1) return { say: 'car', at: nearestCar() };
-    if (s.step === 2) {
+    if (s.step === 0) { wheel = 0; return { say: 'car', at: nearestCar() }; }
+    if (s.step === 1) {
       if (!car) return { say: 'out', at: nearestCar() };
       const speed = Math.hypot(car.vx, car.vy);
       if (speed > 1) wheel += dt;
@@ -81,8 +84,9 @@ export function createLesson(game) {
       return { say: LESSON.tips.find(([t]) => wheel < t)?.[1] || 'follow', at };
     }
     if (car) return { say: 'getout', at: null };
-    if (s.step === 3) return { say: thug?.hurt >= LESSON.swap && game.trouble.weapons.state.choice === WEAPON.fist ? 'swap' : 'hit', at };
-    return { say: 'deliver', at };
+    if (s.step === 2 && !thug) return { say: 'shop', at };
+    if (s.step === 2) return { say: thug.hurt >= LESSON.swap && game.trouble.weapons.state.choice === WEAPON.fist ? 'swap' : 'hit', at };
+    return { say: 'pastry', at };
   }
 
   return { step, next, nearestCar, get thug() { return thug && !thug.off && thug.thug ? thug : null; }, get beaten() { return !!thug && thug.state === DOWN; } };

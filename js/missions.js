@@ -81,6 +81,7 @@ export function judge(state, steps, players, clock, dt) {
       if ((p.knocks || 0) !== state.knocks[p.id]) return finish(state, 'failed', 'spilled');
     }
     if (step.unscratched && p.car === 'suv' && p.hp < state.hp) return finish(state, 'failed', 'scratched');
+    if (step.unscratched && p.car === 'suv') state.hp = p.hp;      // it mends as you go
   }
 
   const able = players.filter(p => suits(step, p));

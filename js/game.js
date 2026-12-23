@@ -1,7 +1,8 @@
 // The player, the cars and getting in and out of them. No drawing here.
-import { rng, SEED, nearSeg, inPoly } from './util.js';
+import { rng, SEED, nearSeg } from './util.js';
 import { createWorld, roadAt, surfaceAt, buildingAt, insideMap, clampToMap, doorstep, MAIN } from './world.js';
 import { createCar, stepCars, speedOf, corners, segmentContact, TYPES } from './vehicles.js';
+import { layBays, fillBays } from './parking.js';
 import { createPerson, stepPerson } from './people.js';
 import { keepApart } from './crowd.js';
 import { createTraffic, SHOPS } from './traffic.js';
@@ -28,6 +29,7 @@ const REPAIR_DISTANCE = 120;
 /** save: what this player had last time (save.js). */
 export function createGame(map, save = fresh()) {
   const world = createWorld(map);
+  world.bays = layBays(world);
   addFurniture(world);
   addPoliceStation(world);
   const start = findStart(world);
@@ -36,6 +38,7 @@ export function createGame(map, save = fresh()) {
   const cars = [createCar('hatch', start.car.x, start.car.y, start.car.a, 0)];
   parkCars(world, cars, start);
   parkServices(world, cars);
+  fillBays(world, cars);
   const dodgems = createFair(world, cars);
   const game = { world, start, person, cars, car: null, time: 0, repairs: [], events: [], all: cars,
     traffic: createTraffic(world), trains: createTrains(map), carriages: [], queue: [], loose: createLoose(), clock: SOLO_START, clockOffset: null, want: undefined, wantFolk: undefined };
@@ -200,7 +203,6 @@ function parkCars(world, cars, start) {
   const wide = world.map.edges.filter(e => (e.t === 'residential' || MAIN.has(e.t)) && !e.l && !e.o && e.w >= 6 && Math.hypot(e.p[0] - start.car.x, e.p[1] - start.car.y) < 450);
   for (const type of ['taxi', 'float', 'tractor', 'bus', 'delivery']) for (let n = 0; n < 600 && !tryPark(wide[Math.floor(random() * wide.length)], type, 12); n++);
   cars[cars.length - 1].colour = SHOPS.indexOf('vinny');
-  parkBadly(world, cars, random, clear);
 }
 
 // A police car at the police station, an ambulance at the medical centre and a fire engine at Holtspur.
@@ -228,23 +230,6 @@ function parkServices(world, cars) {
       cars.push(car);
       break;
     }
-  }
-}
-
-// 4x4s across two spaces, as is traditional.
-function parkBadly(world, cars, random, clear) {
-  const lots = world.map.areas.filter(a => a.k === 'bays' || a.k === 'park_lot');
-  let count = 0;
-  for (let n = 0; n < 1500 && count < 14 && lots.length; n++) {
-    const a = lots[Math.floor(random() * lots.length)];
-    const i = 2 * Math.floor(random() * (a.p.length / 2)), j = 2 * Math.floor(random() * (a.p.length / 2));
-    const k = 0.25 + random() * 0.5, x = a.p[i] + (a.p[j] - a.p[i]) * k, y = a.p[i + 1] + (a.p[j + 1] - a.p[i + 1]) * k;
-    if (!inPoly(a.p, x, y) || !clear(x, y, 7) || roadAt(world, x, y, 0, -0.5)?.e.t === 'residential') continue;
-    const e = (i + 2) % a.p.length, along = Math.atan2(a.p[e + 1] - a.p[i + 1], a.p[e] - a.p[i]);
-    const car = createCar('suv', x, y, along + Math.PI / 2 + (random() - 0.5) * 0.7, Math.floor(random() * 6));
-    let blocked = false;
-    for (const s of world.solids.near(x, y, 5)) if (s.lv === 0 && s.r === undefined && segmentContact(car, s)) blocked = true;
-    if (!blocked) { cars.push(car); count++; }
   }
 }
 

@@ -3,7 +3,7 @@
 import { rng, SEED, inPoly } from './util.js';
 import { styleOf, areaKind } from './buildingstyle.js';
 import { footing } from './hills.js';
-import { areaOf, roadWalls, frontWall, isVinny } from './frontage.js';
+import { areaOf, roadWalls, frontWall, signSpots, isVinny } from './frontage.js';
 import { as, level, above, tri, quad, fill, disc, ribbon, box, block, shaded, wallAt, panel } from './mesh.js';
 import { BEAM, bay, eavesRoof, timbering, sash, gablePorch, doorcase, dormers, stack, shopfront, churchWall } from './oldtown.js';
 import { innOf, houseOf } from './inns.js';
@@ -28,21 +28,6 @@ function clip(p, f) {
     const j = (i + 2) % p.length, a = f(p[i], p[i + 1]), b = f(p[j], p[j + 1]);
     if (a <= 0) out.push(p[i], p[i + 1]);
     if ((a < 0 && b > 0) || (a > 0 && b < 0)) out.push(p[i] + (p[j] - p[i]) * a / (a - b), p[i + 1] + (p[j + 1] - p[i + 1]) * a / (a - b));
-  }
-  return out;
-}
-
-/** Where each of n shop signs goes: side by side on the front, then round the other walls. */
-export function signSpots(world, b, n) {
-  const out = [], walls = roadWalls(world, b), fixed = keyOf(b.s?.[0])?.walls;
-  if (fixed) return fixed.slice(0, n).map(([x, y]) => ({ ...walls.reduce((a, c) => (Math.hypot(c.x - x, c.y - y) < Math.hypot(a.x - x, a.y - y) ? c : a)) }));
-  for (const [i, w] of walls.entries()) {
-    if (out.length >= n || (i && (w.len < 4.5 || w.near > 25))) continue;
-    const fit = Math.max(1, Math.min(n - out.length, Math.floor(w.len / 4.8)));
-    for (let k = 0; k < fit; k++) {
-      const along = ((k + 0.5) / fit - 0.5) * w.len;
-      out.push({ ...w, x: w.x + w.tx * along, y: w.y + w.ty * along, len: w.len / fit, whole: w });
-    }
   }
   return out;
 }

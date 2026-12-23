@@ -111,3 +111,33 @@ export function nextStops(game, me) {
   }
   return out;
 }
+
+/** A line down the middle of the roads, moved over into the left-hand lane where the traffic drives. One-way streets have only the middle. */
+export function inLane(world, path) {
+  const segs = [];
+  for (let i = 1; i < path.length; i++) {
+    const [ax, ay] = path[i - 1], [bx, by] = path[i], len = Math.hypot(bx - ax, by - ay);
+    if (len < 0.05) continue;
+    const ux = (bx - ax) / len, uy = (by - ay) / len, mx = (ax + bx) / 2, my = (ay + by) / 2;
+    let best = null, least = 4;
+    for (const s of world.roads.near(mx, my, 4)) {
+      const l = Math.hypot(s.bx - s.ax, s.by - s.ay) || 1, d = nearSeg(mx, my, s.ax, s.ay, s.bx, s.by).d + (1 - Math.abs((s.bx - s.ax) * ux + (s.by - s.ay) * uy) / l) * 4;
+      if (d < least) { least = d; best = s.e; }
+    }
+    segs.push({ a: [ax, ay], b: [bx, by], ux, uy, len, off: !best || best.o ? 0 : Math.max(best.w / 4, 1.3) });
+  }
+  if (!segs.length) return path;
+  const out = [], over = ([x, y], s, off = s.off) => [x + s.uy * off, y - s.ux * off];
+  out.push(over(segs[0].a, segs[0]));
+  for (let i = 1; i < segs.length; i++) {
+    const s = segs[i - 1], t = segs[i], cross = s.ux * t.uy - s.uy * t.ux, dot = s.ux * t.ux + s.uy * t.uy;
+    if (dot > 0.94) { out.push(over(t.a, t, (s.off + t.off) / 2)); continue; }
+    // where the two lanes cross, unless that is miles off or back past the end of either
+    const p = over(t.a, s), q = over(t.a, t), k = Math.abs(cross) > 0.2 ? ((q[0] - p[0]) * t.uy - (q[1] - p[1]) * t.ux) / cross : NaN;
+    const met = [p[0] + s.ux * k, p[1] + s.uy * k], from = (met[0] - q[0]) * t.ux + (met[1] - q[1]) * t.uy;
+    if (Math.abs(k) < 6 && -k < s.len && from < t.len) out.push(met); else out.push(p, q);
+  }
+  const last = segs.at(-1);
+  out.push(over(last.b, last));
+  return out;
+}

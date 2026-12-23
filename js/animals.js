@@ -12,6 +12,24 @@ export const ANIMALS = {
   cats: 70,
 };
 
+const CELL = 32, NONE = [];
+/** The cars by where they are, so that nobody has to look at every one in town: near(x, y) gives those within 32 metres and a few more. */
+export function carsNear(cars) {
+  const cells = new Map(), key = (x, y) => Math.floor(x / CELL) * 4096 + Math.floor(y / CELL);
+  for (const c of cars) {
+    const k = key(c.x, c.y), list = cells.get(k);
+    if (list) list.push(c); else cells.set(k, [c]);
+  }
+  return (x, y) => {
+    let out = NONE;
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) {
+      const list = cells.get(key(x + i * CELL, y + j * CELL));
+      if (list) out = out === NONE ? list : out.concat(list);
+    }
+    return out;
+  };
+}
+
 /** Is a car bearing down on this spot? Returns the way to leap, or null. */
 export function danger(x, y, cars, margin = 0.8) {
   for (const c of cars) {
@@ -189,7 +207,8 @@ export function createCats(world, parked, quiet) {
     cats.push(cat);
   }
 
-  function step(clock, cars, broken, dt) {
+  function step(clock, all, broken, dt) {
+    const near = carsNear(all);
     for (const c of cats) {
       let x = c.x, y = c.y;
       c.moving = false;
@@ -206,6 +225,7 @@ export function createCats(world, parked, quiet) {
         else if (!c.off) { c.off = true; c.h = 0; x = c.at[0] - sin * 3; y = c.at[1] + cos * 3; }
       } else if (c.kind === 'bin' && broken.has(c.bin.id)) c.h = 0;
       else if (c.kind === 'bin') c.h = 0.95;
+      const cars = near(x, y);
       // leap clear, then stroll back once it is quiet
       const flee = c.kind === 'bonnet' && !c.off ? null : danger(x + c.ox, y + c.oy, cars, 1);
       if (flee) c.leap = { x: flee.x * 8, y: flee.y * 8, t: 0.3 };

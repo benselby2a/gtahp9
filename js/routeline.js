@@ -1,8 +1,9 @@
-// The blue line along the road to your waypoint, or to where the race or job in hand wants you,
+// The blue line along the left-hand lane to your waypoint, or to where the race or job in hand wants you,
 // with a fainter one on to the place after that.
 import * as THREE from '../lib/three.module.min.js';
 import { heightAt } from './deckheight.js';
 import { levelFor } from './world.js';
+import { inLane } from './roadline.js';
 
 const WIDE = 1.3, STEP = 3;      // metres
 const LEGS = [{ color: 0x3aa0ff, opacity: 0.6 }, { color: 0x9fd2ff, opacity: 0.35 }];
@@ -18,7 +19,8 @@ export function createRouteLine(scene, game) {
   });
   let drawn = null;
 
-  function lay(mesh, path) {
+  function lay(mesh, middle) {
+    const path = middle && inLane(game.world, middle);
     mesh.visible = !!path && path.length > 1;
     if (!mesh.visible) return;
     const at = [];

@@ -9,7 +9,7 @@ const FROM_MAP = { w: 'bin', p: 'post', b: 'bench', s: 'stop' };
 export function addFurniture(world) {
   const random = rng(SEED + 8), list = world.props = [], lamps = world.lamps = [];
   const free = (x, y, gap = 1.5) => insideMap(world, x, y) && !roadAt(world, x, y, 0, 0.2) && !buildingAt(world, x, y)
-    && !deckAt(world, x, y, 1) && !list.some(p => Math.abs(p.x - x) < gap && Math.abs(p.y - y) < gap);
+    && !deckAt(world, x, y, 1) && !(world.bays || []).some(b => Math.abs(b.x - x) < 2.6 && Math.abs(b.y - y) < 2.6) && !list.some(p => Math.abs(p.x - x) < gap && Math.abs(p.y - y) < gap);
   const add = (type, x, y, a) => {
     if (!free(x, y)) return false;
     const r = PROPS[type], p = { kind: 'prop', type, x, y, a, r, lv: 0, id: 'f' + list.length };

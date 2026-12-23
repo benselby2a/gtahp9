@@ -1,6 +1,7 @@
 // Which way buildings face: their walls, and the roads those look on to. No drawing here.
 import { nearSeg } from './util.js';
 import { footing } from './hills.js';
+import { keyOf } from './newtown.js';
 
 export const isVinny = b => b.n === 'Vinny & Ted' || b.s?.[0] === 'Vinny & Ted';
 
@@ -38,3 +39,17 @@ export function roadWalls(world, b, shortest = 3, reach = 20) {
 /** The middle of the wall that faces the nearest road, or null. */
 export const frontWall = (world, b, shortest = 3) => roadWalls(world, b, shortest)[0] || null;
 
+/** Where each of n shop signs goes: side by side on the front, then round the other walls. */
+export function signSpots(world, b, n) {
+  const out = [], walls = roadWalls(world, b), fixed = keyOf(b.s?.[0])?.walls;
+  if (fixed) return fixed.slice(0, n).map(([x, y]) => ({ ...walls.reduce((a, c) => (Math.hypot(c.x - x, c.y - y) < Math.hypot(a.x - x, a.y - y) ? c : a)) }));
+  for (const [i, w] of walls.entries()) {
+    if (out.length >= n || (i && (w.len < 4.5 || w.near > 25))) continue;
+    const fit = Math.max(1, Math.min(n - out.length, Math.floor(w.len / 4.8)));
+    for (let k = 0; k < fit; k++) {
+      const along = ((k + 0.5) / fit - 0.5) * w.len;
+      out.push({ ...w, x: w.x + w.tx * along, y: w.y + w.ty * along, len: w.len / fit, whole: w });
+    }
+  }
+  return out;
+}

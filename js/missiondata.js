@@ -27,13 +27,12 @@ export function build(id, seed, places, map) {
   switch (id) {
     // a new game's first job, which shows you the controls: js/lesson.js says how
     case 'first': {
-      const [end] = places.scatter(SEED + 64, newTown, 1, 160, 320, 50, true);
+      const { park, door } = places.croissant;
       return [
-        { kind: 'goto', foot: true, r: 2, at: places.parcel, prop: 'parcel' },
-        { kind: 'goto', car: true, r: 5000, at: places.parcel },
-        { kind: 'goto', car: true, stop: true, r: 13, at: end },
-        { kind: 'fight', r: 1.5 },
-        { kind: 'goto', foot: true, r: 2.5, at: places.spot(end.x, end.y, 1.6), prop: 'friend' },
+        { kind: 'goto', car: true, r: 5000, at: park },
+        { kind: 'goto', car: true, stop: true, r: 5, at: { x: park.x, y: park.y } },
+        { kind: 'fight', at: door },
+        { kind: 'goto', foot: true, r: 2.5, at: door, prop: 'croissant' },
       ];
     }
     case 'train': return [

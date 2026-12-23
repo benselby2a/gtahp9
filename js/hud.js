@@ -9,6 +9,7 @@ import { marks, badge, pin, LOOK, ARRIVED } from './mapmarks.js';
 import { settings } from './settings.js';
 import { atShop, atGarage, repairCost } from './shop.js';
 import { healthOf, DAMAGE } from './damage.js';
+import { clamp } from './util.js';
 import { speedOf } from './vehicles.js';
 import { SHOP_UI, CAR_UI } from './noticetext.js';
 import { carInReach } from './game.js';
@@ -79,7 +80,7 @@ export function createHud(game, fps, guide = () => null) {
   }
   const picture = drawMap(game.world.map);
   const mini = $('mini'), big = $('bigmap'), bigCanvas = $('bigcanvas'), street = $('street'), button = $('getin');
-  const dash = $('dash'), mph = $('mph'), carState = $('carstate'), bar = $('carhp').firstElementChild, fix = $('repair');
+  const dash = $('dash'), mph = $('mph'), carState = $('carstate'), chunks = [...$('carhp').children], fix = $('repair');
   let dashed = '';
   /** Speed and damage, and the garage's offer when you have stopped there with something to mend. */
   function drawDash() {
@@ -93,9 +94,11 @@ export function createHud(game, fps, guide = () => null) {
     if (key === dashed) return;
     dashed = key;
     mph.textContent = CAR_UI.mph.replace('{n}', speed);
-    carState.textContent = `${state} ${Math.round(hp)}%`;
-    bar.style.width = `${hp}%`;
-    bar.style.background = hp > DAMAGE.dent ? '#4cc06a' : hp > DAMAGE.smoke ? '#ffb000' : '#e8403a';
+    carState.textContent = state;
+    const colour = hp > DAMAGE.dent ? '#4cc06a' : hp > DAMAGE.smoke ? '#ffb000' : '#e8403a';
+    // the one that is mending fills up as it goes
+    chunks.forEach((el, i) => { el.style.background = `linear-gradient(90deg, ${colour} ${clamp(hp / DAMAGE.chunk - i, 0, 1) * 100}%, transparent 0)`; });
+    $('carhp').setAttribute('aria-valuenow', Math.ceil(hp / DAMAGE.chunk));
     if (!fix.hidden) fix.textContent = CAR_UI.repair.replace('{n}', repairCost(car));
   }
   let lastStreet = null, timer = 0, odd = false, level = 0;

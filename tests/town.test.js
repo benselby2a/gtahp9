@@ -1,18 +1,20 @@
 import { KEY, keyOf, rowOf, raiseRows } from '../js/newtown.js';
 import { stationBoards } from '../js/station.js';
 import { MAP, assert, test, run, DT, flatWorld } from './helpers.js';
-import { nearSeg } from '../js/util.js';
+import { nearSeg, inPoly } from '../js/util.js';
 import { KINDS, seasonOn, seasonFor } from '../js/treekinds.js';
 import { createGame, stepGame, startTraffic, getInOrOut } from '../js/game.js';
 import { createShare } from '../js/share.js';
 import { pack, unpack } from '../js/protocol.js';
-import { buildingAt, createWorld } from '../js/world.js';
+import { buildingAt, roadAt, createWorld } from '../js/world.js';
 import { addFurniture } from '../js/furniture.js';
 import { createTrains, TRAIN } from '../js/trains.js';
 import { createCar, stepCars } from '../js/vehicles.js';
 import { hourAt, darkness, SOLO_START, sunAt, daytime } from '../js/daynight.js';
 import { wingsOf } from '../js/roofs.js';
-import { hangSpots, signSpots } from '../js/buildings.js';
+import { hangSpots } from '../js/buildings.js';
+import { signSpots } from '../js/frontage.js';
+import { BAY, corner } from '../js/parking.js';
 import { INNS, innOf, signed } from '../js/inns.js';
 
 test('traffic and broken furniture survive the trip', () => {
@@ -325,6 +327,24 @@ test('every bridge crosses the railway or carries a road', () => {
   const rail = new Set(up.filter(e => MAP.rails.some(r => cross(e.p, r.p))).map(top));
   assert.ok(up.some(e => e.n === 'Station Road'), 'the bridge over the railway has gone');
   for (const e of up) if (/footway|path|steps/.test(e.t)) assert.ok(rail.has(top(e)), `a bridge over nothing at ${e.p.slice(0, 2)}`);
+});
+
+test('car parks have proper spaces: on the tarmac, clear of the lanes and one another, with cars in some', () => {
+  const g = createGame(MAP), { bays } = g.world, lots = new Map();
+  for (const b of bays) {
+    lots.set(b.lot, (lots.get(b.lot) || 0) + 1);
+    assert.ok(!roadAt(g.world, b.x, b.y) && !buildingAt(g.world, b.x, b.y) && inPoly(b.lot.p, b.x, b.y));
+  }
+  for (const [name, least] of [['Waitrose', 120], ['Altons Car Park', 100], ['Penncroft Car Park', 70]]) {
+    assert.ok([...lots].find(([l]) => l.n === name)?.[1] >= least, `${name} is short of spaces`);
+  }
+  bays.forEach((b, i) => { for (let k = i + 1; k < bays.length; k++) assert.ok(Math.abs(b.x - bays[k].x) + Math.abs(b.y - bays[k].y) > BAY.wide * 0.95, 'two in one place'); });
+  // and the way in to nearly all of them is clear
+  const shut = bays.filter(b => { const [x, y] = corner(b, 0, -BAY.long / 2 - 2); return buildingAt(g.world, x, y) || bays.some(o => Math.hypot(o.x - x, o.y - y) < BAY.wide / 2); });
+  assert.ok(shut.length < bays.length * 0.02, `${shut.length} nobody could get into`);
+  const parked = g.cars.filter(c => c.bay);
+  assert.ok(parked.length > 80 && parked.every(c => Math.hypot(c.x - c.bay.x, c.y - c.bay.y) < BAY.wide));
+  assert.ok(g.cars.length < 256, 'a room counts them in one byte');
 });
 
 await run('town');

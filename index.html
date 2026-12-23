@@ -77,7 +77,7 @@
   <div id="status">
     <div id="stars" hidden></div>
     <div class="vitals"><div id="health" role="meter" aria-valuemin="0" aria-valuemax="100"><i></i></div><div id="money"></div></div>
-    <div id="dash" hidden><b id="mph"></b><span id="carstate"></span><div id="carhp"><i></i></div></div>
+    <div id="dash" hidden><b id="mph"></b><span id="carstate"></span><div id="carhp" role="meter" aria-label="Car" aria-valuemin="0" aria-valuemax="5"><i></i><i></i><i></i><i></i><i></i></div></div>
   </div>
   <div id="goal" hidden>
     <span id="pointer">▲</span><span id="far"></span>
@@ -105,6 +105,7 @@
 </div>
 
 <div id="talk" hidden></div>
+<div id="welcome" role="dialog" aria-modal="true" hidden></div>
 <div id="games" hidden></div>
 <div id="shop" hidden></div>
 <div id="settings" hidden></div>

@@ -2,6 +2,7 @@
 // player has the same spots. No drawing here.
 import { rng, SEED, nearSeg } from './util.js';
 import { roadAt, buildingAt, insideMap, doorstep, MAIN } from './world.js';
+import { signSpots } from './frontage.js';
 import { quietZones } from './pavements.js';
 import { onRoadNear, roadPath } from './pilot.js';
 import { ROUTE_5K } from './route5k.js';
@@ -132,12 +133,22 @@ export function createPlaces(world, start) {
     return out;
   }
 
+  const croissant = {};
+  for (const b of world.map.buildings) {
+    const n = b.s ? [b.s, ...(b.m || [])].findIndex(([s]) => s === "GAIL's Bakery") : -1;
+    if (n < 0) continue;
+    const w = signSpots(world, b, 1 + (b.m || []).length)[n];
+    croissant.door = { x: w.x + w.nx * 1.4, y: w.y + w.ny * 1.4 };
+    croissant.park = world.bays.filter(s => !quiet(s.x, s.y)).reduce((a, s) => (Math.hypot(s.x - w.x, s.y - w.y) < Math.hypot(a.x - w.x, a.y - w.y) && s.lot.n === 'Penncroft Car Park' || a.lot.n !== 'Penncroft Car Park' ? s : a));
+    break;
+  }
+
   let fiveK = null, fiveLine = null, gates = null, flight = null;
   const route = (...stops) => stops.slice(1).reduce((all, b, i) => all.concat(roadPath(world, stops[i].x, stops[i].y, b.x, b.y)), []);
 
   return { shops, garages,
-    /** Where a new game's first parcel is waiting. */
-    parcel: near(start.person, -9, 0, 1.2),
+    /** A new game's first errand (js/lesson.js): a space behind GAIL's, clear of the nursery the other side of the car park, and its front door. */
+    croissant,
     open, spot, road, near, scatter, haunts, gnomes, route, along,
     /** Somewhere along the streets to send a parcel or a patient. */
     homes: (seed, centre, n, min, max, apart) => scatter(seed, centre, n, min, max, apart),

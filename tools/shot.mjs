@@ -10,7 +10,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const root = new URL('..', import.meta.url).pathname;
 const types = { js: 'text/javascript', html: 'text/html', css: 'text/css', svg: 'image/svg+xml', png: 'image/png' };
 
-export async function open({ play = true, ...opts } = {}) {
+/** play: past the title screen; welcome: leave a new game's first card up. */
+export async function open({ play = true, welcome = false, ...opts } = {}) {
   const server = createServer(async (q, r) => {
     const path = new URL(q.url, 'http://x').pathname;
     try {
@@ -29,6 +30,7 @@ export async function open({ play = true, ...opts } = {}) {
     await page.fill('#select input', 'Sam');
     await page.tap('#select .go');
     await page.waitForFunction(() => document.body.classList.contains('playing'));
+    if (!welcome) for (let i = 0; i < 4; i++) await page.tap('#welcome .go');
   }
   return { page, errors, done: async () => { await browser.close(); server.close(); } };
 }

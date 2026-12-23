@@ -189,6 +189,8 @@ export function createStory(game, save) {
   /** What one of the cast has for you just now. */
   function offers(who) {
     if (running(state)) return [];
+    // a new game starts with hers
+    if (who === GIVER[LESSON.id] && !save.taught && !game.share?.id) return [{ kind: 'mission', id: LESSON.id, again: false }];
     const out = STORY.map((id, i) => ({ id, i })).filter(o => GIVER[o.id] === who && unlocked(o.i))
       .map(o => ({ kind: 'mission', id: o.id, again: !!(save.done & (1 << o.i)) }));
     if (JOB_GIVER[who]) out.push({ kind: 'job', id: JOB_GIVER[who] });
@@ -223,9 +225,8 @@ export function createStory(game, save) {
   /** Mr Cast: who has something new for you, to be flagged. */
   const waiting = who => offers(who).some(o => o.kind === 'mission' && !o.again);
 
-  /** Another go at a mission, from the start: back beside whoever gave it, on foot, nobody after you. */
-  function retry(id) {
-    if (running(state) || game.modes?.on || !(STORY.includes(id) || id === LESSON.id)) return false;
+  /** Back beside whoever gives a mission, on foot, nobody after you. */
+  function visit(id) {
     const at = places.haunts[GIVER[id]], p = game.person, c = game.car;
     if (c) {
       c.driver = null;
@@ -238,20 +239,32 @@ export function createStory(game, save) {
     const own = game.cars[0], home = game.start.car;
     if (id === LESSON.id && !own.driver && !own.off && !own.wreck) Object.assign(own, { x: home.x, y: home.y, a: home.a, px: home.x, py: home.y, pa: home.a, vx: 0, vy: 0, w: 0, lv: 0 });
     game.trouble.wanted.clear();
+  }
+  /** Another go at a mission, from the start. */
+  function retry(id) {
+    if (running(state) || game.modes?.on || !(STORY.includes(id) || id === LESSON.id)) return false;
+    visit(id);
     request({ id, seed: state?.id === id ? state.seed : 1 + Math.floor(random() * 60000) });
     return true;
+  }
+
+  /** The tutorial again: Marjorie has it for you, as she did at the start. */
+  function relearn() {
+    if (running(state) || game.modes?.on) return;
+    save.taught = 0;
+    visit(LESSON.id);
   }
 
   /** Every mission, and how you stand with it. */
   const log = () => STORY.map((id, i) => ({ id, who: GIVER[id], done: !!(save.done & (1 << i)), active: !!running(state) && state.id === id, locked: !unlocked(i) }));
 
   return {
-    places, pets, save, players, retry, log, lesson,
+    places, pets, save, players, retry, relearn, log, lesson,
     get state() { return state; },
     get step() { return step(); },
     get hosting() { return hosting; },
     get gnomeCount() { return GNOMES; },
-    targets: () => !running(state) ? [] : step().kind === 'fight' ? (lesson.thug ? [lesson.thug] : []) : targets(state, step(), game.clock),
+    targets: () => !running(state) ? [] : step().kind === 'fight' ? (lesson.thug ? [lesson.thug] : [step().at]) : targets(state, step(), game.clock),
     stepsFor: () => stepsFor(state),
     /** What the others need to hear from us. */
     note: () => ({ me: status(), ...(ask && { q: ask }), ...(hosting && state && { s: { ...state, held: Math.round(state.held * 10) / 10 } }) }),

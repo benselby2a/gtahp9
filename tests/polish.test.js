@@ -50,6 +50,8 @@ test('the first job explains itself, a step at a time, and then stops', () => {
   const g = createGame(MAP);
   const help = createHelp(g), steps = s => { for (let i = 0; i < s / DT; i++) stepGame(g, {}, DT); };
   assert.equal(help.next(DT, false).say, 'find');
+  g.story.save.taught = 1;
+  assert.equal(help.next(DT, false).say, 'next');
   const at = g.story.places.haunts.marjorie;
   Object.assign(g.person, { x: at.x + 1, y: at.y, px: at.x + 1, py: at.y });
   assert.equal(help.next(DT, false).say, 'talk');
@@ -227,6 +229,7 @@ test('a home-screen iPhone is filled to the bottom, and nothing else is stretche
 
 test('the maps mark who has a mission, each race and the games', () => {
   const g = createGame(MAP);
+  g.story.save.taught = 1;
   const kinds = () => marks(g).map(m => m.kind);
   assert.equal(kinds().filter(k => k === 'race').length, 3);
   for (const k of ['mission', 'cops', 'stunt']) assert.ok(kinds().includes(k), k);
@@ -265,6 +268,7 @@ test('every story word the page asks for is there', () => {
 test('five jobs are open from the start and the last waits for them', () => {
   const g = createGame(MAP), open = () => ['marjorie', 'joan', 'walter', 'clive', 'desmond']
     .flatMap(who => g.story.offers(who)).filter(o => o.kind === 'mission').map(o => o.id);
+  g.story.save.taught = 1;
   assert.deepEqual(open().sort(), ['five', 'model', 'range', 'tea', 'train']);
   g.story.save.done = 31;
   assert.ok(open().includes('orders'));

@@ -2,7 +2,8 @@ import { test, run, assert, DT, MAP } from './helpers.js';
 import { createGame, stepGame, startTraffic } from '../js/game.js';
 import { createShare } from '../js/share.js';
 import { course, patch, crawl, ROUTES, COPS, RACE, PUBS } from '../js/modedata.js';
-import { nextStops, legsTo, roadLine } from '../js/roadline.js';
+import { roadAt } from '../js/world.js';
+import { nextStops, legsTo, roadLine, inLane } from '../js/roadline.js';
 
 function game() {
   const g = createGame(MAP);
@@ -123,6 +124,21 @@ test('in every race a line runs along the road to the next gate and on to the on
       stepGame(g, {}, DT);
     });
   }
+});
+
+test('the line keeps to the left-hand lane, whichever way you are going', () => {
+  const { world } = game(), edge = world.map.edges.find(e => e.t === 'residential' && !e.o && !e.l && world.connected.has(e.a) && e.p.length === 4 && Math.hypot(e.p[2] - e.p[0], e.p[3] - e.p[1]) > 60);
+  const [ax, ay, bx, by] = edge.p, len = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / len, uy = (by - ay) / len;
+  for (const [path, way] of [[[[ax, ay], [bx, by]], 1], [[[bx, by], [ax, ay]], -1]]) {
+    for (const [x, y] of inLane(world, path)) {
+      const left = ((x - ax) * uy - (y - ay) * ux) * way;      // y runs south
+      assert.ok(Math.abs(left - Math.max(edge.w / 4, 1.3)) < 0.01, `${left} m to the left`);
+    }
+  }
+  // all the way across town it stays on the road, and never leaps about
+  const { church, station } = MAP.pois, middle = roadLine(world, church, station), line = inLane(world, middle);
+  assert.ok(line.every(p => p.every(Number.isFinite)) && Math.abs(long(line) - long(middle)) < long(middle) * 0.1, `${long(line)} of ${long(middle)}`);
+  for (const [x, y] of line) assert.ok(roadAt(world, x, y, 0, 1) || roadAt(world, x, y, 1, 1), `off the road at ${x},${y}`);
 });
 
 test('the pub dash: any order, lines to the two nearest, and the most pubs wins', () => {

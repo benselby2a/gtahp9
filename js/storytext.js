@@ -41,7 +41,7 @@ export const TRAITS = [
   { name: 'Late for the 7:42', about: 'You run faster.' },
   { name: 'Friends on the council', about: 'Wanted stars fade sooner.' },
   { name: 'Born to drive', about: 'Your car grips better.' },
-  { name: 'Careful owner', about: 'Your car takes less damage.' },
+  { name: 'Careful owner', about: 'It takes a harder crash to damage your car.' },
 ];
 /** Making your character. */
 export const MAKER = {
@@ -67,9 +67,9 @@ export const CAST = {
 /** title, what the cast member says, each step's instruction, and how it turned out. */
 export const MISSIONS = {
   first: {
-    title: 'Special delivery', brief: 'You’re new. Good. There’s a parcel for Geoffrey, on St Michael’s Green. Do try to arrive with it.',
-    steps: ['Pick up the parcel', 'Get into a car', 'Drive to St Michael’s Green and stop', 'See off the parcel thief', 'Hand Geoffrey his parcel'],
-    done: 'Geoffrey has his parcel. It was a smaller parcel. You know all the controls: Marjorie has a proper job for you now.',
+    title: 'A small errand', brief: 'You’re new. Good. Fetch me an almond croissant from GAIL’s: take your car, and use the car park round the back. It is a pastry. It could not be simpler.',
+    steps: ['Get into a car', 'Park behind GAIL’s', 'Walk round to GAIL’s', 'Pick up the almond croissant'],
+    done: 'One almond croissant, barely squashed. That’s how every mission goes: talk, follow the blue line, improvise. Marjorie has a proper job for you now.',
   },
   train: {
     title: 'The 7:42', brief: 'My nephew’s hamper is on the 7:42, and it will not wait. Borrow a car. Borrow it nicely. Get to the station.',
@@ -127,9 +127,30 @@ export const ADOPT = {
   have: 'How’s Crumpet? Still eating gateposts?',
 };
 
-/** The first job's thief, one after another, and Geoffrey. */
-export const THIEF = ['Oi! That’s a nice parcel.', 'Hand it over. Please.', 'I’ve been doing yoga for this.', 'I’ll have that and your parking space.', 'I’m from the good end of Gerrards Cross!'];
-export const GEOFFREY = 'Is that mine? I’ve been in all day. Since Tuesday.';
+/** The cards that open a new game. */
+export const WELCOME = {
+  title: 'Welcome to Beaconsfield, {name}',
+  hello: ['It’s a nice town. Nice people, nice hedges, very strong views on parking.', 'You’ve just moved in, with £200, a small red car and no plans. The parish council has noticed.'],
+  missionsTitle: 'How missions work',
+  missions: [
+    ['❗', 'Look for the !', 'Anybody with one over their head has a job for you. They’re on the maps too.'],
+    ['💬', 'Walk up and talk', 'They’ll tell you what they want. Take the job, or don’t.'],
+    ['🔵', 'Follow the blue line', 'It’s the way by road. The box at the top says what to do next.'],
+    ['🔁', 'If it goes wrong', 'Try again from the start. Nobody need know.'],
+  ],
+  otherTitle: 'Challenges, and everything else',
+  other: [
+    ['🏁', 'Races and games', 'Coloured badges on the map: tap one to see what it is. Start them with Races and games, on the big map.'],
+    ['🛍️', 'Shops and garages', 'Food if you’re hurt, repairs for the car, and a sturdier umbrella.'],
+    ['🚗', 'Or just drive about', 'Borrow any car. The police may want a word.'],
+  ],
+  tag: 'Tutorial', startTitle: 'Start with Marjorie',
+  start: ['She chairs the council, and she’s standing just along the pavement with a ! over her head.', 'Go and talk to her. She has a small errand, and you’ll pick up the controls as you go.'],
+  next: 'Next', go: 'Find Marjorie', skip: 'Skip the tutorial', page: 'Card {n} of {of}',
+  done: 'Tutorial complete',
+};
+/** The man behind the bakery, one after another. */
+export const THIEF = ['Croissant money. Now, please.', 'I know where you’re going. Hand it over.', 'I’ve been doing yoga for this.', 'There’s ONE almond one left and it’s mine.', 'I’m from the good end of Gerrards Cross!'];
 export const FAIR_SIGN = 'CHARTER FAIR · DODGEMS';
 export const SUSPECT = 'Mr Pemberton-Grimes';
 export const GIVE_JOB = { taxi: 'Start a fare', delivery: 'Start a round', ambulance: 'Start a run', fire: 'Answer a call', stunt: 'Start stunts' };

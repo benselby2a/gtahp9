@@ -10,6 +10,7 @@ import { pack, unpack, STATE } from '../js/protocol.js';
 
 function game(save) {
   const g = createGame(MAP, save);
+  if (!save) g.story.save.taught = 1;
   startTraffic(g);
   g.want = g.wantFolk = 0;
   g.traffic.clear();
@@ -156,27 +157,30 @@ test('talking, winning and being paid', () => {
   assert.equal(story.offers('joan')[0].id, 'tea');
 });
 
-test('the first job shows you the controls: parcel, car, thief, Geoffrey', () => {
+test('the first job: Marjorie, the car park behind GAIL’s, a mugging, and a croissant', () => {
   const g = game(), story = g.story, says = () => story.lesson.next(DT)?.say, car = g.cars[0];
-  story.start('first');
+  story.save.taught = 0;
+  const offers = story.offers('marjorie');
+  assert.deepEqual([offers.map(o => o.id), story.waiting('marjorie')], [['first'], true], 'she has only that until it is done');
+  assert.ok(Math.hypot(story.places.haunts.marjorie.x - g.start.person.x, story.places.haunts.marjorie.y - g.start.person.y) < 15, 'close by');
+  story.accept(offers[0]);
   tick(g);
-  assert.equal(says(), 'walk');
-  const [parcel] = story.targets();
-  assert.ok(Math.hypot(parcel.x - g.person.x, parcel.y - g.person.y) < 20, 'close by');
-  at(g, parcel.x, parcel.y);
-  tick(g, 0.1);
   assert.equal(says(), 'car');
   car.driver = 'player'; g.car = car;
   tick(g, 0.1);
   assert.equal(says(), 'drive');
-  const [green] = story.targets();
-  assert.ok(Math.hypot(green.x - g.start.person.x, green.y - g.start.person.y) > 1200, 'the other end of town');
-  Object.assign(car, { x: green.x, y: green.y, px: green.x, py: green.y, vx: 0, vy: 0 });
+  const [park] = story.targets(), { door } = story.places.croissant;
+  assert.ok(g.world.bays.some(b => b.x === park.x && b.y === park.y && b.lot.n === 'Penncroft Car Park'), 'a proper space');
+  assert.ok(!g.cars.some(c => c !== car && Math.hypot(c.x - park.x, c.y - park.y) < 2.4), 'with nobody in it');
+  for (const at of [park, door]) assert.ok(!g.folk.ground.quiet(at.x, at.y), 'clear of the nursery');
+  Object.assign(car, { x: park.x, y: park.y, px: park.x, py: park.y, vx: 0, vy: 0 });
   tick(g, 0.1);
-  assert.deepEqual([story.state.step, says(), story.lesson.thug], [3, 'getout', null], 'he waits until you are out');
+  assert.deepEqual([story.state.step, says()], [2, 'getout']);
   car.driver = null; g.car = null;
-  const friend = story.stepsFor()[4].at;
-  at(g, friend.x, friend.y);
+  at(g, park.x, park.y + 3);
+  tick(g, 1);
+  assert.deepEqual([says(), story.lesson.thug, story.targets()[0]], ['shop', null, door], 'nobody about');
+  at(g, park.x + 6, park.y + 12);
   tick(g, 12);
   const thug = story.lesson.thug;
   assert.ok(Math.hypot(thug.x - g.person.x, thug.y - g.person.y) < 2, 'he comes for you');
@@ -184,12 +188,14 @@ test('the first job shows you the controls: parcel, car, thief, Geoffrey', () =>
   tick(g, 30);
   assert.ok(g.trouble.hp >= 40, `but spares you: ${g.trouble.hp}`);
   assert.equal(says(), 'hit');
-  for (let n = 0; n < 60 * 20 && story.state.step === 3; n++) { if (n % 20 === 0) g.trouble.attack = true; stepGame(g, {}, DT); }
-  assert.equal(story.state.step, 4, 'fists are enough');
+  for (let n = 0; n < 60 * 20 && story.state.step === 2; n++) { if (n % 20 === 0) g.trouble.attack = true; stepGame(g, {}, DT); }
+  assert.equal(story.state.step, 3, 'fists are enough');
+  assert.equal(says(), 'pastry');
   assert.equal(g.trouble.wanted.stars, 0, 'and nobody minds');
-  at(g, friend.x, friend.y);
+  at(g, door.x, door.y);
   tick(g, 0.1);
   assert.deepEqual([story.state.result, story.save.taught, story.save.jobs, story.save.done], ['won', 1, 0, 0]);
+  assert.equal(story.offers('marjorie')[0].id, 'train');
 });
 
 test('the first job can be skipped, and played again', () => {
@@ -202,6 +208,10 @@ test('the first job can be skipped, and played again', () => {
   assert.ok(story.retry('first'));
   tick(g);
   assert.ok(!story.state.result && story.state.id === 'first');
+  story.quit();
+  tick(g);
+  story.relearn();
+  assert.ok(!story.step && story.nearCast() === 'marjorie' && story.offers('marjorie')[0].id === 'first', 'by asking her again');
   assert.equal(clean({ name: 'Sam', made: 1 }).taught, 1, 'not for anybody already playing');
   assert.equal(clean({ ...fresh(), name: 'Sam', made: 1 }).taught, 0);
 });

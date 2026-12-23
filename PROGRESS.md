@@ -22,7 +22,7 @@
 - Look: cloud shadows, smoke, leaves, Christmas lights (1 Dec to 6 Jan); sun, shadows and shine (`js/sunlight.js`, `js/surfaces.js`); `LEVELS` in `js/render.js` drops shadows, then textures, on slow phones. Traffic thins at night (`TRAFFIC.night`).
 - Buildings follow their area's look (`js/buildingstyle.js`); roofs are worked out from the outline (`js/roofs.js`). Surveyed ones (Environment Agency LIDAR, `b.r`) wait on its site, which refuses us (429).
 - Both maps mark new missions (not ones you've done), side jobs, races and games; tap the big map to set a waypoint; a blue road line leads to it, or to the mission's next place; Cops and robbers can be started from its mark.
-- Shops are real businesses (`js/places.js`): Tesco Express, Waitrose and Sainsbury’s Local (food), Nuts About Bolts (tools, repair kit), Jolly Good Sport (ball, bat). A made-up stall near the start clears the wanted level.
+- Shops are real businesses (`js/places.js`): Tesco Express, Waitrose and Sainsbury’s Local (food), Nuts About Bolts (tools, repair kit), Jolly Good Sport (ball, bat). A made-up stall near the start clears the wanted level. Car health is five chunks: a hard crash takes one, and they mend by themselves (`DAMAGE`). Car parks have real spaces (`js/parking.js`, `world.bays`), 1,440 of them, with up to 110 cars.
 - Stages 1-5 (driving to rooms of 4). Tests: `node tests/run.js`, `node tests/e2e-rooms.mjs`.
 
 ## Waiting on the user
@@ -30,7 +30,7 @@
 - Whether to add: rewards per mission, saved weapons, a real radio station. A real game of cops and robbers; stage 2's second-device drive on the live site.
 
 ## Not yet confirmed
-- No mission played through by hand. A first-time player has not tried mission 1. A new solo game opens with a tutorial job, `first` (`js/lesson.js`): parcel, car, thief, Geoffrey; it can be skipped, or replayed from Settings (`save.taught`).
+- No mission played through by hand. A first-time player has not tried mission 1. A new solo game opens with welcome cards (`js/welcome.js`) and a tutorial job, `first` (`js/lesson.js`): Marjorie sends you to GAIL’s, you park behind it, are mugged, and fetch a croissant; it can be skipped, or replayed from Settings (`save.taught`).
 
 ## Known oddities
 - Drawing at full detail: about 200 calls, 400k triangles, plus the shadow maps. Left alone: animals check every car each step; `map.js` (950 KB) and three.js load in full.

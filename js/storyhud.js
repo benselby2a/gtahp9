@@ -1,6 +1,6 @@
 // What the story puts on the screen: the job
 // in hand, the card when somebody has something for you, and how each job ends.
-import { STORY_UI, CAST, MISSIONS, WHY, ADOPT, GIVE_JOB } from './storytext.js';
+import { WELCOME, STORY_UI, CAST, MISSIONS, WHY, ADOPT, GIVE_JOB } from './storytext.js';
 import { store } from './save.js';
 import { rival, COUNTDOWN } from './missions.js';
 import { questOf } from './modes.js';
@@ -76,7 +76,7 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
     if (e.type !== 'story') return;
     if (e.what === 'won' || e.what === 'failed') {
       const m = MISSIONS[e.id];
-      const title = `${e.what === 'won' ? STORY_UI.done : STORY_UI.failed}: ${m.title}`;
+      const title = e.what === 'won' && e.id === LESSON.id ? WELCOME.done : `${e.what === 'won' ? STORY_UI.done : STORY_UI.failed}: ${m.title}`;
       const line = e.what === 'won' ? `${m.done} ${STORY_UI.paid.replace('{n}', e.pay)}` : WHY[e.why];
       // an arrest card is already up: don't cover it
       if (cardOpen()) say(line, 6); else caught(title, line);
@@ -118,7 +118,10 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
     goal.hidden = !step && !sport && !tip;
     document.body.classList.toggle('onjob', !goal.hidden);
     quit.hidden = !step && !sport;
-    quit.textContent = step && state.id === LESSON.id ? STORY_UI.skip : STORY_UI.quit;
+    const lesson = step && state.id === LESSON.id;
+    quit.textContent = lesson ? STORY_UI.skip : STORY_UI.quit;
+    if (lesson || (tip && !step && !story.save.taught && !game.share?.id)) words.dataset.lesson = WELCOME.tag;
+    else delete words.dataset.lesson;
     if (tip && !step) {
       const text = helpText(tip.say);
       if (text !== shown) { shown = text; words.textContent = text; clock.textContent = ''; }

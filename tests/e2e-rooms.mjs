@@ -181,6 +181,8 @@ try {
   const solo = await player('Solo', base);
   await solo.click('#play');
   await choose(solo, 'Solo');
+  for (let n = 0; n < 3; n++) await solo.click('#welcome .go');
+  await solo.click('#welcome .second');      // the welcome: straight past the tutorial
   await solo.keyboard.press('e');
   await wait(solo, () => !!window.bucks.game.car);
   await friends(await player('Lone', base), 'Lone');
@@ -188,7 +190,7 @@ try {
   assert.deepEqual(errors, []);
   console.log('ok rooms in browsers');
 } catch (error) {
-  console.log(`FAIL rooms in browsers\n  ${error.message}\n  ${errors.join('\n  ')}`);
+  console.log(`FAIL rooms in browsers, line ${/e2e-rooms.mjs:(\d+):\d+\)?\n(?!.*e2e-rooms)/.exec(error.stack + '\n')?.[1]}\n  ${error.message}\n  ${errors.join('\n  ')}`);
   process.exitCode = 1;
 } finally {
   await browser.close();

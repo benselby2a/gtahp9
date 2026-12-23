@@ -1,7 +1,8 @@
 // Where the writing goes: shop fronts, hanging signs, joke boards on the verges and closed roads.
 // Each is made as you come near and let go of once you are well away.
 import { signModel } from './art.js';
-import { signSpots, hangSpots } from './buildings.js';
+import { signSpots } from './frontage.js';
+import { hangSpots } from './buildings.js';
 import { shopSign, hangingSign, namePlate } from './shopsigns.js';
 import { rng, SEED, inPoly } from './util.js';
 import { rowOf, keyOf } from './newtown.js';

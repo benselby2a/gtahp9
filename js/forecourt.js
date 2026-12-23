@@ -7,7 +7,7 @@ import { KIND } from './surfaces.js';
 import { hill } from './hills.js';
 import { areaKind } from './buildingstyle.js';
 import { areaOf, frontWall } from './frontage.js';
-import { signSpots } from './buildings.js';
+import { signSpots } from './frontage.js';
 import { roadAt } from './world.js';
 import { innOf } from './inns.js';
 import { topiary, tub } from './oldtown.js';

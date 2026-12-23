@@ -15,20 +15,20 @@ export const SETTINGS_UI = {
 
 /** The first job, one step at a time. {key} is filled in with the key to press. */
 export const HELP = {
-  walk: { touch: 'Drag the joystick to walk, further to run. Pick up the parcel.', keys: 'Walk with {key}. Pick up the parcel.' },
   brake: { touch: 'Hold BRAKE, or pull your thumb back, to slow for corners.', keys: 'Press {key} to slow for corners, and Space for the handbrake.' },
   camera: { touch: 'Tap the camera button to see from behind, or from above.', keys: 'Press {key} to see from behind, or from above.' },
   map: { touch: 'Tap the little map to see the whole town.', keys: 'Press {key} to see the whole town.' },
   // phones have no horn button
-  horn: { touch: 'Follow the blue line to St Michael’s Green.', keys: 'Somebody in the way? Press {key} for the horn.' },
-  follow: 'Follow the blue line to St Michael’s Green.',
-  arrive: { touch: 'Nearly there. Hold BRAKE and stop in the ring.', keys: 'Nearly there. Hold {key} and stop in the ring.' },
+  horn: { touch: 'Follow the blue line. Keep left, it’s that sort of town.', keys: 'Somebody in the way? Press {key} for the horn.' },
+  follow: 'Follow the blue line to the car park behind GAIL’s.',
+  arrive: { touch: 'Nearly there. Hold BRAKE and park in the ring.', keys: 'Nearly there. Hold {key} and park in the ring.' },
   getout: { touch: 'Tap Get out.', keys: 'Press {key} to get out.' },
-  hit: { touch: 'He wants your parcel! Tap HIT until he thinks better of it.', keys: 'He wants your parcel! Press {key} until he thinks better of it.' },
+  hit: { touch: 'You’re being mugged! Tap HIT until he thinks better of it.', keys: 'You’re being mugged! Press {key} until he thinks better of it.' },
   swap: { touch: 'Tap the fist to swap to the umbrella, then HIT.', keys: 'Press {key} to swap to the umbrella, then hit him with it.' },
-  deliver: 'That’s him told. Take the parcel to Geoffrey.',
+  shop: 'Parked. Now walk round to the front of GAIL’s.',
+  pastry: 'That’s him told. Go and get that croissant from GAIL’s.',
   next: 'Marjorie has a proper job for you. Follow the gold route.',
-  find: { touch: 'Drag the joystick to walk. Follow the gold route to Marjorie.', keys: 'Walk with {key}. Follow the gold route to Marjorie.' },
+  find: { touch: 'Drag the joystick to walk. Marjorie is the one with the ! over her head.', keys: 'Walk with {key}. Marjorie is the one with the ! over her head.' },
   talk: { touch: 'That’s Marjorie. Tap Talk.', keys: 'That’s Marjorie. Press {key} to talk.' },
   take: { touch: 'Tap “Take the job”.', keys: 'Click “Take the job”.' },
   car: { touch: 'Walk to the car and tap Get in.', keys: 'Walk to the car and press {key}.' },

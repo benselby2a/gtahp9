@@ -26,9 +26,10 @@ import { createStoryHud } from './storyhud.js';
 import { createModeHud } from './modehud.js';
 import { helpText } from './storyhud.js';
 import { LESSON } from './lesson.js';
+import { createWelcome } from './welcome.js';
 import { keyOf } from './lockon.js';
 import { load, store, fresh, loadWhere, storeWhere, clearWhere } from './save.js';
-import { MAKER } from './storytext.js';
+import { MAKER, STORY_UI } from './storytext.js';
 import { whereNow, resume } from './resume.js';
 import { createUpdateCheck, CHECK } from './update.js';
 
@@ -102,7 +103,7 @@ async function start() {
   const sport = createModeHud(game, { caught: trouble.caught, closeMap: () => hud.toggleMap(false) });
   const quality = createQuality(LEVELS.length, view.setQuality);
   if (params.has('fps')) $('fps').hidden = false;
-  const prefs = createSettingsView(game), shop = createShopHud(game);
+  const prefs = createSettingsView(game, { lesson: () => { hud.toggleMap(false); unpause(); teach(null); } }), shop = createShopHud(game);
   const engines = createEngines(game);
   startTraffic(game);
   // ?fair brings the Charter Fair to town
@@ -119,6 +120,7 @@ async function start() {
     if (d < 50 && performance.now() - beeped > 700) { beeped = performance.now(); beep(1 - d / 60); }
   }
 
+  const welcome = createWelcome();
   let playing = false, last = performance.now(), owed = 0;
   // an iPhone leaves sound stopped after you switch away: the next touch brings it back
   for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(type, () => playing && !atMenu && unlock(), true);
@@ -149,14 +151,23 @@ async function start() {
     stayAwake();
     // on your own, you carry on from where you left off
     if (!game.share.id) resume(game, loadWhere());
-    // a new game opens with the job that shows you the controls; a room gets straight on
-    if (!game.share.id && !save.taught && !save.done && !game.story.step) {
-      const { x, y } = game.start.person;
-      if (Math.hypot(game.person.x - x, game.person.y - y) < 30) game.story.start(LESSON.id); else game.story.retry(LESSON.id);
-    }
+    // a new game opens with a welcome and the tutorial; a room gets straight on
+    const under = game.story.state?.id === LESSON.id && !!game.story.step;
+    if (!game.share.id && !lobby.inRoom() && !save.taught && !save.done && !under && !game.story.step) teach(save.name);
     playing = true;
     setInterval(keepPlace, 2000);
     toGame();
+  }
+  /** The welcome, and then Marjorie has the tutorial for them, if they want it. With no name, it is being played again. */
+  function teach(name) {
+    document.body.classList.add('welcoming');
+    welcome.show(name, play => {
+      document.body.classList.remove('welcoming');
+      input.actions.length = 0;
+      unlock();
+      if (play) { if (name === null) game.story.relearn(); }
+      else if (!save.taught) { save.taught = 1; store(save); trouble.say(STORY_UI.skipped, 5); }
+    });
   }
   function toGame() {
     atMenu = false;
@@ -253,7 +264,7 @@ async function start() {
 
   function act(action) {
     if (action === 'getin' && game.modes.held) return;
-    if (prefs.isOpen) return;
+    if (prefs.isOpen || welcome.open) return;
     if (!$('paused').hidden) { if (action === 'pause' || action === 'closemap') unpause(); return; }
     // Escape closes whatever is open; with nothing open, it pauses
     if (action === 'pause' || (action === 'closemap' && !(hud.mapOpen || trouble.open || tales.open || sport.open || shop.isOpen))) return pause();
@@ -285,9 +296,9 @@ async function start() {
     let controls = input.read(!!game.car);
     if (playing && !atMenu) for (const a of input.actions.splice(0)) act(a);
     else input.actions.length = 0;
-    const hushed = !playing || paused || hud.mapOpen || prefs.isOpen;
+    const hushed = !playing || paused || welcome.open || hud.mapOpen || prefs.isOpen;
     engines(hushed);
-    if (paused) {
+    if (paused || welcome.open) {
       view.draw(owed / STEP, 0);
       requestAnimationFrame(frame);
       return;
