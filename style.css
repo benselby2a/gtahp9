@@ -62,7 +62,13 @@ h1 { margin: 0; font-size: clamp(36px, 12vw, 58px); line-height: 1.05; color: #f
 #pair button { flex: 0 1 50%; padding-inline: 8px; }
 #pair.asking { flex-wrap: wrap; row-gap: 0; }      /* the warning needs a row to itself */
 #pair.asking #newgame { flex-basis: 100%; padding-inline: 20px; }
-#lobby { display: grid; gap: 10px; justify-items: center; margin-top: 12px; }
+#lobby { position: fixed; inset: 0 0 auto; height: var(--tall, 100%); display: grid; place-items: safe center; overflow: auto; background: #2b2233cc; padding: 16px; z-index: 6; touch-action: pan-y; }
+#lobby * { touch-action: pan-y; }
+#lobby .card { width: min(360px, 100%); padding: 16px; }
+#lobby h2 { margin: 0; color: #ffd45c; }
+#lobby h3 { margin: 18px 0 8px; font-size: 14px; color: #9fe0b4; }
+#lobby .card p { font-weight: 400; font-size: 14px; }
+#create { margin-top: 14px; font-size: 20px; padding: 8px 28px; background: #2f8f55; }
 #lobby input { font: inherit; font-size: 18px; border: 3px solid #fff; border-radius: 10px; padding: 8px 10px; width: 100%; max-width: 220px; text-align: center; user-select: text; -webkit-user-select: text; }
 #joinform { display: flex; gap: 8px; justify-content: center; }
 #joinform input { max-width: 120px !important; letter-spacing: 3px; }

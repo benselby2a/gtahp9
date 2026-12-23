@@ -89,6 +89,7 @@ try {
   await friends(b, 'Bob', code);
   await friends(c, '<img src=x>', code);
   await d.click('#friends');
+  await d.click('#closelobby');
   await d.click('#rejoin');
   await d.click('#select [aria-label="Top 6"]');
   await choose(d, 'Dee');

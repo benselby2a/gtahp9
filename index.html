@@ -135,16 +135,23 @@
       <button id="newgame" class="second" hidden></button>
       <button id="friends" class="second" data-text="friends" hidden></button>
     </div>
-    <div id="lobby" hidden>
-      <p id="tagcolour" data-text="colour"></p>
-      <div id="swatches"></div>
-      <button id="create" data-text="create"></button>
-      <form id="joinform">
-        <input id="code" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go">
-        <button data-text="joinCode"></button>
-      </form>
-    </div>
     <button id="titlesettings" class="second"></button>
+  </div>
+</div>
+
+<div id="lobby" role="dialog" aria-modal="true" aria-labelledby="lobbytitle" hidden>
+  <div class="card">
+    <h2 id="lobbytitle" data-text="friends"></h2>
+    <p data-text="friendsAbout"></p>
+    <button id="create" data-text="create"></button>
+    <h3 data-text="haveCode"></h3>
+    <form id="joinform">
+      <input id="code" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go">
+      <button data-text="joinCode"></button>
+    </form>
+    <h3 id="tagcolour" data-text="colour"></h3>
+    <div id="swatches"></div>
+    <button id="closelobby" class="second" data-text="close"></button>
   </div>
 </div>
 
