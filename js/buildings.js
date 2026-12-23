@@ -68,6 +68,22 @@ export function signSpots(world, b, n) {
   return out;
 }
 
+/** Where n hanging signs go: evenly along the front, and then along any other wall by a road. */
+export function hangSpots(world, b, n) {
+  const out = [], walls = roadWalls(world, b).filter((w, i) => !i || w.near < 18);
+  const room = walls.map(w => Math.max(1, Math.floor(w.len / 2.4)));
+  let left = n;
+  for (const [i, w] of walls.entries()) {
+    const fit = Math.min(left, room[i]);
+    left -= fit;
+    for (let k = 0; k < fit; k++) {
+      const along = (k + 1) / (fit + 1) - 0.5;
+      out.push({ ...w, x: w.x + w.tx * along * w.len, y: w.y + w.ty * along * w.len });
+    }
+  }
+  return out;
+}
+
 /** A point along a wall: `along` from its start, `off` out from it. */
 const wallAt = (w, along, off, y) => [w.ax + w.tx * along + w.nx * off, y, w.az + w.tz * along + w.nz * off];
 function panel(t, w, from, to, y0, y1, off, colour) {

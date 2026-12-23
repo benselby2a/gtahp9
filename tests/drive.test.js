@@ -91,19 +91,13 @@ test('every road bridge takes you over and back down', () => {
   }
 });
 
-test('steering help eases a player along the road, and leaves a turn alone', () => {
+test('with the wheel let go, a car keeps the heading you left it on', () => {
   const g = createGame(MAP), car = g.cars[0];
-  const road = g.world.roads.near(car.x, car.y, 30);
-  const s = [...road].filter(o => !o.lv && Math.hypot(o.bx - o.ax, o.by - o.ay) > 15)[0];
-  const along = Math.atan2(s.by - s.ay, s.bx - s.ax);
-  const go = (assist, steer) => {
-    Object.assign(car, { x: s.ax, y: s.ay, a: along + 0.2, vx: Math.cos(along + 0.2) * 10, vy: Math.sin(along + 0.2) * 10, w: 0, driver: 'player', lv: 0 });
-    for (let i = 0; i < 30; i++) stepCars(g.world, [car], () => ({ throttle: 0.5, steer, assist }), DT);
-    return wrap(car.a - along);
-  };
-  assert.ok(Math.abs(go(false, 0) - 0.2) < 0.02, 'no help: carries straight on');
-  assert.ok(Math.abs(go(true, 0)) < 0.1, 'help: lines up');
-  assert.ok(go(true, 1) > 0.5, 'steering wins');
+  const s = [...g.world.roads.near(car.x, car.y, 30)].filter(o => !o.lv && Math.hypot(o.bx - o.ax, o.by - o.ay) > 15)[0];
+  const a = Math.atan2(s.by - s.ay, s.bx - s.ax) + 0.2;
+  Object.assign(car, { x: s.ax, y: s.ay, a, vx: Math.cos(a) * 10, vy: Math.sin(a) * 10, w: 0, driver: 'player', lv: 0 });
+  for (let i = 0; i < 30; i++) stepCars(g.world, [car], () => ({ throttle: 0.5, steer: 0 }), DT);
+  assert.ok(Math.abs(wrap(car.a - a)) < 0.02);
 });
 
 await run('drive');

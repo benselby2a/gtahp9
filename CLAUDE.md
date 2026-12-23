@@ -36,7 +36,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/game.js` | player, parked cars, getting in and out, repairs |
 | `js/world.js` | map loading, collision grid, road network, routes, levels |
 | `js/vehicles.js`, `js/people.js` | handling and crashes; walking (fighting later) |
-| `js/render.js` | moving things, signs on screen |
+| `js/render.js` | moving things on screen |
 | `js/camera.js` | the camera from above and from behind; sky and haze |
 | `js/treedata.js` | where the real trees are (from `tools/build_trees.py`) |
 | `js/deckheight.js` | how high a bridge is at each point |
@@ -54,7 +54,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/resume.js` | where you were when you left, and carrying on from there |
 | `js/routeline.js` | the blue line on the road to your waypoint or mission |
 | `js/mapmarks.js` | missions, races, games and the waypoint on the maps |
-| `js/shopsigns.js` | shop fascias in each business's colours and lettering |
+| `js/signs.js`, `js/shopsigns.js` | where every sign goes; shop fascias and hanging signs in each business's colours |
 | `js/audio.js`, `js/engines.js` | generated sound effects; engines and skids |
 | `js/text.js`, `js/util.js` | words; maths and seeded random |
 | `js/folktext.js`, `js/noticetext.js` | what people on foot say; settings, help, car and shop words |

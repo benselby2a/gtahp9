@@ -2,7 +2,7 @@
 **Stage 6 (polish) is built, with a shop and more, and waiting for a playtest.** Next: the user's feedback. No stage 7.
 
 ## Works
-- Real business names on shopfronts, small ones included, several to a long building; home-run ones are not named (`tools/build_map.py`).
+- Real business names on shopfronts, small ones included, several to a long building; home-run ones are not named (`tools/build_map.py`). Hanging signs name each shop again, and about 100 more that had no room (`b.u`).
 - Sound (generated): engines, skids, crashes, horns, sirens. No radio (user: only worth it with a real station).
 - Pedestrians are only created or removed beyond what you can see (further when driving), and keep mostly to side streets.
 - Cloud shadows, smoke, leaves; Christmas lights and trees (1 Dec to 6 Jan).
@@ -11,7 +11,7 @@
 - One character each, made at the first Start or New game (`js/charscreen.js`): name, hair, colours, trait. Friends see it; traits are off in races and cops and robbers. Hair and clothes change in Settings.
 - Screen: road name under the minimap; health and money side by side top right; job bar beside the map on phones.
 - A failed mission offers Try again (back beside its giver). Settings: Mission log. ! marks who has a job.
-- Player steering is eased (`HANDLING` in `js/vehicles.js`); Settings, Steering help straightens you along the road.
+- Player steering is eased (`HANDLING` in `js/vehicles.js`). Nothing steers for you (the user asked).
 - Solo games carry on where you left off (`js/resume.js`); a mission under way starts again.
 - Fewer cars out of the Old and New Town, side streets especially (`TRAFFIC.outside`, `quiet`).
 - Camera button (C) swaps between above and behind you (`js/camera.js`); bridges climb (`js/deckheight.js`). Models are smooth-shaded (`turned`, `ball`, `soft` in `js/shapes.js`): about 8,000 triangles a car, 6,000 a person; crowds and far trees less.

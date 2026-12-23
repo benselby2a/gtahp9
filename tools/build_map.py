@@ -231,6 +231,30 @@ for r, g in zip(places, spots):
         if text: taken.add(key)
         break
 
+# Businesses the fascias have no room for get a sign hanging over the pavement (u): only the kinds
+# that have customers through the door, never trades and consultants who may be somebody's home.
+HANGING = set(SHOP) | set('bank_or_credit_union financial_service travel_service legal_service attorney_or_law_firm printing_service gym fitness_studio '
+                          'auto_dealer vehicle_dealer automotive_service animal_or_pet_service vision_or_eye_care_clinic dental_clinic gas_station bed_and_breakfast '
+                          'community_center sport_court sport_or_fitness_facility taxi_or_ride_share_service rental_service music_venue'.split())
+# people's own names, and listings that are garbled or not a shop at all
+NOT_HANGING = NO_SIGN | {'Cancelled', 'Closed', 'Plumbers', 'Isa Save Club', 'Costa Express', 'Jo Tuffrey', 'Ewelina Kurasinska', 'Hayley Zikri Body Love Pt', 'Jessica James',
+                         'Ben Marks', 'Jen', 'Grace', 'S-Thetics by Miss Sherina Balaratnam', 'DermaZest Aesthetics by Nicky Maguire', 'Rachel Callum Beauty And Aesthetics',
+                         'Adam Property Maintenance', 'Drainage Beaconsfield- Blocked Drains', 'My Coffe Shop', 'Risktosaftey', 'Vehicle Rental Services', 'Do Yourself a Favour',
+                         'Property Support Solutions', 'R&v Life Coaching Uk', 'The Taps at', 'Dugroup',
+                         'Asda Holtspur Express Petrol', 'Stanley Harper Inventory', 'Ellie Sanderson Luxury Bridal Studio'}
+have = {re.sub(r'\W|the|beaconsfield', '', n.lower()) for b in buildings for n, _ in [b.get('s', ['', ''])] + b.get('m', []) if n}
+for r, g in sorted(((r, geo(r)) for r in load('place') if name(r) and r.get('basic_category') in HANGING), key=lambda q: -(q[0].get('confidence') or 0)):
+    label = re.sub(r'[^\w&\'’.,! +-]', '', tidy(name(r))).strip()
+    key = re.sub(r'\W|the|beaconsfield', '', label.lower())
+    if not BOUND.contains(g) or not 2 < len(label) <= 38 or label in NOT_HANGING or NOT_A_SHOP.search(name(r)) or (r.get('confidence') or 0) < .5: continue
+    if len(key) < 3 or any(key in h or h in key for h in have if len(h) > 3): continue
+    if not (any(c.intersects(g) for c in COM) or sum(g.distance(q) < 35 for q in spots) > 3): continue
+    for d, i in sorted((shapes[i].distance(g), int(i)) for i in tree.query(g.buffer(22))):
+        o = buildings[i]
+        if d > 22 or o.get('q') or o.get('k') in ('g', 'o', 'c', 'h') or len(o.get('u', [])) > shapes[i].length / 9: continue
+        o.setdefault('u', []).append(label); have.add(key)
+        break
+
 # ---------------------------------------------------------------- land cover
 KIND = {}
 for ks, v in {'wood forest': 'wood', 'scrub': 'scrub', 'meadow grassland grass': 'meadow', 'farmland': 'farm', 'farmyard': 'yard',

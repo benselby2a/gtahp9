@@ -66,9 +66,9 @@ export function styleFor(name) {
 
 const SLOPE = 0.6, DEEP = 2, DOTS = 56;      // radians from flat; metres down the slope; canvas dots a metre
 
-function face(text, wide) {
+function face(text, wide, deep = DEEP, dots = DOTS) {
   const s = styleFor(text), canvas = document.createElement('canvas'), x = canvas.getContext('2d');
-  const W = canvas.width = Math.round(wide * DOTS), H = canvas.height = Math.round(DEEP * DOTS);
+  const W = canvas.width = Math.round(wide * dots), H = canvas.height = Math.round(deep * dots);
   const font = size => `${s.weight} ${size}px ${s.face}`;
   x.fillStyle = s.board; x.fillRect(0, 0, W, H);
   x.strokeStyle = s.edge; x.lineWidth = 7; x.strokeRect(6, 6, W - 12, H - 12);
@@ -82,6 +82,11 @@ function face(text, wide) {
   for (let i = 1; i < words.length; i++) {
     const two = [words.slice(0, i).join(' '), words.slice(i).join(' ')], bigger = fit(two, H * 0.4);
     if (bigger > size) { lines = two; size = bigger; }
+  }
+  // a tall sign can take three
+  if (deep > wide * 0.6 && words.length > 2) for (let i = 1; i < words.length - 1; i++) for (let j = i + 1; j < words.length; j++) {
+    const three = [words.slice(0, i), words.slice(i, j), words.slice(j)].map(w => w.join(' ')), bigger = fit(three, H * 0.27);
+    if (bigger > size) { lines = three; size = bigger; }
   }
   x.font = font(size); x.fillStyle = s.ink; x.textAlign = 'center'; x.textBaseline = 'middle';
   lines.forEach((l, i) => x.fillText(l, W / 2, H / 2 + (i - (lines.length - 1) / 2) * size * 1.05 + 3));
@@ -114,4 +119,23 @@ export function shopSign(text, wall, high) {
     mesh,
     dispose() { map.dispose(); side.dispose(); front.dispose(); mesh.geometry.dispose(); },
   };
+}
+
+const HANG = { wide: 1.35, deep: 0.95, dots: 96, thick: 0.08 };
+const iron = new THREE.MeshBasicMaterial({ color: 0x2b2a30 });
+const hangBox = new THREE.BoxGeometry(HANG.wide, HANG.deep, HANG.thick), bar = new THREE.BoxGeometry(HANG.wide + 0.2, 0.06, 0.06);
+hangBox.clearGroups();
+hangBox.addGroup(0, 24, 0);
+hangBox.addGroup(24, 12, 1);
+/** A small board sticking out over the pavement, to be read as you come along the street. */
+export function hangingSign(text, wall, high) {
+  const map = new THREE.CanvasTexture(face(text, HANG.wide, HANG.deep, HANG.dots).canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const front = new THREE.MeshBasicMaterial({ map }), mesh = new THREE.Mesh(hangBox, [iron, front]), arm = new THREE.Mesh(bar, iron);
+  const y = Math.max(3, Math.min(4.6, high - 0.7)), out = 0.25 + HANG.wide / 2;
+  mesh.position.set(wall.x + wall.nx * out, y, wall.y + wall.ny * out);
+  mesh.rotation.y = -Math.atan2(wall.ny, wall.nx);
+  arm.position.set(-0.1, HANG.deep / 2 + 0.05, 0);
+  mesh.add(arm);
+  return { mesh, dispose() { map.dispose(); front.dispose(); } };
 }

@@ -8,6 +8,7 @@ import { createTrains, TRAIN } from '../js/trains.js';
 import { createCar, stepCars } from '../js/vehicles.js';
 import { hourAt, darkness, SOLO_START, sunAt, daytime } from '../js/daynight.js';
 import { wingsOf } from '../js/roofs.js';
+import { hangSpots } from '../js/buildings.js';
 
 test('traffic and broken furniture survive the trip', () => {
   const t = { slot: 30, owner: 2, epoch: 9, gone: false, rail: true, spilled: true, type: 5, colour: 3, x: 1.5, y: -2, a: 1, vx: 3, vy: -4, link: 700, s: 31.5, lat: -2.3, serial: 200, mood: 3, line: 40, drop: 7.5 };
@@ -196,6 +197,19 @@ test('the sun goes round by the south', () => {
   assert.ok(morning[0] > 0.3 && evening[0] < -0.3 && Math.abs(noon[0]) < 0.05);
   assert.ok(noon[1] > morning[1] && noon[2] > 0.3 && morning[1] > 0.3);
   for (let h = 0; h < 24; h++) assert.equal(darkness(daytime(h)), 0);
+});
+
+test('every shop with a name can hang it over the pavement', () => {
+  const world = createWorld(MAP), hung = MAP.buildings.filter(b => b.u);
+  assert.ok(hung.reduce((n, b) => n + b.u.length, 0) > 80);
+  assert.ok(!hung.some(b => b.q || b.k === 'h'), 'not on homes or schools');
+  let short = 0;
+  for (const b of hung) {
+    const n = (b.s ? 1 + (b.m || []).length : 0) + b.u.length, spots = hangSpots(world, b, n);
+    assert.ok(spots.length && spots.every(w => Math.abs(Math.hypot(w.nx, w.ny) - 1) < 1e-6));
+    short += n - spots.length;
+  }
+  assert.ok(short < 25, `${short} left out`);
 });
 
 await run('town');

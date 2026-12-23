@@ -167,6 +167,7 @@ async function start() {
   lobby = createLobby(game.share, () => playing || enter(), { ready: withYou, get name() { return save.name; } });
 
   const play = $('play');
+  if (save.made && !lobby.offered) play.textContent = UI.carryOnGame;      // a game is under way
   play.hidden = false;
   $('friends').hidden = false;
   (lobby.offered || play).focus();
@@ -230,7 +231,6 @@ async function start() {
       return;
     }
     if (!playing || hud.mapOpen || trouble.open || tales.open || sport.open || prefs.isOpen || shop.isOpen) { controls = {}; swing = false; }
-    controls.assist = settings.help;
     // on the grid: no jumping the start
     if (game.modes.held) controls = {};
     // seen from behind, the stick means "that way on the screen"

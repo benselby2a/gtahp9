@@ -3,6 +3,7 @@ export const NAME = 'GTA:Bucks';
 
 export const UI = {
   start: 'Start',
+  carryOnGame: 'Continue',
   loading: 'Loading',
   getIn: 'Get in',
   getOut: 'Get out',
@@ -113,12 +114,6 @@ export const SIGNS = [
   'Scarecrow competition. Some are councillors.',
 ];
 
-/** Businesses the map names only on the building: they get a sign with that name too. */
-export const BUSINESSES = [
-  'Pyramid Pharmacy', 'Boots Opticians', 'Signature House', 'Beaconsfield Carpets and Flooring', 'Waiting Room',
-  'The Frost Partnership', 'Reloved Boutique', 'The Curzon Centre', 'Old Town Koko’S', 'The Old Bengal', 'Londis',
-  'Inland Homes', 'Revolution', 'Beaconsfield Dental Practice',
-];
 // for shops the map has no name for
 const OTHER = ['Closed Wednesdays', 'Back in Five Minutes', 'Formerly a Bank'];
 export const MADE_UP = {

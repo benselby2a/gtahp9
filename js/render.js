@@ -7,9 +7,8 @@ import { heightAt, slopeAt } from './deckheight.js';
 import { setBroken, nearTrees } from './plants.js';
 import { carModel, animateCar } from './cars.js';
 import { personModel, walk, dropPerson } from './figures.js';
-import { marker, signModel, debris } from './art.js';
-import { signSpots } from './buildings.js';
-import { shopSign } from './shopsigns.js';
+import { marker, debris } from './art.js';
+import { createSigns } from './signs.js';
 import { createScenery } from './scenery.js';
 import { createXmas, festive } from './xmas.js';
 import { createTrafficView } from './trafficview.js';
@@ -30,11 +29,10 @@ import { createSun } from './sunlight.js';
 import { hourAt, daytime } from './daynight.js';
 import { TRAFFIC } from './traffic.js';
 import { settings } from './settings.js';
-import { rng, SEED, lerp, wrap, clamp, inPoly } from './util.js';
-import { roadAt, buildingAt, MAIN } from './world.js';
-import { BUSINESSES, MADE_UP, SIGNS, ROAD_CLOSED, SHOUTS, ARGUE, JACKED, YIELD } from './text.js';
+import { lerp, wrap, clamp } from './util.js';
+import { buildingAt } from './world.js';
+import { SHOUTS, ARGUE, JACKED, YIELD } from './text.js';
 
-const SIGN_NEAR = 95, SIGN_FAR = 140;
 // sun: real shadows, rather than ones painted on the ground; rich: brick, tiles, grass and so on
 // leaves: how near a tile of trees must be, in metres, to be drawn in full
 export const LEVELS = [
@@ -57,7 +55,7 @@ export function createRenderer(canvas, game) {
   let person = personModel(), playing = 0;
   const ring = marker(), bits = debris(scene);
   scene.add(person, ring);
-  const signs = makeSigns(game.world);
+  const signs = createSigns(scene, game.world);
   const traffic = createTrafficView(scene, game), street = createStreet(scene, town, game), drawTrains = createTrainView(scene, game);
   const folk = createFolkView(scene, game), trouble = createTroubleView(scene, game), story = createStoryView(scene, game);
   const routeLine = createRouteLine(scene, game);
@@ -80,36 +78,6 @@ export function createRenderer(canvas, game) {
     town.detail.setLevel(q.detail);
     game.wantFolk = q.folk;
     resize();
-  }
-
-  function updateSigns(x, y) {
-    let made = 0;
-    for (const s of signs) {
-      const d = Math.hypot(s.x - x, s.y - y);
-      if (!s.mesh && d < SIGN_NEAR && made < 2) {
-        made++;
-        if (s.wall) {
-          s.shop = shopSign(s.text, s.wall, s.h);
-          s.mesh = s.shop.mesh;
-        } else {
-          s.mesh = signModel(s.text, s.width, s.style);
-          s.mesh.position.set(s.x, s.h, s.y);
-        }
-        scene.add(s.mesh);
-      } else if (s.mesh && d > SIGN_FAR) {
-        scene.remove(s.mesh);
-        if (s.shop) s.shop.dispose();
-        else { s.mesh.material.map.dispose(); s.mesh.material.dispose(); s.mesh.geometry.dispose(); }
-        s.mesh = s.shop = null;
-      }
-      // boards on verges turn to be read; fascias stay fixed to their buildings
-      if (!s.mesh || s.shop) continue;
-      const up = view.chase;
-      s.mesh.rotation.set(up ? 0 : -Math.PI / 2, up ? view.yaw : 0, up ? 0 : view.yaw);
-      s.mesh.scale.setScalar(up ? 0.6 : 1);
-      s.mesh.position.y = up ? 1 + s.mesh.userData.height * 0.3 : s.h;
-      s.mesh.userData.posts.visible = up;
-    }
   }
 
   /** blend: how far we are between the last two fixed steps. */
@@ -164,7 +132,7 @@ export function createRenderer(canvas, game) {
       const under = !view.chase && !me.lv && underDeck(d, x, y);
       d.mesh.material.opacity = lerp(d.mesh.material.opacity, under ? 0.35 : 1, Math.min(1, dt * 8));
     }
-    updateSigns(view.x, view.y);
+    signs(view);
     town.detail.update(view.x, view.y);
     bits.update(dt);
     traffic.draw(blend, dt, view, LEVELS[view.level].wheels);
@@ -262,40 +230,4 @@ export function createRenderer(canvas, game) {
 
   setQuality(0);
   return { renderer, scene, routeLine, draw, resize, setQuality, effect, view, groundAt, jolt: () => { view.shake = Math.max(view.shake, 0.35); } };
-}
-
-// ---------------------------------------------------------------- where the writing goes
-const SIGN_ROOM = 6;      // metres clear of any building
-const buildingClose = (world, x, y, r) => !!buildingAt(world, x, y)
-  || [r / 2, r].some(d => Array.from({ length: 16 }, (_, k) => k / 16 * Math.PI * 2).some(a => buildingAt(world, x + Math.cos(a) * d, y + Math.sin(a) * d)));
-
-function makeSigns(world) {
-  const map = world.map, out = [], random = rng(SEED + 5);
-  map.buildings.forEach((b, i) => {
-    if (!b.s && !BUSINESSES.includes(b.n)) return;
-    const [shop, type] = b.s || [], list = MADE_UP[type] || MADE_UP.other;
-    const names = [shop || b.n || list[i % list.length], ...(b.m || []).map(m => m[0])];
-    signSpots(world, b, names.length).forEach((wall, n) => out.push({ text: names[n], x: wall.x, y: wall.y, wall, h: b.h }));
-  });
-  map.closures.forEach(([x, y, a], i) => {
-    out.push({ text: ROAD_CLOSED[i % ROAD_CLOSED.length], x: x - Math.cos(a) * 6, y: y - Math.sin(a) * 6, h: 2.2, width: 7, style: 'closed' });
-  });
-  // joke boards on verges: the first few near Vinny & Ted so you meet them early
-  const roads = map.edges.filter(e => e.n && !e.l && (MAIN.has(e.t) || e.t === 'residential'));
-  const nearby = roads.filter(e => Math.hypot(e.p[0], e.p[1]) < 250);
-  const placed = [];
-  for (let tries = 0; placed.length < 70 && tries < 3000; tries++) {
-    const from = placed.length < 6 && nearby.length ? nearby : roads;
-    const e = from[Math.floor(random() * from.length)];
-    const i = 2 * Math.floor(random() * (e.p.length / 2 - 1));
-    const [ax, ay, bx, by] = e.p.slice(i, i + 4), len = Math.hypot(bx - ax, by - ay);
-    if (len < 8) continue;
-    const side = random() < 0.5 ? 1 : -1, off = e.w / 2 + 3.4;
-    const x = (ax + bx) / 2 - (by - ay) / len * side * off, y = (ay + by) / 2 + (bx - ax) / len * side * off;
-    // the whole board must be in the open, with room for a wall to lean over it in the view
-    if (buildingClose(world, x, y, SIGN_ROOM) || roadAt(world, x, y, 0, 1.5) || !inPoly(world.bound, x, y)) continue;
-    if (placed.some(q => Math.hypot(q.x - x, q.y - y) < 90)) continue;
-    placed.push({ text: SIGNS[placed.length % SIGNS.length], x, y, h: 1.4, width: 6, style: 'road' });
-  }
-  return out.concat(placed);
 }
