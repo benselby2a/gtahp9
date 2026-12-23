@@ -40,7 +40,7 @@ function drawMap(map) {
     }
   }
   c.strokeStyle = '#4a4a52'; c.lineWidth = 4; c.setLineDash([12, 8]);
-  for (const r of map.rails) { path(r.p); c.stroke(); }
+  for (const r of map.rails) if (!r.u) { path(r.p); c.stroke(); }
   return { canvas, x0, y0 };
 }
 

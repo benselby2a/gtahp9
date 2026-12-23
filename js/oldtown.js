@@ -8,7 +8,7 @@ export const BEAM = 0x2e2624;
 const WHITE = 0xf4f2ec, STONE = 0xd9d0bb, GLASS = 0x3d5166, WARM = 0x6b5a3c;
 
 /** A beam lying at a slant on a wall. */
-function brace(t, w, x0, y0, x1, y1, wide, off, colour) {
+export function brace(t, w, x0, y0, x1, y1, wide, off, colour) {
   const len = Math.hypot(x1 - x0, y1 - y0) || 1, dx = -(y1 - y0) / len * wide / 2, dy = (x1 - x0) / len * wide / 2;
   quad(t, wallAt(w, x0 + dx, off, y0 + dy), wallAt(w, x1 + dx, off, y1 + dy), wallAt(w, x1 - dx, off, y1 - dy), wallAt(w, x0 - dx, off, y0 - dy), colour);
 }
@@ -48,7 +48,7 @@ export function bay(out, w, c, wide, y0, y1, frame) {
 }
 
 /** Tiles sloping up from the edge of a deep building's roof, to a ridge all the way round. */
-export function eavesRoof(out, p, winding, y, roof) {
+export function eavesRoof(out, p, winding, y, roof, up = 1.9, back = 2.4) {
   const n = p.length / 2, at = i => [p[(i + n) % n * 2], p[(i + n) % n * 2 + 1]];
   // how far in each corner goes, so that the slopes meet
   const lean = i => {
@@ -62,8 +62,8 @@ export function eavesRoof(out, p, winding, y, roof) {
     const [a, b] = [at(i), at(i + 1)];
     if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1.2) continue;
     as(KIND.tiles, () => {
-      quad(out.walls, spot(i, 0.35, y - 0.15), spot(i + 1, 0.35, y - 0.15), spot(i + 1, -2.4, y + 1.9), spot(i, -2.4, y + 1.9), roof);
-      quad(out.walls, spot(i, -2.4, y + 1.9), spot(i + 1, -2.4, y + 1.9), spot(i + 1, -4, y + 0.05), spot(i, -4, y + 0.05), shaded(roof, 0.9));
+      quad(out.walls, spot(i, 0.35, y - 0.15), spot(i + 1, 0.35, y - 0.15), spot(i + 1, -back, y + up), spot(i, -back, y + up), roof);
+      quad(out.walls, spot(i, -back, y + up), spot(i + 1, -back, y + up), spot(i + 1, -back - 1.6, y + 0.05), spot(i, -back - 1.6, y + 0.05), shaded(roof, 0.9));
     });
   }
 }

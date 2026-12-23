@@ -6,6 +6,7 @@ import { KIND } from './surfaces.js';
 import { TILE, as, quad, fill, disc, ribbon, piece, dashes, box, shaded } from './mesh.js';
 import { areaOf } from './frontage.js';
 import { gardens } from './gardenview.js';
+import { highStreet } from './highstreet.js';
 
 export const COLOURS = {
   grass: 0x86bd5a, wood: 0x4f8a45, scrub: 0x6b9d4e, meadow: 0x9cc763, farm: 0xd8c172, yard: 0xc4ad85, dirt: 0xbfa882,
@@ -35,7 +36,9 @@ export function groundBase(tiles, map) {
   as(KIND.tarmac, () => roads(tiles, map));
 
   for (const r of map.rails) {
-    if (r.l) continue;
+    // u: lifted long ago, which leaves its ballast, or not laid yet
+    if (r.u && !r.l && Math.abs(r.p[1] - map.pois.station?.y) < 40) ribbon(tiles.get(r.p[0], r.p[1], L.mid), r.p, 5.4, 0, 0xa89f8a, 0, false);
+    if (r.l || r.u) continue;
     const t = tiles.get(r.p[0], r.p[1], L.rail);
     ribbon(t, r.p, 3.4, 0, 0x9b8f7e, 0, false);
     dashes(t, r.p, 2.4, 0, 0x6d5642, 0.3, 0.7);
@@ -227,6 +230,7 @@ function roadDetail(out, world, items) {
 export function groundDetail(out, world, key, items) {
   as(KIND.grass, () => speckle(out, key, items));
   gardens(out, world, items);
+  highStreet(out, world, key, items);
   roadDetail(out, world, items);
   carParks(out.paint, items);
 }

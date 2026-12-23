@@ -1,10 +1,11 @@
-// The places you would know: the church, the station, the Town Hall, Bekonscot, the film school
+// The places you would know: the church, the Town Hall, Bekonscot, the film school
 // and Vinny & Ted. Extra drawing on top of their buildings; nothing here gets in your way.
-import { rng, SEED, inPoly, nearSeg } from './util.js';
+import { rng, SEED, inPoly } from './util.js';
 import { quad, tri, disc, ribbon, block, box, fill, level } from './mesh.js';
 import { footing } from './hills.js';
 import { church } from './church.js';
 import { forecourts } from './forecourt.js';
+import { station } from './station.js';
 import { L } from './ground.js';
 import { frontWall, roadWalls, isVinny } from './frontage.js';
 import { roadAt, buildingAt } from './world.js';
@@ -32,45 +33,6 @@ const flagpole = (t, x, y, z, colour) => {
   block(t, x, y, z, 0.18, 3.6, 0.18, 0x444455);
   block(t, x + 0.85, y + 2.8, z, 1.5, 0.8, 0.12, colour);
 };
-
-/** Platform canopies beside the tracks, a footbridge, and the station's name. */
-function station(t, world, at) {
-  let north = Infinity, south = -Infinity;
-  for (const r of world.map.rails) {
-    for (let i = 0; i + 3 < r.p.length; i += 2) {
-      const n = nearSeg(at.x, at.y, r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3]);
-      if (n.d < 60) { north = Math.min(north, n.y); south = Math.max(south, n.y); }
-    }
-  }
-  if (north > south) return;
-  for (const [z, face] of [[north - 3.6, 1], [south + 3.6, -1]]) {
-    for (let x = at.x - 42; x < at.x + 42; x += 6) {
-      if (!open(world, x + 3, z, 0.5)) continue;
-      block(t, x + 3, 0, z, 6, 0.5, 3.4, 0xb6b2b9);
-      block(t, x + 3, 0.5, z + face * 1.6, 6, 0.04, 0.3, 0xf2c13c);       // mind the gap
-      block(t, x + 0.4, 0.5, z - face * 0.6, 0.22, 2.9, 0.22, 0x2f5f4a);
-      block(t, x + 3, 3.4, z - face * 0.5, 6, 0.2, 2.6, x % 12 < 6 ? 0x4a6b8a : 0x55789a);
-      for (let k = 0; k < 6; k++) block(t, x + 0.5 + k, 3.05, z + face * 0.8, 0.5, 0.35, 0.08, WHITE);
-    }
-    // the name board and a clock
-    for (const dx of [-30, 30]) {
-      block(t, at.x + dx, 0, z - face * 1.4, 0.15, 3.6, 0.15, DARK);
-      upright(t, at.x + dx, 4.3, z - face * 1.4, 0, face, 1, RED);
-      upright(t, at.x + dx, 4.3, z - face * 1.38, 0, face, 0.62, WHITE);
-      block(t, at.x + dx, 4.15, z - face * 1.36, 2.4, 0.3, 0.06, 0x1d3f8a);
-    }
-    block(t, at.x + 12, 0.5, z - face, 0.2, 3.4, 0.2, DARK);
-    clock(t, at.x + 12, 4.3, z - face, 0, face, 0.65);
-  }
-  // the footbridge: stairs at each end, and a deck high enough for a train
-  const x = at.x - 12, from = north - 4.5, to = south + 4.5, mid = (from + to) / 2, span = to - from;
-  block(t, x, 5.2, mid, 2.6, 0.35, span, 0x7a4a3a);
-  for (const side of [-1.3, 1.3]) block(t, x + side, 5.55, mid, 0.15, 1, span, 0x2f5f4a);
-  for (const [z, way] of [[from, -1], [to, 1]]) {
-    block(t, x, 0, z, 2.2, 5.2, 0.5, 0x9c4a38);
-    for (let k = 1; k <= 6; k++) if (open(world, x + k * 0.9 + 1.2, z + way * 0.4, 0.2)) block(t, x + k * 0.9 + 0.8, 0, z, 0.9, 5.2 - k * 0.75, 2.2, 0x8d8a92);
-  }
-}
 
 /** Columns and steps at the front, and a clock turret on the roof. */
 function townHall(t, world, b) {
@@ -207,6 +169,6 @@ export function addLandmarks(tiles, world) {
   if (hall) flat(hall, townHall);
   if (school) flat(school, studios);
   if (pub) flat(pub, vinny);
-  if (pois.station) station(on(pois.station.x, pois.station.y), world, pois.station);
+  if (pois.station) station(on, world, pois.station);
   if (pois.bekonscot) bekonscot(on(pois.bekonscot.x, pois.bekonscot.y), map, random);
 }

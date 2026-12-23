@@ -47,6 +47,10 @@ export const INNS = {
   'Cha Cha Cha Restaurant & Tapas Bar': inn('💃', 0xb8303c, [0xb8303c, 0xf2c13c]),
   'Loch Fyne Seafood & Grill Restaurant': inn('🦞', 0x1f4f6b, [0x1f4f6b, WHITE]),
   'The English Restaurant': inn('🍖', 0x4a1c22, [0x4a1c22, CREAM]),
+  // the New Town's, whose fronts are drawn in js/keyplaces.js
+  'The Chiltern': inn('🎬', 0x1d2b4a, [0x1d2b4a, 0xe0b85a], { tables: true }),
+  'The Beech House': inn('🌳', 0x4c5b4a, [0x4c5b4a, CREAM], { tables: true }),
+  "GAIL's Bakery": inn('🥐', 0x232226, [0xb3222c, CREAM], { tables: true }),
   'Vinny & Ted': inn('🥪', 0x1f5a41, [0x1f5a41, CREAM]),
 };
 

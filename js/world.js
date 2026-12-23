@@ -1,5 +1,6 @@
 // Turns the map data into the things game rules need: what you can bump into, the roads,
 // the two road levels, street names and the edges of the map. No drawing here.
+import { raiseRows, onPlatform } from './newtown.js';
 import { TREES, WEST, NORTH } from './treedata.js';
 import { areaKind } from './buildingstyle.js';
 import { addPlots, inFront, gardenTrees } from './gardens.js';
@@ -30,6 +31,7 @@ export function createWorld(map) {
     trees: [],
     broken: new Set(),
   };
+  raiseRows(map);
   addRoads(world);
   addBuildings(world);
   addBoundary(world);
@@ -239,6 +241,7 @@ function addTrees(world) {
     for (const b of world.buildingGrid.near(x, y, 3)) {
       if (inPoly(b.p, x, y) || inPoly(b.p, x + 2, y) || inPoly(b.p, x - 2, y) || inPoly(b.p, x, y + 2) || inPoly(b.p, x, y - 2)) return false;
     }
+    if (onPlatform(world.map, x, y)) return false;
     if (inFront(world, x, y)) return false;      // last: it takes the longest to tell
     const trunk = r < 1.7 ? 0.2 : 0.35 + (r - 1.7) * 0.12;
     const tree = { kind: 'tree', x, y, r: trunk, crown: r, lv: 0, id: 't' + world.trees.length };

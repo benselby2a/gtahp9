@@ -9,6 +9,9 @@ import { BEAM, bay, eavesRoof, timbering, sash, gablePorch, doorcase, dormers, s
 import { innOf, houseOf } from './inns.js';
 import { KIND } from './surfaces.js';
 import { wingsOf, wingRoof } from './roofs.js';
+import { rowOf, keyOf } from './newtown.js';
+import { ROW_LOOKS, rowWall, shopWindow } from './parades.js';
+import { keyFront } from './keyplaces.js';
 
 const FLAT = [0x8d8a92, 0xa7a29c, 0x77787f, 0xb5aa98];
 const DOORS = [0x2f5f8f, 0x8f2f3a, 0x2f6b4f, 0x333040, 0xe0b23c, 0xf4f1e8];
@@ -31,13 +34,14 @@ function clip(p, f) {
 
 /** Where each of n shop signs goes: side by side on the front, then round the other walls. */
 export function signSpots(world, b, n) {
-  const out = [];
-  for (const [i, w] of roadWalls(world, b).entries()) {
+  const out = [], walls = roadWalls(world, b), fixed = keyOf(b.s?.[0])?.walls;
+  if (fixed) return fixed.slice(0, n).map(([x, y]) => ({ ...walls.reduce((a, c) => (Math.hypot(c.x - x, c.y - y) < Math.hypot(a.x - x, a.y - y) ? c : a)) }));
+  for (const [i, w] of walls.entries()) {
     if (out.length >= n || (i && (w.len < 4.5 || w.near > 25))) continue;
     const fit = Math.max(1, Math.min(n - out.length, Math.floor(w.len / 4.8)));
     for (let k = 0; k < fit; k++) {
       const along = ((k + 0.5) / fit - 0.5) * w.len;
-      out.push({ ...w, x: w.x + w.tx * along, y: w.y + w.ty * along, len: w.len / fit });
+      out.push({ ...w, x: w.x + w.tx * along, y: w.y + w.ty * along, len: w.len / fit, whole: w });
     }
   }
   return out;
@@ -94,6 +98,7 @@ function door(out, w, colour, porch, old) {
 function windowsAndFront(out, w, b, eaves, front, style) {
   if (w.len < 2.6 || b.k === 'o' || b.k === 'g') return;
   if (b.k === 'c') return churchWall(out, w, eaves);
+  if (style.row) return rowWall(out, w, eaves, style, front);
   const vinny = isVinny(b), shop = !style.inn && (b.s || b.k === 'r' || vinny);
   if (style.dado) panel(out.trim, w, 0, w.len, 0, 0.85, 0.045, style.dado);
   if (out.trim && eaves > 4) {
@@ -168,9 +173,11 @@ export function building(out, world, b, index) {
     // each restaurant's own front, on the stretch of wall its name is over
     const names = [b.s[0], ...(b.m || []).map(m => m[0])];
     signSpots(world, b, names.length).forEach((s, k) => {
-      const inn = innOf(names[k]), wide = Math.min(s.len - 0.3, 9);
-      if (!inn) return;
+      const row = rowOf(b), inn = innOf(names[k]), wide = row ? s.len : Math.min(s.len - 0.3, 9);
+      if (!inn && !row) return;
       const w = { ax: s.x - s.tx * wide / 2, az: s.y - s.ty * wide / 2, tx: s.tx, tz: s.ty, nx: s.nx, nz: s.ny, len: wide };
+      if (keyOf(names[k])) return keyFront(out, w, names[k], b.h);
+      if (row) return shopWindow(out, w, names[k], k);
       shopfront(out, w, 0, wide, inn.paint, 0.16);
       awning(out.trim, w, 0.1, wide - 0.1, 2.35, 1.5, inn.stripes);
     });
@@ -183,11 +190,12 @@ function build(out, world, b, index, at, drop) {
   // r, where the laser survey could tell: [0 flat, 1 gabled, 2 hipped; the ridge's direction in degrees; height of the eaves]
   const known = b.r, old = areaKind(p[0], p[1], size) === 'old' && b.k !== 'o', inn = houseOf(b)?.house, flint = b.k === 'c' && old;
   // nothing in the Old Town looks flat-roofed from the street, however far back it goes
-  let pitched = known ? known[0] > 0 : inn || old || (b.k !== 'r' && b.k !== 'o' && size < 420);
+  const row = rowOf(b), own = row && ROW_LOOKS[row];
+  let pitched = own ? !own.flat && size < 700 : known ? known[0] > 0 : inn || old || (b.k !== 'r' && b.k !== 'o' && size < 420);
   const local = styleOf(p[0], p[1], size, index), plain = vinny || 'cog'.includes(b.k || '-');
-  const wall = vinny ? VINNY.wall : inn ? inn.wall : flint ? 0xa39f95 : b.k === 'c' ? 0xc8bda6 : b.k === 'o' ? 0x9a9284 : local.wall;
-  const roof = vinny ? VINNY.roof : inn ? inn.roof : flint ? 0x77746f : b.k === 'c' ? 0x55606e : local.roof;
-  const wallKind = flint ? KIND.flint : inn ? (inn.brick ? KIND.brick : KIND.render) : plain || local.pale ? KIND.render : KIND.brick;
+  const wall = vinny ? VINNY.wall : own ? own.wall[index % own.wall.length] : inn ? inn.wall : flint ? 0xa39f95 : b.k === 'c' ? 0xc8bda6 : b.k === 'o' ? 0x9a9284 : local.wall;
+  const roof = vinny ? VINNY.roof : own ? own.roof[index % own.roof.length] : inn ? inn.roof : flint ? 0x77746f : b.k === 'c' ? 0x55606e : local.roof;
+  const wallKind = own ? own.kind : flint ? KIND.flint : inn ? (inn.brick ? KIND.brick : KIND.render) : plain || local.pale ? KIND.render : KIND.brick;
   const style = {
     timber: inn ? inn.timber : !plain && local.timber && 'wide', hung: !inn && !plain && pitched && local.hung ? shaded(roof, 1.08) : null,
     lintel: shaded(wall, 0.8), frame: random() < 0.8 ? 0xf4f1e8 : 0x3a3a48, door: pick(DOORS), awning: pick(AWNINGS), bloom: pick(BLOOMS),
@@ -195,6 +203,7 @@ function build(out, world, b, index, at, drop) {
   };
   if (old || inn) Object.assign(style, { old: size < 95 || random() < 0.35 ? 'cottage' : 'georgian', porch: shaded(roof, 1.1), roof, wall, wallKind, canvas: random() < 0.3, paint: pick(PAINTS) });
   if (inn) Object.assign(style, { inn, dado: inn.dado, door: inn.door, frame: inn.frame || WHITE });
+  if (row) Object.assign(style, { row, roof, wall, wallKind, hung: null, timber: null });
   // the ridge runs along the longest wall
   let ux = 1, uz = 0, longest = 0;
   for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
@@ -213,7 +222,7 @@ function build(out, world, b, index, at, drop) {
   if (main) { ux = main.ux; uz = main.uz; }
   const [lo, hi] = main ? [main.lo, main.hi] : range(across), [alo, ahi] = main ? [main.alo, main.ahi] : range(along);
   const half = (hi - lo) / 2 || 1, mid = (lo + hi) / 2;
-  const eaves = !pitched ? b.h : known ? known[2] : b.h * 0.78;
+  const eaves = !pitched ? (own && !own.flat ? b.h - 2 : b.h) : known ? known[2] : b.h * 0.78;
   const rise = !pitched ? 0 : known ? Math.max(0.4, b.h - eaves) : Math.min(half * (old ? 0.9 : 0.75), old ? 4 : 3.2);
   // a roof is the lowest of a few slopes: two make a gable, four a hipped roof
   const slopes = [
@@ -228,6 +237,7 @@ function build(out, world, b, index, at, drop) {
   const wallTop = wings ? () => eaves : top;
 
   const front = world && !isNaN(b.h) && (out.trim || out.fine) ? frontWall(world, b) : null;
+  const shops = front && row && b.s ? signSpots(world, b, 1 + (b.m || []).length).map(s => s.whole || s) : front ? [front] : [];
   for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
     const ax = p[j], az = p[j + 1], bx = p[i], bz = p[i + 1], len = Math.hypot(bx - ax, bz - az);
     if (len < 0.05) continue;
@@ -247,7 +257,7 @@ function build(out, world, b, index, at, drop) {
       if (pitched && !wings) quad(out.trim, [cx, top(cx, cz), cz], [dx, top(dx, dz), dz], [dx + nx * 0.3, top(dx, dz) - 0.06, dz + nz * 0.3], [cx + nx * 0.3, top(cx, cz) - 0.06, cz + nz * 0.3], vinny ? VINNY.cream : shaded(roof, 0.62));
     }
     const w = { ax, az, tx, tz, nx, nz, len };
-    const isFront = front && Math.abs(front.x - (ax + bx) / 2) < 0.01 && Math.abs(front.y - (az + bz) / 2) < 0.01;
+    const isFront = shops.some(f => Math.abs(f.x - (ax + bx) / 2) < 0.01 && Math.abs(f.y - (az + bz) / 2) < 0.01);
     windowsAndFront(out, w, b, eaves, isFront, style);
     if (out.fine && len > 2.6 && b.k !== 'o') {
       panel(out.fine, w, 0, len, 0, 0.35, 0.05, shaded(wall, 0.62));                       // plinth
@@ -263,23 +273,26 @@ function build(out, world, b, index, at, drop) {
     const look = { eaves, steep: rise / half, most: Math.max(rise, 0.4), hipped, roof, wall, wallKind, edge: vinny ? VINNY.cream : shaded(roof, 0.55) };
     for (const w of wings) wingRoof(out, w, look);
   } else if (pitched) roofSlopes(out, p, slopes, top, roof, half);
-  else { flatRoof(out, p, b, wall, size, random); if (old) eavesRoof(out, p, winding, b.h, roof); }
+  else {
+    flatRoof(out, p, { ...b, h: eaves }, wall, size, random);
+    if (own && !own.flat) eavesRoof(out, p, winding, eaves, roof, 3, 3.4); else if (old) eavesRoof(out, p, winding, b.h, roof);
+  }
 
-  if (pitched && b.k !== 'c' && size > 45 && (vinny || old || random() < 0.7)) {      // chimneys, on the ridge
+  if (pitched && b.k !== 'c' && size > 45 && (vinny || old || row || random() < 0.7)) {      // chimneys, on the ridge
     const ends = random() < (old && size > 90 ? 0.9 : 0.4) ? [0.2, 0.8] : [random() < 0.5 ? 0.2 : 0.8];
     for (const e of ends) {
       const a = alo + (ahi - alo) * e, x = a * ux - mid * uz, z = a * uz + mid * ux;
       if (!inPoly(p, x, z)) continue;
       const y = top(x, z);
       if (out.walls) (b.chimneys ||= []).push([x, y + 1.6 + above(at, x, z), z]);      // for the smoke
-      if (old || inn) { stack(out, x, z, ux, uz, y, 2 + Math.floor(random() * 3)); continue; }
+      if (old || inn || row) { stack(out, x, z, ux, uz, y, 2 + Math.floor(random() * 3)); continue; }
       box(out.walls, x, z, ux, uz, 1, 0.65, y - 0.4, y + 1, 0x9c4a38);
       box(out.trim, x, z, ux, uz, 1.15, 0.8, y + 1, y + 1.12, 0xc9bda8);
       for (const s of [-0.25, 0.25]) box(out.fine, x + ux * s, z + uz * s, ux, uz, 0.26, 0.26, y + 1.12, y + 1.5, 0xd9774a);
     }
   }
 
-  if (pitched && !vinny && !inn && b.k !== 'c' && size > 70 && random() < 0.35) {      // a dormer window
+  if (pitched && !vinny && !inn && !row && b.k !== 'c' && size > 70 && random() < 0.35) {      // a dormer window
     const s = slopes[random() < 0.5 ? 0 : 1], e = alo + (ahi - alo) * (0.35 + random() * 0.3);
     const a = s === slopes[0] ? lo + half * 0.45 : hi - half * 0.45;
     const x = e * ux - a * uz, z = e * uz + a * ux;

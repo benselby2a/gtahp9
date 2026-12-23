@@ -13,6 +13,10 @@ const CHURCH = look('#4a4658', '#f4ecd8', '#cfc6ae', SERIF);
 const CIVIC = look('#f4f1e8', '#22304a', '#22304a', SERIF);
 const ESTATE = look('#12284a', '#f4f1e8', '#c9a95a', SERIF);
 const BRANDS = [
+  [/beaconsfield station/i, look('#12284a', '#ffffff', '#ffffff', PLAIN)],
+  [/tgjones/i, look('#1a2f9c', '#ffffff', '#1a2f9c', SANS, '900')],
+  [/entertainer/i, look('#1b4fa0', '#ffffff', '#ffd400', SANS, '900')],
+  [/^bakers|de marsac|mint velvet/i, look('#1c1c20', '#f1e6cc', '#1c1c20', SERIF)],
   [/police/i, look('#12306e', '#ffffff', '#7fc3ff', PLAIN, '900')],
   [/greggs/i, look('#10488a', '#ffffff', '#f5a21b', SANS, '900')],
   [/waitrose/i, look('#4f7a28', '#ffffff', '#ffffff', PLAIN, '600')],
@@ -125,8 +129,13 @@ function face(text, wide, deep = DEEP, dots = DOTS) {
   return { canvas, style: s };
 }
 
-/** wall: { x, y, nx, ny, len } of the front; high: how tall the building is. */
-export function shopSign(text, wall, high) {
+/** Letters stand upright on a flat fascia: how big, how far out, and how high the middle is. */
+const FLAT = { small: { size: 0.44, out: 0.27, y: 2.87 }, big: { size: 0.62, out: 0.56, y: 3.65 }, cinema: { size: 0.44, out: 0.8, y: 2.87 }, terrace: { size: 0.44, out: 2.95, y: 3.2 } };
+/**
+ * wall: { x, y, nx, ny, len } of the front; high: how tall the building is. flat: one of FLAT,
+ * for one with its own fascia: from the street the sign lies flat on it, from above it slopes as the rest do.
+ */
+export function shopSign(text, wall, high, flat) {
   const wide = Math.max(4.5, Math.min(11, wall.len - 0.3));
   const { canvas, style } = face(text, wide);
   const map = new THREE.CanvasTexture(canvas);
@@ -142,14 +151,26 @@ export function shopSign(text, wall, high) {
   board.addGroup(30, 6, 0);
   const mesh = new THREE.Mesh(board, [side, front]);
   const { x, y, nx, ny } = wall, cos = Math.cos(SLOPE), sin = Math.sin(SLOPE);
-  mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
-    new THREE.Vector3(ny, 0, -nx), new THREE.Vector3(-nx * cos, sin, -ny * cos), new THREE.Vector3(nx * sin, cos, ny * sin)));
   const top = Math.max(3.1, Math.min(3.8, high * 0.75)), out = 0.1 + DEEP * cos / 2;
-  mesh.position.set(x + nx * out, top - DEEP * sin / 2 + above(wall.at, x + nx * out, y + ny * out), y + ny * out);
+  const place = (s, c, off, h) => {
+    mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
+      new THREE.Vector3(ny, 0, -nx), new THREE.Vector3(-nx * c, s, -ny * c), new THREE.Vector3(nx * s, c, ny * s)));
+    mesh.position.set(x + nx * off, h + above(wall.at, x + nx * off, y + ny * off), y + ny * off);
+  };
+  place(sin, cos, out, top - DEEP * sin / 2);
+  let was = false;
 
   // The top of the lettering is always towards the roof, to be read from the street.
   return {
     mesh,
+    /** up: whether you are looking from the street. */
+    lie(up) {
+      if (!flat || up === was) return;
+      was = up;
+      const f = FLAT[flat];
+      mesh.scale.setScalar(up ? f.size : 1);
+      if (up) place(1, 0, f.out, f.y); else place(sin, cos, out, top - DEEP * sin / 2);
+    },
     dispose() { map.dispose(); side.dispose(); front.dispose(); mesh.geometry.dispose(); },
   };
 }

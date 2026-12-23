@@ -1,9 +1,11 @@
+import { KEY, keyOf, rowOf, raiseRows } from '../js/newtown.js';
+import { stationBoards } from '../js/station.js';
 import { MAP, assert, test, run, DT, flatWorld } from './helpers.js';
 import { nearSeg } from '../js/util.js';
 import { createGame, stepGame, startTraffic, getInOrOut } from '../js/game.js';
 import { createShare } from '../js/share.js';
 import { pack, unpack } from '../js/protocol.js';
-import { createWorld } from '../js/world.js';
+import { buildingAt, createWorld } from '../js/world.js';
 import { addFurniture } from '../js/furniture.js';
 import { createTrains, TRAIN } from '../js/trains.js';
 import { createCar, stepCars } from '../js/vehicles.js';
@@ -270,6 +272,31 @@ test('every Old Town pub shows its face, and its name, to a street', () => {
   }
   assert.deepEqual(Object.keys(INNS).filter(n => !seen.has(n)), []);
   assert.equal(signed('The Old Swan').split('\u00a0')[1], 'The Old Swan');
+});
+
+test('the New Town: every key place faces a way in, the shops are in order and the station is at its platforms', () => {
+  const { world } = createGame(MAP), seen = new Map();
+  MAP.buildings.forEach((b, i) => {
+    const names = b.s ? [b.s[0], ...(b.m || []).map(m => m[0])] : [b.n];
+    if (!names.some(keyOf)) return;
+    signSpots(world, b, names.length).forEach((w, k) => {
+      if (!keyOf(names[k])) return;
+      seen.set(names[k], w);
+      const x = w.x + w.nx * 3, y = w.y + w.ny * 3;
+      assert.ok(!buildingAt(world, x, y), `${names[k]} faces a wall`);
+      assert.ok(![...world.solids.near(x, y, 3)].some(t => t.kind === 'tree' && Math.hypot(t.x - x, t.y - y) < t.r + 2), `a tree in front of ${names[k]}`);
+    });
+  });
+  assert.deepEqual([...seen.keys()].sort(), Object.keys(KEY).sort());
+  assert.ok(seen.get('The Chiltern').y < seen.get("GAIL's Bakery").y - 30, 'the old cinema is at the north end');
+  const st = MAP.pois.station, b = buildingAt(world, st.x, st.y);
+  assert.equal(b?.n, 'Beaconsfield Station');
+  const boards = stationBoards(world);
+  assert.equal(boards.length, 8);
+  for (const p of boards) assert.ok(!buildingAt(world, p.x, p.y) && Math.abs(p.y + 1105) < 15);
+  const high = MAP.buildings.filter(rowOf).map(b => b.h);
+  raiseRows(MAP);
+  assert.deepEqual(MAP.buildings.filter(rowOf).map(b => b.h), high, 'raising the rows twice changes nothing');
 });
 
 await run('town');

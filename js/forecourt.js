@@ -68,8 +68,9 @@ export function forecourts(on, world, tiles) {
       if (!inn) return;
       if (names[k] === 'Royal Saracens Head') saracens(w);
       if (!inn.tables) return;
+      const far = names[k] === 'The Beech House' ? 4.3 : 2.7;      // clear of its planters
       for (let s = -w.len / 2 + 1.1; s < w.len / 2 - 0.6; s += 2.9) {
-        if (Math.abs(s) > 1.6) put(w.x + w.tx * s + w.nx * 2.7, w.y + w.ty * s + w.ny * 2.7, 0.9, (t, x, z) => table(t, x, z, w.tx, w.ty, inn.stripes));
+        if (Math.abs(s) > 1.6) put(w.x + w.tx * s + w.nx * far, w.y + w.ty * s + w.ny * far, 0.9, (t, x, z) => table(t, x, z, w.tx, w.ty, inn.stripes));
       }
     });
     else if (old && !b.s && !b.q && !'cgo'.includes(b.k || '-') && Math.abs(areaOf(b.p)) < 260) {

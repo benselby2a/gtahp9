@@ -255,6 +255,36 @@ for r, g in sorted(((r, geo(r)) for r in load('place') if name(r) and r.get('bas
         o.setdefault('u', []).append(label); have.add(key)
         break
 
+# The middle of the New Town, put right by hand from photographs and the shops' own addresses:
+# {the building's first name now: its fronts in order along the street}. What is left over hangs.
+NEW_FRONTS = {
+    # The Chiltern (Wetherspoon) has the old cinema that was Prezzo, at the north end; GAIL's is at Grove Court, the south
+    'M&S Simply Food': ["GAIL's Bakery", 'Sweaty Betty', 'M&S Simply Food', 'Whistles', 'Country House Menswear', 'The Chiltern'],
+    'Clarks': ['Clarks', 'Greggs', 'Space NK', 'Mint Velvet', 'De Marsac The Jewellers', 'TGJones'],
+    'Boots': ['Boots', 'Taxassist Accountants', 'Bakers Fine Jewellery', 'Smallbone of Devizes'],
+    'The Beech House': ['The House Of Klamer', 'The Beech House', 'Fields Domestic Appliances', 'James And Wallis', 'Radical', 'Pure Interiors'],
+    'Waitrose': ['Waitrose', 'Waitrose'],
+    'Starbucks': ["Sainsbury's", 'Argos', 'Starbucks'],
+}
+GONE = {'Prezzo', 'WHSmith', 'LloydsPharmacy', 'Clothing Bank', 'Nicholas King Homes', 'First4windows', 'Crcl', 'Triangle Management Services'}
+FOOD = {'The Chiltern', 'The Beech House', "GAIL's Bakery", 'Waitrose', "Sainsbury's", 'Greggs', 'M&S Simply Food', 'Starbucks'}
+done = set()
+for b in buildings:
+    first = b.get('s', [''])[0]
+    if first not in NEW_FRONTS or first in done or (first == 'Starbucks' and b.get('n') != "Sainsbury's"): continue
+    done.add(first)
+    row = NEW_FRONTS[first]
+    had = [first] + [m[0] for m in b.get('m', [])] + b.get('u', [])
+    fronts = [[n, 'food' if n in FOOD else 'other'] for n in row]
+    b['s'], b['m'], b['u'] = fronts[0], fronts[1:], [n for n in had if n not in row and n not in GONE]
+assert len(done) == len(NEW_FRONTS), done
+# the railway station's own building, and the car park beside it
+at_station = lambda x, y: next(b for b, s in zip(buildings, shapes) if s.contains(Point(x, y)))
+b = at_station(-456, -1121); b.pop('s', None); b.update(n='Beaconsfield Station', k='t')
+at_station(-350, -1140)['k'] = 'p'
+# its footbridge is drawn with the station (js/station.js), so the path over it goes
+edges = [e for e in edges if not (e['t'] in ('steps', 'footway') and all(abs(x + 481) < 5 for x in e['p'][::2]) and all(-1119 < y < -1092 for y in e['p'][1::2]))]
+
 # ---------------------------------------------------------------- land cover
 KIND = {}
 for ks, v in {'wood forest': 'wood', 'scrub': 'scrub', 'meadow grassland grass': 'meadow', 'farmland': 'farm', 'farmyard': 'yard',
@@ -314,6 +344,7 @@ for f in ('building', 'land_use', 'land', 'infrastructure', 'place'):
             if k not in pois and name(r) == n:
                 g = geo(r); q = g.representative_point()
                 if BOUND.contains(q): pois[k] = dict(n=label, x=r1(q.x), y=r1(q.y))
+pois['station'].update(x=-455.6, y=-1121)      # the building, not the middle of its car park
 print('missing pois:', set(want) - set(pois))
 
 ring = lambda g: flat(list(g.exterior.coords)[:-1])

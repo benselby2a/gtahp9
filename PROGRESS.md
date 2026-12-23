@@ -6,7 +6,7 @@
 - Pedestrians are only created or removed beyond what you can see (further when driving), and keep mostly to side streets.
 - Real hills: the rules stay flat, and the shader lifts everything as it is drawn (`js/hills.js`, `js/hillshader.js`; heights from `tools/build_hills.py`, smoothed). Only your own car feels them (`HANDLING.weight`).
 - The Old Town is from the user's photographs (2026-12-23): flint church, Royal Saracens Head, cottages and shopfronts. Other pubs' colours are guesses (`js/inns.js`); photographs would settle them.
-- Landmarks: station canopies and footbridge, Town Hall, Bekonscot, film school, Vinny & Ted.
+- The New Town is from the user's photographs too: rows of shops (`js/newtown.js`, `js/parades.js`), and close detail on the station, The Chiltern (Wetherspoon's, the old cinema), Beech House, Waitrose, Sainsbury's and GAIL's (`js/keyplaces.js`, `js/station.js`). Those six fronts are from descriptions or guessed: photographs would settle them. Shop order is set in `tools/build_map.py` (`NEW_FRONTS`).
 - Sound is generated; no radio (user: only worth it with a real station). Settings (title screen and big map): volume, wheel or buttons, left-handed, reduced motion, colour-safe markers, key bindings, and the saved game on its own page.
 - One character each, made at the first Start or New game (`js/charscreen.js`): name, hair, colours, trait. Friends see it; traits are off in races and cops and robbers. Hair and clothes change in Settings.
 - Screen: road name under the minimap; health and money side by side top right; job bar beside the map on phones.

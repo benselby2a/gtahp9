@@ -4,11 +4,15 @@ import { signModel } from './art.js';
 import { signSpots, hangSpots } from './buildings.js';
 import { shopSign, hangingSign, namePlate } from './shopsigns.js';
 import { rng, SEED, inPoly } from './util.js';
+import { rowOf, keyOf } from './newtown.js';
+import { stationBoards } from './station.js';
 import { roadAt, buildingAt, MAIN } from './world.js';
 import { MADE_UP, SIGNS, ROAD_CLOSED } from './text.js';
 
 const SIGN_NEAR = 95, HANG_NEAR = 60, PLATE_NEAR = 70;       // metres
 const NOT_A_SIGN = /( court| lodge| house| store|waiting room|signal box)$/i;      // homes, and rooms
+
+const FASCIA = { thirties: 'small', edwardian: 'small', station: 'small', modern: 'big' };
 
 export function createSigns(scene, world) {
   const signs = makeSigns(world);
@@ -29,7 +33,7 @@ export function createSigns(scene, world) {
           s.shop = namePlate(s.text);
           s.mesh = s.shop.mesh;
         } else if (s.wall) {
-          s.shop = s.hang ? hangingSign(s.text, s.wall, s.h) : shopSign(s.text, s.wall, s.h);
+          s.shop = s.hang ? hangingSign(s.text, s.wall, s.h) : shopSign(s.text, s.wall, s.h, s.flat);
           s.mesh = s.shop.mesh;
         } else {
           s.mesh = signModel(s.text, s.width, s.style);
@@ -44,6 +48,7 @@ export function createSigns(scene, world) {
       }
       // boards on verges turn to be read; fascias stay fixed to their buildings
       if (s.mesh && s.plate) setPlate(s, view.chase);
+      if (s.shop?.lie) s.shop.lie(view.chase);
       if (!s.mesh || s.shop) continue;
       const up = view.chase;
       s.mesh.rotation.set(up ? 0 : -Math.PI / 2, up ? view.yaw : 0, up ? 0 : view.yaw);
@@ -75,9 +80,9 @@ function makeSigns(world) {
     if (b.q) return;
     const [shop, type] = b.s || [], list = MADE_UP[type] || MADE_UP.other, own = b.n && !NOT_A_SIGN.test(b.n) ? b.n : '';
     const names = b.s || own ? [shop || own || list[i % list.length], ...(b.m || []).map(m => m[0])] : [];
-    signSpots(world, b, names.length).forEach((wall, n) => out.push({ text: names[n], x: wall.x, y: wall.y, wall, h: b.h }));
+    signSpots(world, b, names.length).forEach((wall, n) => out.push({ text: names[n], x: wall.x, y: wall.y, wall, h: b.h, flat: rowOf(b) && (keyOf(names[n])?.sign || FASCIA[n && rowOf(b) === 'modern' && !keyOf(names[n]) ? 'thirties' : rowOf(b)]) }));
     // one hanging over the pavement for each shop, and for those with no room for more
-    const hung = [...(b.s ? names : []), ...(b.u || [])];
+    const hung = [...(b.s && !rowOf(b) ? names : []), ...(b.u || [])];
     hangSpots(world, b, hung.length).forEach((wall, n) => out.push({ text: hung[n], x: wall.x, y: wall.y, wall, h: b.h, hang: true }));
   });
   map.closures.forEach(([x, y, a], i) => {
@@ -100,5 +105,5 @@ function makeSigns(world) {
     if (placed.some(q => Math.hypot(q.x - x, q.y - y) < 90)) continue;
     placed.push({ text: SIGNS[placed.length % SIGNS.length], x, y, h: 1.4, width: 6, style: 'road' });
   }
-  return out.concat(placed, world.plates.map(p => ({ ...p, plate: true })));
+  return out.concat(placed, [...world.plates, ...stationBoards(world)].map(p => ({ ...p, plate: true })));
 }

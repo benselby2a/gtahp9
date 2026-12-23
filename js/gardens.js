@@ -1,7 +1,7 @@
 // The plot in front of each house: how far it runs to the road, its drive, path and front hedge,
 // and the ground that trees must keep off. The same for everyone. No drawing here.
 import { Grid, rng, SEED, inPoly, nearSeg } from './util.js';
-import { areaOf, frontWall, roadWalls, isVinny } from './frontage.js';
+import { areaOf, frontWall, roadWalls, isShop, isVinny } from './frontage.js';
 import { areaKind } from './buildingstyle.js';
 import { DRIVE, PAVEMENT, buildingAt, roadAt, segment } from './world.js';
 
@@ -22,7 +22,7 @@ const COTTAGE = [1, 'fence', 'picket'];      // in the Old Town
 // houses along these keep clear views of the road
 const HOMES = new Set(['residential', 'living_street', 'unclassified', 'tertiary', 'service']);
 const NO_GARDEN = new Set(['bays', 'park_lot', 'com', 'water', 'pool', 'sport', 'pitch', 'paved', 'yard']);
-const isHouse = b => !['o', 'g', 'c'].includes(b.k) && !b.q && !b.s && !isVinny(b);
+const isHouse = b => !['o', 'g', 'c'].includes(b.k) && !b.q && !isShop(b) && !isVinny(b);
 
 /** Works out world.plots and world.fronts, and puts up the hedges. */
 export function addPlots(world) {
@@ -175,7 +175,7 @@ export function inFront(world, x, y) {
   const ux = (x - road.x) / d, uy = (y - road.y) / d;
   for (let k = 1.5; k + d < PLOT.view; k += 1.5) {
     const b = buildingAt(world, x + ux * k, y + uy * k);
-    if (b) return b.s ? k + d < PLOT.shop : home && isHouse(b);
+    if (b) return isShop(b) ? k + d < PLOT.shop : home && isHouse(b);
   }
   return false;
 }

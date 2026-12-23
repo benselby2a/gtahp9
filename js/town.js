@@ -190,7 +190,7 @@ function addDecks(map, group) {
     list.push({ mesh, p, half: width / 2 + 0.8 });
   };
   for (const e of map.edges) if (e.l) make(e.p, e.w, DRIVE.has(e.t), false, e);
-  for (const r of map.rails) if (r.l) make(r.p, 3, false, true);
+  for (const r of map.rails) if (r.l && !r.u) make(r.p, 3, false, true);
   return list;
 }
 

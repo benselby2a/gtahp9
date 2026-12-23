@@ -4,6 +4,9 @@ import { footing } from './hills.js';
 
 export const isVinny = b => b.n === 'Vinny & Ted' || b.s?.[0] === 'Vinny & Ted';
 
+/** Has shops along it. The police station is only named once the town is up, so it never counts. */
+export const isShop = b => !!b.s && !b.police;
+
 export function areaOf(p) {
   let a = 0;
   for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) a += p[j] * p[i + 1] - p[i] * p[j + 1];
@@ -22,10 +25,10 @@ export function roadWalls(world, b, shortest = 3, reach = 20) {
     for (const s of world.roads.near(x, y, reach)) {
       const n = nearSeg(x, y, s.ax, s.ay, s.bx, s.by);
       // a shop shows its face to the street, not to the alley beside it
-      const d = n.d + (b.s && (!s.e.n || s.e.t === 'service') ? 14 : 0);
+      const d = n.d + (isShop(b) && (!s.e.n || s.e.t === 'service') ? 14 : 0);
       if (d < near && !s.lv) { near = d; road = n; seg = s; }
     }
-    if (road && b.s && (road.x - x) * out * (b.p[k + 1] - b.p[j + 1]) - (road.y - y) * out * (b.p[k] - b.p[j]) < 0.35 * len * near) near += 16;
+    if (road && isShop(b) && (road.x - x) * out * (b.p[k + 1] - b.p[j + 1]) - (road.y - y) * out * (b.p[k] - b.p[j]) < 0.35 * len * near) near += 16;
     const score = near - Math.min(len, 12) * 0.5;
     const tx = (b.p[k] - b.p[j]) / len, ty = (b.p[k + 1] - b.p[j + 1]) / len;
     walls.push({ at, score, x, y, tx, ty, nx: out * ty, ny: -out * tx, len, near, road, seg });
