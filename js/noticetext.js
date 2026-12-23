@@ -19,7 +19,8 @@ export const HELP = {
   brake: { touch: 'Hold BRAKE, or pull your thumb back, to slow for corners.', keys: 'Press {key} to slow for corners, and Space for the handbrake.' },
   camera: { touch: 'Tap the camera button to see from behind, or from above.', keys: 'Press {key} to see from behind, or from above.' },
   map: { touch: 'Tap the little map to see the whole town.', keys: 'Press {key} to see the whole town.' },
-  horn: { touch: 'Follow the blue line to St Michael’s Green.',      // there is no horn to tap keys: 'Somebody in the way? Press {key} for the horn.' },
+  // phones have no horn button
+  horn: { touch: 'Follow the blue line to St Michael’s Green.', keys: 'Somebody in the way? Press {key} for the horn.' },
   follow: 'Follow the blue line to St Michael’s Green.',
   arrive: { touch: 'Nearly there. Hold BRAKE and stop in the ring.', keys: 'Nearly there. Hold {key} and stop in the ring.' },
   getout: { touch: 'Tap Get out.', keys: 'Press {key} to get out.' },
