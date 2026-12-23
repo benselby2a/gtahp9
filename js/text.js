@@ -11,6 +11,8 @@ export const UI = {
   brake: 'BRAKE',
   close: 'Close',
   friends: 'Play with friends',
+  friendsAbout: 'Up to 4 of you in one town. Make a room, then send the others an invite.',
+  haveCode: 'Got a code from a friend?',
   alone: 'Play alone',
   create: 'Make a room',
   join: 'Join room',

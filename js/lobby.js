@@ -73,6 +73,7 @@ export function createLobby(share, play, you) {
   function enter(code) {
     profile.name = you.name;
     store.set('profile', profile);
+    $('lobby').hidden = true;
     net?.close();
     share.stop();
     room = code;
@@ -104,7 +105,12 @@ export function createLobby(share, play, you) {
     $('play').classList.add('second');
   }
 
-  $('friends').addEventListener('click', () => { $('lobby').hidden = !$('lobby').hidden; });
+  // the pop-up over the title screen
+  const open = on => { $('lobby').hidden = !on; $(on ? 'create' : 'friends').focus(); };
+  $('friends').addEventListener('click', () => open(true));
+  $('closelobby').addEventListener('click', () => open(false));
+  $('lobby').addEventListener('click', e => { if (e.target === $('lobby')) open(false); });
+  addEventListener('keydown', e => { if (e.code === 'Escape' && !$('lobby').hidden && $('select').hidden) open(false); });
   $('create').addEventListener('click', () => join(makeCode(Math.random)));
   $('joinform').addEventListener('submit', e => { e.preventDefault(); join(cleanCode(codeBox.value)); });
   codeBox.addEventListener('input', () => { codeBox.value = cleanCode(codeBox.value); });
