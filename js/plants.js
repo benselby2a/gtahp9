@@ -1,7 +1,7 @@
 // Trees, hedges, fences and garden walls: the things that can be driven into.
 import * as THREE from '../lib/three.module.min.js';
 import { rng, SEED } from './util.js';
-import { TILE, light } from './mesh.js';
+import { TILE, ROOM, light } from './mesh.js';
 import { sunlit, CASTS } from './sunlight.js';
 
 /** Hide something that has been smashed, or put it back. */
@@ -21,6 +21,7 @@ function instanced(group, geometry, material, items, breakables) {
     if (it.id !== undefined) breakables.set(it.id, { mesh, index: i, matrix: it.matrix });
   });
   mesh.computeBoundingSphere();
+  mesh.boundingSphere.radius += ROOM;
   mesh.layers.enable(CASTS.still);
   group.add(mesh);
   return mesh;

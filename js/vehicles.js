@@ -1,4 +1,5 @@
 // How cars drive and crash. Arcade physics: quick, forgiving, easy to drift. No drawing here.
+import { climb } from './hills.js';
 import { clamp, wrap } from './util.js';
 import { levelFor, surfaceAt, buildingAt, insideMap, SAPLING } from './world.js';
 
@@ -32,6 +33,7 @@ export const CRASH = {
 export const HANDLING = {
   grip: 1.3, turn: 1.12,      // times the car's own
   bite: 5,                    // m/s for full steering (7 for the computer)
+  weight: 9,                  // m/s per second that a sheer drop would give: how much hills help and hinder
 };
 
 const STEP = 0.3;              // furthest anything moves between collision checks
@@ -72,6 +74,7 @@ function drive(world, c, control, dt) {
     if (f > 0.5) f = Math.max(0, f + s.brake * t * dt);
     else if (f > -s.reverse) f += s.accel * 0.7 * t * dt;
   }
+  if (c.driver === 'player' && !c.lv && !world.map.flat) f -= HANDLING.weight * climb(c.x, c.y, c.a) * dt;
   if (!t) f -= Math.sign(f) * Math.min(Math.abs(f), (c.driver ? 1.5 : 7) * dt);   // parked cars have the brake on
   f *= 1 - (soft ? 0.6 * (1 - s.offroad) : 0.02) * dt;
   if (f > top) f = Math.max(top, f - 12 * dt);

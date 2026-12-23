@@ -1,7 +1,7 @@
 // Christmas, from December to Twelfth Night: strings of lights over the shopfronts and a tree
 // in each part of town. For show only: you can walk and drive through the trees.
 import * as THREE from '../lib/three.module.min.js';
-import { TILE } from './mesh.js';
+import { TILE, ROOM, above } from './mesh.js';
 import { shapes, material } from './shapes.js';
 import { frontWall } from './buildings.js';
 import { buildingAt, roadAt } from './world.js';
@@ -47,7 +47,8 @@ export function createXmas(scene, game) {
     const n = Math.floor(w.len / STRING.gap), height = Math.min(STRING.height, b.h - 0.4);
     for (let i = 0; i <= n; i++) {
       const along = (i / (n || 1) - 0.5) * (w.len - 0.4), swag = Math.abs(Math.sin((along / STRING.span) * Math.PI));
-      bulbs.push({ x: w.x + w.tx * along + w.nx * STRING.out, h: height - STRING.sag * swag, y: w.y + w.ty * along + w.ny * STRING.out });
+      const x = w.x + w.tx * along + w.nx * STRING.out, y = w.y + w.ty * along + w.ny * STRING.out;
+      bulbs.push({ x, h: height - STRING.sag * swag + above(w.at, x, y), y });
     }
   }
   const { pois } = world.map, geometry = treeShape();
@@ -81,6 +82,7 @@ export function createXmas(scene, game) {
         mesh.setColorAt(i, colour.set(BULBS[i % BULBS.length]));
       });
       mesh.computeBoundingSphere();
+      mesh.boundingSphere.radius += ROOM;
       scene.add(mesh);
       if (look === glow) { mesh.renderOrder = 60; halos.push(mesh); }
     }

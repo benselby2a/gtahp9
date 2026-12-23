@@ -157,6 +157,7 @@ export function shapes(fine = 1, madeOf = () => KIND.plain) {
       g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
       g.computeBoundingSphere();
+      g.boundingSphere.radius += 12;      // hills lift things
       return g;
     },
   };

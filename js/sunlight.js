@@ -3,6 +3,7 @@
 // small one drawn every frame.
 import * as THREE from '../lib/three.module.min.js';
 import { VERTEX, HEAD, COLOUR } from './surfaces.js';
+import { onHills, hills } from './hillshader.js';
 import { sunAt } from './daynight.js';
 
 export const SKY = { low: 0xcfe6f2, high: 0x5fa8e0 };
@@ -16,7 +17,7 @@ const PAINTED = new THREE.Vector3(-0.6, 1, -0.8).multiplyScalar(1 / Math.hypot(0
 const uniforms = {
   sunDir: { value: PAINTED.clone() }, sunOn: { value: new THREE.Vector4(1, 0, 0, 1) },
   shadeHue: { value: new THREE.Color().setRGB(0.4, 0.47, 0.62) }, skyLow: { value: new THREE.Color(SKY.low) }, skyHigh: { value: new THREE.Color(SKY.high) },
-  wideTo: { value: new THREE.Matrix4() }, nearTo: { value: new THREE.Matrix4() }, wideMap: { value: null }, nearMap: { value: null },
+  wideTo: { value: new THREE.Matrix4() }, nearTo: { value: new THREE.Matrix4() }, wideRise: { value: 0 }, wideMap: { value: null }, nearMap: { value: null },
 };
 
 /** Puts a material in the sun. town: walls and ground, which have no shading of their own. */
@@ -25,6 +26,7 @@ export function sunlit(material, town = false) {
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying highp vec3 vAt;\nvarying highp vec3 vFace;').replace('#include <project_vertex>', VERTEX);
+    onHills(shader);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <color_fragment>', COLOUR);
   };
   material.customProgramCacheKey = () => 'sunlit';
@@ -37,8 +39,9 @@ export const smudge = new THREE.MeshBasicMaterial({ color: 0x000000, transparent
 /** Draws something that isn't in the town, such as a portrait, with no sun or shadows on it. */
 export function withoutSun(draw) {
   const { sunOn, wideMap, nearMap } = uniforms, was = sunOn.value, maps = [wideMap.value, nearMap.value];
-  sunOn.value = new THREE.Vector4(); wideMap.value = nearMap.value = null;
+  sunOn.value = new THREE.Vector4(); wideMap.value = nearMap.value = null; hills.hillOn.value = 0;
   draw();
+  hills.hillOn.value = 1;
   sunOn.value = was; [wideMap.value, nearMap.value] = maps;
 }
 
@@ -56,7 +59,7 @@ export function createSun(renderer, scene) {
   };
   const wide = make(WIDE, CASTS.still), near = make(NEAR, CASTS.moving);
   uniforms.wideMap.value = wide.target.depthTexture; uniforms.nearMap.value = near.target.depthTexture;
-  const dir = new THREE.Vector3(), drawn = { x: 1e9, y: 0, dir: new THREE.Vector3() }, at = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(), out = new THREE.Vector3();
+  const dir = new THREE.Vector3(), drawn = { x: 1e9, y: 0, base: 0, dir: new THREE.Vector3() }, at = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(), out = new THREE.Vector3();
   let real = true, stale = true;
 
   function cast(map, x, z, to) {
@@ -99,9 +102,10 @@ export function createSun(renderer, scene) {
       scene.overrideMaterial = black; scene.background = null; scene.fog = null;
       if (stale || Math.hypot(view.x - drawn.x, view.y - drawn.y) > WIDE.step || drawn.dir.angleTo(dir) > TURN) {
         stale = false;
-        drawn.x = view.x; drawn.y = view.y; drawn.dir.copy(dir);
+        drawn.x = view.x; drawn.y = view.y; drawn.dir.copy(dir); drawn.base = hills.hillBase.value;
         cast(wide, view.x, view.y, uniforms.wideTo.value);
       }
+      uniforms.wideRise.value = hills.hillBase.value - drawn.base;
       // the wide map is up to TURN behind: the small one keeps in step with it
       dir.copy(drawn.dir);
       cast(near, view.x, view.y, uniforms.nearTo.value);

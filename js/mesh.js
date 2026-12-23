@@ -3,8 +3,11 @@
 // build the plain town at the start and the close-up detail later.
 import * as THREE from '../lib/three.module.min.js';
 import { KIND } from './surfaces.js';
+import { hill } from './hills.js';
 
 export const TILE = 220;
+/** Added to the size of things when asking whether they are in the picture: hills lift them. */
+export const ROOM = 30;
 
 export class Tiles {
   constructor() { this.tiles = new Map(); }
@@ -19,8 +22,13 @@ export const list = layer => ({ layer, pos: [], col: [] });
 
 const tmp = new THREE.Color();
 let kind = KIND.plain;
+let stand = null;
 /** What everything drawn inside is made of. */
 export function as(what, draw) { const was = kind; kind = what; draw(); kind = was; }
+/** Everything drawn inside keeps level on a slope, as if the ground were at height h all round. */
+export function level(h, draw) { const was = stand; stand = h; draw(); stand = was; }
+/** How much higher a level thing standing at h is than the ground at x, z. */
+export const above = (h, x, z) => h - hill(x, z);
 
 export const shaded = (hex, k) => tmp.setHex(hex).multiplyScalar(k).getHex();
 
@@ -28,7 +36,7 @@ export function tri(t, a, b, c, colour, shade = 1) {
   if (!t) return;
   tmp.setHex(colour).multiplyScalar(shade);
   const r = Math.min(255, tmp.r * 255 + 0.5), g = Math.min(255, tmp.g * 255 + 0.5), bl = Math.min(255, tmp.b * 255 + 0.5);
-  for (const v of [a, b, c]) { t.pos.push(v[0], v[1], v[2]); t.col.push(r, g, bl, kind); }
+  for (const v of [a, b, c]) { t.pos.push(v[0], stand === null ? v[1] : v[1] + stand - hill(v[0], v[2]), v[2]); t.col.push(r, g, bl, kind); }
 }
 // every face is double-sided, so winding never matters
 export const quad = (t, a, b, c, d, colour, shade) => { tri(t, a, b, c, colour, shade); tri(t, a, c, d, colour, shade); };
@@ -124,11 +132,54 @@ function facing(pos) {
   return out;
 }
 
-export function geometry(t) {
+const SAG = 0.12;            // metres a flat piece of ground may miss the hill by
+/** Whether a straight edge would leave the hill. A very long one can cross a valley and come out level. */
+function sags(a, b, d) {
+  if (d < 12) return false;
+  if (d > 90) return true;
+  const off = k => Math.abs(hill(a[0] + (b[0] - a[0]) * k, a[2] + (b[2] - a[2]) * k) - a[3] - (b[3] - a[3]) * k);
+  return Math.max(off(0.25), off(0.5), off(0.75)) > SAG;
+}
+const area = ([a, b, c]) => Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0])) / 2;
+/** Cuts big pieces of ground up small enough to follow the hills. */
+function drape(t) {
+  const pos = [], col = [], todo = [];
+  for (let i = 0; i < t.pos.length; i += 9) {
+    const c = t.col.slice(i / 9 * 12, i / 9 * 12 + 4);
+    todo.push([0, 3, 6].map(k => [t.pos[i + k], t.pos[i + k + 1], t.pos[i + k + 2], hill(t.pos[i + k], t.pos[i + k + 2])]));
+    while (todo.length) {
+      const p = todo.pop();
+      // each side decides for itself, so that the piece next door cuts it in the same place: no cracks
+      const cut = [0, 1, 2].map(k => {
+        const a = p[k], b = p[(k + 1) % 3];
+        if (!sags(a, b, Math.hypot(a[0] - b[0], a[2] - b[2]))) return null;
+        const x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2;
+        return [x, (a[1] + b[1]) / 2, z, hill(x, z)];
+      });
+      const n = cut.filter(Boolean).length;
+      if (n && area(p) > 0.01) {
+        // turned so that the uncut side comes last, or the only cut one first
+        const r = n === 1 ? cut.findIndex(Boolean) : n === 2 ? (cut.findIndex(m => !m) + 1) % 3 : 0;
+        const [a, b, d] = [p[r], p[(r + 1) % 3], p[(r + 2) % 3]], [m, o, q] = [cut[r], cut[(r + 1) % 3], cut[(r + 2) % 3]];
+        if (n === 1) todo.push([a, m, d], [m, b, d]);
+        else if (n === 2) todo.push([m, b, o], [a, m, o], [a, o, d]);
+        else todo.push([a, m, q], [m, b, o], [q, o, d], [m, o, q]);
+        continue;
+      }
+      for (const v of p) { pos.push(v[0], v[1], v[2]); col.push(...c); }
+    }
+  }
+  return { ...t, pos, col };
+}
+
+/** ground: whether it lies on the hills, and has to bend with them. */
+export function geometry(t, ground = false) {
+  if (ground) t = drape(t);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(t.pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(t.col), 4, true));
   g.setAttribute('normal', new THREE.BufferAttribute(facing(t.pos), 4, true));
   g.computeBoundingSphere();
+  g.boundingSphere.radius += ROOM;
   return g;
 }

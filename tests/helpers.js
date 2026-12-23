@@ -18,7 +18,7 @@ export async function run(label) {
 
 /** An empty patch of world, so handling can be tested on its own. */
 export function flatWorld(createWorld, extra = {}) {
-  return createWorld({ bound: [-500, -500, 500, -500, 500, 500, -500, 500], nodes: [], edges: [], buildings: [],
+  return createWorld({ flat: true, bound: [-500, -500, 500, -500, 500, 500, -500, 500], nodes: [], edges: [], buildings: [],
     points: [], lines: [], rails: [], closures: [], pois: {}, ...extra,
     areas: [{ k: 'paved', p: [-500, -500, 500, -500, 500, 500, -500, 500] }] });
 }

@@ -1,6 +1,6 @@
 // Nightfall: a blue wash over the picture, then the lights drawn on top of it.
 import * as THREE from '../lib/three.module.min.js';
-import { TILE } from './mesh.js';
+import { TILE, ROOM } from './mesh.js';
 import { hourAt, darkness } from './daynight.js';
 import { rng, SEED } from './util.js';
 import { settings } from './settings.js';
@@ -25,6 +25,7 @@ export function createNight(scene, camera, town, game) {
   const wash = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
     blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthTest: false, depthWrite: false, fog: false,
   }));
+  wash.material.defines = { FLAT: '' };
   wash.renderOrder = 50;
   wash.position.z = -6;
   camera.add(wash);
@@ -44,6 +45,7 @@ export function createNight(scene, camera, town, game) {
     // under the end of the arm, towards the road
     list.forEach((l, i) => mesh.setMatrixAt(i, m.makeTranslation(l.x + Math.sin(l.a) * 1.6, 0.15, l.y - Math.cos(l.a) * 1.6)));
     mesh.computeBoundingSphere();
+    mesh.boundingSphere.radius += ROOM;
     mesh.renderOrder = 60;
     scene.add(mesh);
     pools.push(mesh);
@@ -58,6 +60,7 @@ export function createNight(scene, camera, town, game) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.computeBoundingSphere();
+    g.boundingSphere.radius += ROOM;
     const m = new THREE.Mesh(g, windowGlow);
     m.renderOrder = 60;
     scene.add(m);

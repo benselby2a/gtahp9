@@ -3,7 +3,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { shapes, material } from './shapes.js';
 import { CASTS } from './sunlight.js';
-import { TILE } from './mesh.js';
+import { TILE, ROOM } from './mesh.js';
 import { heightAt } from './deckheight.js';
 
 const MODELS = {
@@ -46,6 +46,7 @@ export function createStreet(scene, town, game) {
       if (it.id) town.breakables.set(it.id, { mesh, index: i, matrix: it.matrix });
     });
     mesh.computeBoundingSphere();
+    mesh.boundingSphere.radius += ROOM;
     mesh.layers.enable(CASTS.still);
     scene.add(mesh);
   }

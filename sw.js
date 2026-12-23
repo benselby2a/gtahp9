@@ -8,7 +8,7 @@ const FILES = [
   'icons/favicon-32.png', 'icons/favicon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png',
   ...('animals armoury art audio bigcars bubbles buildings cars characters charscreen portrait screen chatter damage daynight drivers fair figures folkview friends furniture fxview game ground hud '
     + 'input lobby loose main mesh missiondata missions net night pavements people pigeons pilot places plants police protocol puddles quality reactions render rescue roads roofs route5k save shapes share sharefolk '
-    + 'sharetraffic skids smooth signs stack sunlight surfaces modedata engines mapmarks camera deckheight treedata buildingstyle resume routeline scenery xmas settings settingsview savepanel help folktext noticetext landmarks shop shophud modehud modes story storyhud storytext storyview streetview shopsigns text town townsfolk traffic trafficview trains trainview trouble troublehud troubleview units update util vehicles version wake wanted weaponmodels weapons world')
+    + 'sharetraffic skids smooth signs stack sunlight surfaces hills hilldata hillshader terrain modedata engines mapmarks camera deckheight treedata buildingstyle resume routeline scenery xmas settings settingsview savepanel help folktext noticetext landmarks shop shophud modehud modes story storyhud storytext storyview streetview shopsigns text town townsfolk traffic trafficview trains trainview trouble troublehud troubleview units update util vehicles version wake wanted weaponmodels weapons world')
     .split(' ').map(name => `js/${name}.js`),
 ];
 const PATIENCE = 4000;          // on a poor signal, use the saved copy rather than wait

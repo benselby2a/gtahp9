@@ -1,7 +1,8 @@
 // The places you would know: the church, the station, the Town Hall, Bekonscot, the film school
 // and Vinny & Ted. Extra drawing on top of their buildings; nothing here gets in your way.
 import { rng, SEED, inPoly, nearSeg } from './util.js';
-import { quad, tri, disc, ribbon, block, box, fill } from './mesh.js';
+import { quad, tri, disc, ribbon, block, box, fill, level } from './mesh.js';
+import { footing } from './hills.js';
 import { L } from './ground.js';
 import { frontWall, roadWalls, isVinny } from './buildings.js';
 import { roadAt, buildingAt } from './world.js';
@@ -232,10 +233,12 @@ export function addLandmarks(tiles, world) {
   const on = (x, y) => tiles.get(x, y, L.walls);
   const named = name => map.buildings.find(b => b.n === name);
   const nave = named('St Mary and All Saints'), hall = named('Town Hall'), school = named('Main Stage / Admin'), pub = map.buildings.find(isVinny);
-  if (nave) church(on(nave.p[0], nave.p[1]), world, nave);
-  if (hall) townHall(on(hall.p[0], hall.p[1]), world, hall);
-  if (school) studios(on(school.p[0], school.p[1]), world, school);
-  if (pub) vinny(on(pub.p[0], pub.p[1]), world, pub);
+  // each stands level, whatever the ground does
+  const flat = (b, draw) => level(footing(b.p).at, () => draw(on(b.p[0], b.p[1]), world, b));
+  if (nave) flat(nave, church);
+  if (hall) flat(hall, townHall);
+  if (school) flat(school, studios);
+  if (pub) flat(pub, vinny);
   if (pois.station) station(on(pois.station.x, pois.station.y), world, pois.station);
   if (pois.bekonscot) bekonscot(on(pois.bekonscot.x, pois.bekonscot.y), map, random);
 }

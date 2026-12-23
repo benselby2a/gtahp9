@@ -17,4 +17,6 @@ Multiplayer runs on the Cloudflare Worker `gtahp9` (`wrangler.jsonc`).
 
 Map data © OpenStreetMap contributors, ODbL, via Overture Maps.
 
+Heights of the ground: Terrain Tiles on AWS (Mapzen), from Environment Agency laser surveys © Environment Agency, Open Government Licence v3, and EU-DEM, produced using Copernicus data and information funded by the European Union.
+
 Tree heights © Meta and World Resources Institute, Global Canopy Height Maps, CC BY 4.0.

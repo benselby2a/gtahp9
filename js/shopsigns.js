@@ -1,6 +1,7 @@
 // Shop signs: a sloped fascia fixed over the front of each building, in that business's colours
 // and style of lettering (no logos). Sloped, so it can be read from above.
 import * as THREE from '../lib/three.module.min.js';
+import { above } from './mesh.js';
 
 const SANS = "'Trebuchet MS', system-ui, sans-serif", PLAIN = 'Arial, Helvetica, sans-serif',
   SERIF = "Georgia, 'Times New Roman', serif", SCRIPT = "'Brush Script MT', 'Snell Roundhand', cursive";
@@ -101,6 +102,7 @@ export function shopSign(text, wall, high) {
   map.colorSpace = THREE.SRGBColorSpace;
   const side = new THREE.MeshBasicMaterial({ color: new THREE.Color(style.board).multiplyScalar(0.55) });
   const front = new THREE.MeshBasicMaterial({ map });
+  side.defines = front.defines = { RIGID: '' };
   // two draws a sign, not six: there are hundreds of them
   const board = new THREE.BoxGeometry(wide, DEEP, 0.22);
   board.clearGroups();
@@ -112,7 +114,7 @@ export function shopSign(text, wall, high) {
   mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
     new THREE.Vector3(ny, 0, -nx), new THREE.Vector3(-nx * cos, sin, -ny * cos), new THREE.Vector3(nx * sin, cos, ny * sin)));
   const top = Math.max(3.1, Math.min(3.8, high * 0.75)), out = 0.1 + DEEP * cos / 2;
-  mesh.position.set(x + nx * out, top - DEEP * sin / 2, y + ny * out);
+  mesh.position.set(x + nx * out, top - DEEP * sin / 2 + above(wall.at, x + nx * out, y + ny * out), y + ny * out);
 
   // The top of the lettering is always towards the roof, to be read from the street.
   return {
@@ -123,6 +125,7 @@ export function shopSign(text, wall, high) {
 
 const HANG = { wide: 1.35, deep: 0.95, dots: 96, thick: 0.08 };
 const iron = new THREE.MeshBasicMaterial({ color: 0x2b2a30 });
+iron.defines = { RIGID: '' };
 const hangBox = new THREE.BoxGeometry(HANG.wide, HANG.deep, HANG.thick), bar = new THREE.BoxGeometry(HANG.wide + 0.2, 0.06, 0.06);
 hangBox.clearGroups();
 hangBox.addGroup(0, 24, 0);
@@ -132,8 +135,9 @@ export function hangingSign(text, wall, high) {
   const map = new THREE.CanvasTexture(face(text, HANG.wide, HANG.deep, HANG.dots).canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   const front = new THREE.MeshBasicMaterial({ map }), mesh = new THREE.Mesh(hangBox, [iron, front]), arm = new THREE.Mesh(bar, iron);
+  front.defines = { RIGID: '' };
   const y = Math.max(3, Math.min(4.6, high - 0.7)), out = 0.25 + HANG.wide / 2;
-  mesh.position.set(wall.x + wall.nx * out, y, wall.y + wall.ny * out);
+  mesh.position.set(wall.x + wall.nx * out, y + above(wall.at, wall.x + wall.nx * out, wall.y + wall.ny * out), wall.y + wall.ny * out);
   mesh.rotation.y = -Math.atan2(wall.ny, wall.nx);
   arm.position.set(-0.1, HANG.deep / 2 + 0.05, 0);
   mesh.add(arm);

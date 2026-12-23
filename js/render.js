@@ -29,6 +29,7 @@ import { createSun } from './sunlight.js';
 import { hourAt, daytime } from './daynight.js';
 import { TRAFFIC } from './traffic.js';
 import { settings } from './settings.js';
+import { rise } from './terrain.js';
 import { lerp, wrap, clamp } from './util.js';
 import { buildingAt } from './world.js';
 import { SHOUTS, ARGUE, JACKED, YIELD } from './text.js';
@@ -225,7 +226,11 @@ export function createRenderer(canvas, game) {
   /** The spot on the ground under a point on the screen, or null. */
   function groundAt(sx, sy) {
     ray.setFromCamera(new THREE.Vector2(sx / innerWidth * 2 - 1, 1 - sy / tall() * 2), camera);
-    return ray.ray.intersectPlane(ground, point) ? { x: point.x, y: point.z } : null;
+    ground.constant = 0;
+    if (!ray.ray.intersectPlane(ground, point)) return null;
+    // the land there may be higher or lower than here: a few goes find it
+    for (let i = 0; i < 4; i++) { ground.constant = -rise(point.x, point.z); if (!ray.ray.intersectPlane(ground, point)) return null; }
+    return { x: point.x, y: point.z };
   }
 
   setQuality(0);

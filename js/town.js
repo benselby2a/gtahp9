@@ -6,7 +6,8 @@ import { DRIVE } from './world.js';
 import { DECK_Y, surveyDecks, deckHeight } from './deckheight.js';
 import { TILE, Tiles, list, quad, ribbon, dashes, block, fill, geometry } from './mesh.js';
 import { sunlit, CASTS } from './sunlight.js';
-import { L, groundBase, groundIndex, groundDetail } from './ground.js';
+import { addTerrain } from './terrain.js';
+import { L, COLOURS, groundBase, groundIndex, groundDetail } from './ground.js';
 import { building } from './buildings.js';
 import { addLandmarks } from './landmarks.js';
 import { addTrees, addBarriers } from './plants.js';
@@ -21,6 +22,7 @@ export function buildTown(world) {
   surveyDecks(world);
   const tiles = new Tiles(), group = new THREE.Group();
   groundBase(tiles, map);
+  addTerrain(group, COLOURS.grass);
 
   // shadows lie on the ground, cast to the south-east
   for (const b of map.buildings) {
@@ -66,12 +68,12 @@ export function buildTown(world) {
     }
   }
 
-  const flatMat = sunlit(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, depthTest: false, depthWrite: false }), true);
-  const shadowMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, depthTest: false, depthWrite: false, opacity: 0.18, blending: THREE.CustomBlending });
+  const flatMat = sunlit(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, depthWrite: false }), true);
+  const shadowMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, depthWrite: false, opacity: 0.18, blending: THREE.CustomBlending });
   const solidMat = sunlit(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), true);
   const meshOf = t => {
     const ground = t.layer < L.walls;
-    const mesh = new THREE.Mesh(geometry(t), t.layer === L.shadow ? shadowMat : ground ? flatMat : solidMat);
+    const mesh = new THREE.Mesh(geometry(t, ground), t.layer === L.shadow ? shadowMat : ground ? flatMat : solidMat);
     mesh.renderOrder = ground ? t.layer - 20 : 0;
     mesh.matrixAutoUpdate = false;
     if (t.layer === L.walls) mesh.layers.enable(CASTS.still);

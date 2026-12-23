@@ -5,7 +5,7 @@
 - Real business names on shopfronts, small ones included, several to a long building; home-run ones are not named (`tools/build_map.py`). Hanging signs name each shop again, and about 100 more that had no room (`b.u`).
 - Sound (generated): engines, skids, crashes, horns, sirens. No radio (user: only worth it with a real station).
 - Pedestrians are only created or removed beyond what you can see (further when driving), and keep mostly to side streets.
-- Cloud shadows, smoke, leaves; Christmas lights and trees (1 Dec to 6 Jan).
+- Real hills: the rules stay flat, and the shader lifts everything as it is drawn (`js/hills.js`, `js/hillshader.js`; heights from `tools/build_hills.py`, smoothed). Only your own car feels them (`HANDLING.weight`).
 - Landmarks: church tower and graveyard, station canopies and footbridge, Town Hall, Bekonscot, film school, Vinny & Ted.
 - Settings (title screen and big map): volume, wheel or buttons, left-handed, reduced motion, colour-safe markers, key bindings, and the saved game on its own page.
 - One character each, made at the first Start or New game (`js/charscreen.js`): name, hair, colours, trait. Friends see it; traits are off in races and cops and robbers. Hair and clothes change in Settings.
@@ -17,7 +17,7 @@
 - Camera button (C) swaps between above and behind you (`js/camera.js`); bridges climb (`js/deckheight.js`). Models are smooth-shaded (`turned`, `ball`, `soft` in `js/shapes.js`): about 8,000 triangles a car, 6,000 a person; crowds and far trees less.
 - The offline copy (`sw.js`) checks every file against `files.json` (written by the commit hook) and fetches only what changed.
 - 70,000 trees: real ones from a satellite tree-height map (`tools/build_trees.py`), plus thick verges outside the Old and New Towns (`VERGES`, `VERGE_TOWN` in `js/world.js`).
-- Look: sun, shadows and shine (`js/sunlight.js`, `js/surfaces.js`); `LEVELS` in `js/render.js` drops shadows, then textures, on slow phones. Traffic thins at night (`TRAFFIC.night`).
+- Look: cloud shadows, smoke, leaves, Christmas lights (1 Dec to 6 Jan); sun, shadows and shine (`js/sunlight.js`, `js/surfaces.js`); `LEVELS` in `js/render.js` drops shadows, then textures, on slow phones. Traffic thins at night (`TRAFFIC.night`).
 - Buildings follow their area's look (`js/buildingstyle.js`); roofs are worked out from the outline (`js/roofs.js`). Surveyed ones (Environment Agency LIDAR, `b.r`) wait on its site, which refuses us (429).
 - Both maps mark new missions (not ones you've done), side jobs, races and games; tap the big map to set a waypoint; a blue road line leads to it, or to the mission's next place; Cops and robbers can be started from its mark.
 - Driving jobs, races and cops and robbers fail (or put you out) if your car is destroyed.

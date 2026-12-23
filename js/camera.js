@@ -1,11 +1,12 @@
-// The camera: looking down from above, or riding behind you. Also the sky, the haze and the
-// grass to the horizon, which only the view from behind can see.
+// The camera: looking down from above, or riding behind you. Also the sky and the haze,
+// which only the view from behind can see.
 import { tall } from './screen.js';
 import * as THREE from '../lib/three.module.min.js';
 import { SKY } from './sunlight.js';
 import { speedOf } from './vehicles.js';
 import { buildingAt } from './world.js';
 import { heightAt } from './deckheight.js';
+import { rise, standAt } from './terrain.js';
 import { COLOURS } from './ground.js';
 import { settings } from './settings.js';
 import { lerp, wrap } from './util.js';
@@ -33,16 +34,14 @@ export function createCamera(scene, game) {
   camera.rotation.x = -Math.PI / 2;
   const view = { span: 40, x: game.person.x, y: game.person.y, shake: 0, level: 0, yaw: 0, tilt: 0, chase: false };
   const above = new THREE.Color(COLOURS.grass), haze = new THREE.Fog(SKY.low, 100, 300);
-  const sky = createSky(), grass = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: COLOURS.grass, depthTest: false, depthWrite: false }));
-  grass.renderOrder = -90;
-  scene.add(sky, grass);
+  const sky = createSky();
+  scene.add(sky);
   let room = 9, rush = 0, stoop = 0;
 
   function swap(chase) {
     view.chase = chase;
     game.chase = chase;                 // so that nobody turns up in plain sight
-    sky.visible = grass.visible = chase;
+    sky.visible = chase;
     scene.background = chase ? null : above;
     scene.fog = chase ? haze : null;
     lens();
@@ -120,10 +119,12 @@ export function createCamera(scene, game) {
     const low = leafy(x, y, -fx, -fy, room) ? 1 : 0;
     stoop = fresh ? low : lerp(stoop, low, Math.min(1, dt * 3));
     const lift = lerp(up + (far - room) * 0.45, BEHIND.under, stoop), jog = () => (Math.random() - 0.5) * view.shake * 0.3;
-    camera.position.set(x - fx * room + jog(), view.floor + lift + jog(), y - fy * room + jog());
-    const reach = room + s.ahead;
+    // it follows the road: down over the brow of a hill, and never into the bank behind
+    const reach = room + s.ahead, behindYou = rise(x - fx * room, y - fy * room), before = rise(x + fx * s.ahead, y + fy * s.ahead);
+    const stand = Math.max(lift - before * 0.7, behindYou + Math.min(lift, 1.4));
+    camera.position.set(x - fx * room + jog(), view.floor + stand + jog(), y - fy * room + jog());
     camera.rotation.y = view.yaw;
-    camera.rotation.x = -Math.atan2(lift - s.look, reach);
+    camera.rotation.x = -Math.atan2(stand - s.look - before, reach);
     const quick = car && !settings.still ? Math.min(1, speedOf(car) / 35) : 0;
     const was = rush;
     rush = lerp(rush, quick, Math.min(1, dt * 2));
@@ -134,7 +135,6 @@ export function createCamera(scene, game) {
     view.lx = view.ly = 0;
     game.facing = Math.atan2(fy, fx);
     sky.position.copy(camera.position);
-    grass.position.set(x, 0, y);
   }
 
   swap(false);
@@ -144,6 +144,7 @@ export function createCamera(scene, game) {
     update(x, y, me, car, heading, dt) {
       const chase = settings.view === 'chase', fresh = chase !== view.chase;
       if (fresh) { swap(chase); if (!chase) view.span = 24; }
+      standAt(x, y);
       view.shake = settings.still ? 0 : view.shake * Math.exp(-dt * 6);
       if (chase) behind(x, y, me, car, heading, dt, fresh || Math.hypot(x - (view.wasX ?? x), y - (view.wasY ?? y)) > 20);
       else overhead(x, y, car, heading, dt);
@@ -163,8 +164,10 @@ function createSky() {
   dome.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const back = new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, ...plain }));
   back.renderOrder = -100;
+  back.material.defines = { FLAT: '' };
   group.add(back);
   const white = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, ...plain }), grey = new THREE.MeshBasicMaterial({ color: 0xe3edf4, side: THREE.DoubleSide, ...plain });
+  white.defines = grey.defines = { FLAT: '' };
   const puff = new THREE.CircleGeometry(1, 14);
   for (let i = 0; i < 9; i++) {
     const cloud = new THREE.Group(), a = i / 9 * Math.PI * 2 + (i % 3) * 0.2, up = 14 + (i * 7) % 19, size = 3 + (i * 5) % 4;

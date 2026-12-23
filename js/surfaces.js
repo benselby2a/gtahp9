@@ -7,23 +7,23 @@ export const KIND = { brick: 1, render: 2, tiles: 3, grass: 4, tarmac: 5, paving
 export const VERTEX = `
 #include <project_vertex>
 {
-  vec4 at4 = vec4(transformed, 1.0);
   vec3 facing = normal;
   #ifdef USE_INSTANCING
-    at4 = instanceMatrix * at4;
     facing = mat3(instanceMatrix) * facing;
   #endif
-  vAt = (modelMatrix * at4).xyz;
+  vAt = lifted.xyz;
   vFace = mat3(modelMatrix) * facing;
 }`;
 
 export const HEAD = `
 varying highp vec3 vAt;
 varying highp vec3 vFace;
+varying highp vec2 vSlope;
 uniform highp vec3 sunDir;
 uniform vec3 shadeHue, skyLow, skyHigh;
 uniform vec4 sunOn;          // how strong; the wide shadows; the close ones; textures
 uniform highp mat4 wideTo, nearTo;
+uniform highp float wideRise;     // how much higher you stand than when the wide map was drawn
 uniform highp sampler2DShadow wideMap, nearMap;
 
 float hash(highp vec2 p) {
@@ -96,16 +96,17 @@ float kind = 255.0;
   highp vec3 look = vAt - cameraPosition;
   float px = max(length(dFdx(vAt)), length(dFdy(vAt)));
   vec3 n = normalize(vFace + vec3(0.0, 1e-5, 0.0));
-  if (dot(n, look) > 0.0) n = -n;
+  // seen from behind? On a hill the ground leans, and may be above your eye without being overhead
+  if (dot(n - n.y * vec3(vSlope.x, 0.0, vSlope.y), look) > 0.03 * length(look)) n = -n;
   float ndl = dot(n, sunDir);
-  highp vec3 off = vAt + n * 0.14;
+  highp vec3 off = vAt + n * 0.14 + vec3(0.0, wideRise, 0.0);
   float open = 1.0;
   if (sunOn.y > 0.0) open = sunny(wideMap, wideTo, off, 1.0 / 2048.0);
   if (sunOn.z > 0.0) open = min(open, sunny(nearMap, nearTo, vAt + n * 0.09, 1.0 / 1024.0));
   if (sunOn.w > 0.0 && kind < 6.5) diffuseColor.rgb *= grain(kind, vAt, n, px);
   #ifdef TOWN
     float sun = open * smoothstep(0.0, 0.25, ndl);
-    vec3 lit = mix(shadeHue * (0.9 + 0.2 * n.y), vec3(n.y > 0.95 ? 1.0 : 0.72 + 0.34 * ndl), sun);
+    vec3 lit = mix(shadeHue * (0.9 + 0.2 * n.y), vec3(n.y > 0.95 ? clamp(1.0 - dot(vSlope, sunDir.xz) * 1.6, 0.7, 1.25) : 0.72 + 0.34 * ndl), sun);
     diffuseColor.rgb *= mix(vec3(0.8 + 0.2 * n.y), lit, sunOn.x);
   #else
     float sun = mix(1.0, open, smoothstep(0.0, 0.2, ndl));      // the model has its own shading already

@@ -2,7 +2,8 @@
 // plain version made at the start and the detail added later always agree.
 import { rng, SEED, inPoly, nearSeg } from './util.js';
 import { styleOf } from './buildingstyle.js';
-import { as, tri, quad, fill, disc, ribbon, box, block, shaded } from './mesh.js';
+import { footing } from './hills.js';
+import { as, level, above, tri, quad, fill, disc, ribbon, box, block, shaded } from './mesh.js';
 import { KIND } from './surfaces.js';
 import { wingsOf, wingRoof } from './roofs.js';
 
@@ -34,7 +35,7 @@ function clip(p, f) {
 
 /** The middle of each wall long enough, the one that best faces a road first. */
 export function roadWalls(world, b, shortest = 3) {
-  const walls = [];
+  const walls = [], { at } = footing(b.p);
   const out = areaOf(b.p) > 0 ? 1 : -1;
   for (let k = 0, j = b.p.length - 2; k < b.p.length; j = k, k += 2) {
     const len = Math.hypot(b.p[k] - b.p[j], b.p[k + 1] - b.p[j + 1]);
@@ -47,7 +48,7 @@ export function roadWalls(world, b, shortest = 3) {
     }
     const score = near - Math.min(len, 12) * 0.5;
     const tx = (b.p[k] - b.p[j]) / len, ty = (b.p[k + 1] - b.p[j + 1]) / len;
-    walls.push({ score, x, y, tx, ty, nx: out * ty, ny: -out * tx, len, near, road });
+    walls.push({ at, score, x, y, tx, ty, nx: out * ty, ny: -out * tx, len, near, road });
   }
   return walls.sort((a, c) => a.score - c.score);
 }
@@ -176,6 +177,10 @@ function bunting(t, w, y) {
  * out: { walls, windows, trim, fine }, any of them missing. world is only needed for detail.
  */
 export function building(out, world, b, index) {
+  const { at, drop } = footing(b.p);
+  level(at, () => build(out, world, b, index, at, drop));
+}
+function build(out, world, b, index, at, drop) {
   const random = rng(SEED + 7001 + index);
   const pick = list => list[Math.floor(random() * list.length)];
   const p = b.p, winding = areaOf(p) > 0 ? 1 : -1, size = Math.abs(areaOf(p)), vinny = isVinny(b);
@@ -236,7 +241,7 @@ export function building(out, world, b, index) {
     const pts = cuts.map(c => [ax + (bx - ax) * c, az + (bz - az) * c]);
     for (let k = 0; k + 1 < pts.length; k++) {
       const [cx, cz] = pts[k], [dx, dz] = pts[k + 1];
-      as(wallKind, () => quad(out.walls, [cx, 0, cz], [dx, 0, dz], [dx, wallTop(dx, dz), dz], [cx, wallTop(cx, cz), cz], wall));
+      as(wallKind, () => quad(out.walls, [cx, -drop, cz], [dx, -drop, dz], [dx, wallTop(dx, dz), dz], [cx, wallTop(cx, cz), cz], wall));
       // the eaves stick out a little, which outlines the roof from above
       if (pitched && !wings) quad(out.trim, [cx, top(cx, cz), cz], [dx, top(dx, dz), dz], [dx + nx * 0.3, top(dx, dz) - 0.06, dz + nz * 0.3], [cx + nx * 0.3, top(cx, cz) - 0.06, cz + nz * 0.3], vinny ? VINNY.cream : shaded(roof, 0.62));
     }
@@ -265,7 +270,7 @@ export function building(out, world, b, index) {
       const a = alo + (ahi - alo) * e, x = a * ux - mid * uz, z = a * uz + mid * ux;
       if (!inPoly(p, x, z)) continue;
       const y = top(x, z);
-      if (out.walls) (b.chimneys ||= []).push([x, y + 1.6, z]);      // for the smoke
+      if (out.walls) (b.chimneys ||= []).push([x, y + 1.6 + above(at, x, z), z]);      // for the smoke
       box(out.walls, x, z, ux, uz, 1, 0.65, y - 0.4, y + 1, 0x9c4a38);
       box(out.trim, x, z, ux, uz, 1.15, 0.8, y + 1, y + 1.12, 0xc9bda8);
       for (const s of [-0.25, 0.25]) box(out.fine, x + ux * s, z + uz * s, ux, uz, 0.26, 0.26, y + 1.12, y + 1.5, 0xd9774a);

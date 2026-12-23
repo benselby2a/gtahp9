@@ -40,6 +40,8 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/camera.js` | the camera from above and from behind; sky and haze |
 | `js/treedata.js` | where the real trees are (from `tools/build_trees.py`) |
 | `js/deckheight.js` | how high a bridge is at each point |
+| `js/hills.js`, `js/hilldata.js` | how high the ground is, and how steep (for the rules too); the heights (from `tools/build_hills.py`; never open) |
+| `js/hillshader.js`, `js/terrain.js` | lifts everything drawn on to the hills; the land itself, and heights measured from where you are |
 | `js/town.js` | puts the town together in tiles; bridges; makes close-up detail near you |
 | `js/buildingstyle.js` | what each part of town is built of: walls, roofs, beams |
 | `js/roofs.js` | pitched roofs: a ridge for each wing of a building |

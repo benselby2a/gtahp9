@@ -3,6 +3,7 @@
 // stacks above, and when several are talking each has its own colour.
 import { tall } from './screen.js';
 import * as THREE from '../lib/three.module.min.js';
+import { rise } from './terrain.js';
 import { clamp } from './util.js';
 import { stack, colourFor } from './stack.js';
 
@@ -22,7 +23,7 @@ export function createBubbles(parent, camera) {
   const colours = new Map();      // who has which, for as long as they are talking
   const v = new THREE.Vector3(), up = new THREE.Vector3();
   const onScreen = (x, y, z) => {
-    v.set(x, y, z).project(camera);
+    v.set(x, y + rise(x, z), z).project(camera);
     if (v.z > 1) return { x: -1, y: -1 };        // behind the camera
     return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * tall() };
   };
