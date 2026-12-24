@@ -130,10 +130,10 @@ function face(text, wide, deep = DEEP, dots = DOTS) {
 }
 
 /** Letters stand upright on a flat fascia: how big, how far out, and how high the middle is. */
-const FLAT = { small: { size: 0.44, out: 0.27, y: 2.87 }, big: { size: 0.62, out: 0.56, y: 3.65 }, cinema: { size: 0.44, out: 0.8, y: 2.87 }, terrace: { size: 0.44, out: 2.95, y: 3.2 } };
+const FLAT = { small: { size: 0.44, out: 0.27, y: 2.87 }, big: { size: 0.62, out: 0.56, y: 3.65 }, cinema: { size: 0.44, out: 0.8, y: 2.87 }, terrace: { size: 0.44, out: 2.95, y: 3.2 }, plain: { size: 0.55, out: 0.35, y: 3.1 } };
 /**
  * wall: { x, y, nx, ny, len } of the front; high: how tall the building is. flat: one of FLAT,
- * for one with its own fascia: from the street the sign lies flat on it, from above it slopes as the rest do.
+ * for one with its own fascia. From the street a sign stands upright against the wall; from above it slopes, to be read.
  */
 export function shopSign(text, wall, high, flat) {
   const wide = Math.max(4.5, Math.min(11, wall.len - 0.3));
@@ -165,9 +165,9 @@ export function shopSign(text, wall, high, flat) {
     mesh,
     /** up: whether you are looking from the street. */
     lie(up) {
-      if (!flat || up === was) return;
+      if (up === was) return;
       was = up;
-      const f = FLAT[flat];
+      const f = FLAT[flat || 'plain'];
       mesh.scale.setScalar(up ? f.size : 1);
       if (up) place(1, 0, f.out, f.y); else place(sin, cos, out, top - DEEP * sin / 2);
     },

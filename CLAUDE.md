@@ -38,7 +38,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/world.js` | map loading, collision grid, road network, routes, levels |
 | `js/vehicles.js`, `js/people.js` | handling and crashes; walking (fighting later) |
 | `js/render.js` | moving things on screen |
-| `js/camera.js` | the camera from above, from behind, and going round the town behind the menus (`TOUR`); sky and haze |
+| `js/camera.js` | the camera from above, from behind, and down the busy streets behind the menus (`TOUR`); sky and haze |
 | `js/treedata.js`, `js/treekinds.js` | where the real trees are, how tall and what kind (from `tools/build_trees.py`; never open); the kinds, and the seasons by date |
 | `js/trees.js` | drawing trees: six kinds, in leaf or bare, ragged close to, swaying |
 | `js/deckheight.js` | how high a bridge is at each point |
@@ -105,7 +105,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/fair.js`, `js/characters.js`, `js/save.js` | Charter Fair and dodgems; what a character can look like; saving and save codes |
 | `js/storyview.js`, `js/storyhud.js` | cast, markers and props; goal bar, talk card, title choices |
 | `js/pavements.js`, `js/townsfolk.js` | where people walk; pedestrians, chats and reactions |
-| `js/crowd.js` | people take up room: you can't walk through anybody |
+| `js/crowd.js` | people take up room: nobody can walk through or stand in anybody |
 | `js/animals.js`, `js/sharefolk.js` | dogs, cats, Gerald; who looks after which person |
 | `js/chatter.js`, `js/stack.js` | which line comes next (words in `text.js`); fitting bubbles together |
 | `js/folkview.js` | people and animals on screen, one mesh each |
