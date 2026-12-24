@@ -32,10 +32,10 @@ test('settings keep only what makes sense', () => {
   const s = clean({ sound: 7, steering: 'shouting', lefty: true, still: 'yes', keys: { up: 'Escape', down: 'KeyI' } });
   assert.equal(s.sound, 1);
   assert.ok(!s.mute && clean({ mute: true }).mute);      // sound is on until you turn it off
-  assert.equal(s.steering, 'thumb');
-  // the wheel was all there was before; now it has to have been chosen
-  assert.equal(clean({ steering: 'wheel' }).steering, 'thumb');
-  assert.equal(clean({ steering: 'wheel', v: 2 }).steering, 'wheel');
+  assert.equal(s.steering, 'wheel');
+  // one thumb was how it came before; now it has to have been chosen
+  assert.equal(clean({ steering: 'thumb', v: 3 }).steering, 'wheel');
+  assert.equal(clean({ steering: 'thumb', v: 4 }).steering, 'thumb');
   assert.equal(clean({ steering: 'buttons' }).steering, 'buttons');
   // the joystick is on the right, unless the left has been chosen since that was so
   assert.equal(fresh().lefty, true);

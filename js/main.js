@@ -454,7 +454,6 @@ async function start() {
     view.draw(owed / STEP, dt);
     // said once, the first time each matters
     const tell = (bit, key) => { if (!(settings.told & bit)) { settings.told |= bit; keep(); trouble.say(helpText(key), 7); } };
-    if (playing && game.car && input.kind === 'touch' && settings.steering === 'thumb' && game.story.save.done) tell(1, 'thumb');
     if (playing && !game.car && game.trouble.lock.state.at && game.trouble.weapons.state.swing > 0) tell(2, 'lock');
     if (playing && game.car && !game.modes.on && game.story.save.taught) {
       if (VEHICLE_JOBS[game.car.type]) tell(4, 'job'); else if (hasSiren(game.car)) tell(8, 'siren');

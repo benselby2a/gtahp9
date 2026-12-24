@@ -8,7 +8,7 @@ export const SETTINGS_UI = {
   title: 'Settings', pages: { visuals: 'Visuals', sounds: 'Sounds', gameplay: 'Gameplay' }, done: 'Done', back: 'Back', on: 'On', off: 'Off',
   sounds: 'Sound', muted: 'Sound: off 🔇', unmuted: 'Sound: on 🔊',
   sound: 'Volume', music: 'Music', tune: 'Music volume', musicBy: 'Music by Kevin MacLeod (incompetech.com), CC BY 4.0',
-  steering: 'Touch driving', steerings: { thumb: 'One thumb', wheel: 'Wheel and pedals', buttons: 'Buttons and pedals' }, easy: 'Easy controls',
+  steering: 'Touch driving', steerings: { wheel: 'Wheel and pedals', buttons: 'Buttons and pedals', thumb: 'One thumb' }, easy: 'Easy controls',
   sky: 'Sky', skies: { clock: 'Clock', day: 'Day', night: 'Night' },
   season: 'Trees', seasons: { date: 'By the date', spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' },
   view: 'Camera', above: 'From above', chase: 'From behind', side: 'Joystick side', left: 'Left (buttons right)', right: 'Right (buttons left)', still: 'Reduced motion', safe: 'Colour-safe markers',
@@ -43,7 +43,7 @@ export const TIPS = [
 
 /** The first job, one step at a time. {key} is filled in with the key to press. */
 export const HELP = {
-  brake: { touch: 'Hold BRAKE, or pull your thumb back, to slow for corners.', keys: 'Press {key} to slow for corners, and Space for the handbrake.' },
+  brake: { touch: 'Hold BRAKE to slow for corners.', keys: 'Press {key} to slow for corners, and Space for the handbrake.' },
   camera: { touch: 'Tap the camera button to see from behind, or from above.', keys: 'Press {key} to see from behind, or from above.' },
   map: { touch: 'Before you set off, tap the little map to see the whole town, and where you’re going.', keys: 'Before you set off, press {key} to see the whole town, and where you’re going.' },
   horn: { touch: 'Somebody in the way? Tap Horn.', keys: 'Somebody in the way? Press {key} for the horn.' },
@@ -70,7 +70,6 @@ export const HELP = {
   wheel: 'Hold GO. Drag the wheel sideways to steer. Follow the blue line.',
   arrows: 'Hold GO. ◀ and ▶ steer. Follow the blue line.',
   out: 'Back in a car to carry on.',
-  thumb: 'New: one thumb drives. Hold it down to go, slide to steer, pull back to stop. The wheel is still in Settings.',
   lock: { touch: 'You aim at whoever is marked. Tap somebody else to change it.', keys: 'You aim at whoever is marked. Click somebody else, or press {key}, to change it.' },
 };
 

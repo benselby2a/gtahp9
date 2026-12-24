@@ -16,8 +16,8 @@ export const RESERVED = /^(Escape|Enter|Tab|Arrow|Digit|F\d)/;
 
 export const fresh = still => ({
   lefty: true,            // the joystick on the right and the buttons on the left
-  v: 3,                   // before 2 there was no 'thumb' to choose; before 3 the joystick began on the left
-  steering: 'thumb',      // one thumb for everything; or 'wheel' or 'buttons', with pedals
+  v: 4,                   // before 3 the joystick began on the left; before 4 one thumb was how it came
+  steering: 'wheel',      // or 'buttons', both with pedals; or 'thumb', one for everything
   easy: true,             // slows for sharp bends and when you let go; walking turns into running
   mute: false,            // silences everything, whatever the volumes below
   sound: 0.8,
@@ -39,7 +39,7 @@ export function clean(data, still) {
   if (!data || typeof data !== 'object') return out;
   for (const k of ['lefty', 'still', 'safe', 'easy', 'fps', 'music', 'radio', 'mute']) if (typeof data[k] === 'boolean') out[k] = data[k];
   if (!(data.v >= 3)) out.lefty = true;      // an older 'left' was only what it came with
-  if (data.steering === 'buttons' || (data.steering === 'wheel' && data.v >= 2)) out.steering = data.steering;
+  if (data.steering === 'buttons' || (data.steering === 'thumb' && data.v >= 4)) out.steering = data.steering;      // an older 'thumb' was only what it came with
   if (data.view === 'chase') out.view = 'chase';
   if (data.sky === 'day' || data.sky === 'night') out.sky = data.sky;
   if (SEASONS.includes(data.season)) out.season = data.season;

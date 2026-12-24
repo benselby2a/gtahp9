@@ -45,8 +45,12 @@ export function createTroubleHud(game) {
   button.addEventListener('click', () => { if (performance.now() - opened > 500) card.hidden = true; });
   addEventListener('keydown', e => { if (!card.hidden && e.code === 'Enter' && performance.now() - opened > 800) card.hidden = true; });
 
-  function say(text, seconds = 3.5) {
-    notice.textContent = text;
+  /** News, across the top, with a picture that says what sort. */
+  function say(text, seconds = 3.5, icon = '📣') {
+    // a new one each time, so that it drops in again
+    notice.hidden = true;
+    notice.replaceChildren(Object.assign(document.createElement('b'), { textContent: icon, ariaHidden: 'true' }), span('', text));
+    void notice.offsetWidth;
     notice.hidden = false;
     left = seconds;
   }
@@ -72,16 +76,16 @@ export function createTroubleHud(game) {
     event(e) {
       if (e.type === 'arrested' || e.type === 'hospital') arms.hidden = true;
       if (e.type === 'pickup') {
-        say((e.shop ? NOTICES.took.replace('{shop}', SHOP_NAMES[e.shop]) : NOTICES.pickup).replace('{what}', WEAPON_NAMES[e.weapon]), 3);
+        say((e.shop ? NOTICES.took.replace('{shop}', SHOP_NAMES[e.shop]) : NOTICES.pickup).replace('{what}', WEAPON_NAMES[e.weapon]), 3, WEAPONS[e.weapon].icon);
         if (!arms.hidden) list();
       }
       if (e.type === 'arrested') caught(UI.arrestedTitle, pick(ARRESTED).replace('{n}', e.amount));
       else if (e.type === 'hospital') caught(UI.hospitalTitle, pick(HOSPITAL).replace('{n}', e.amount));
-      else if (e.type === 'ticket') say(NOTICES.ticket.replace('{n}', e.amount), 5);
-      else if (e.type === 'report') say(NOTICES.report);
-      else if (e.type === 'animal') say(NOTICES.animal);
+      else if (e.type === 'ticket') say(NOTICES.ticket.replace('{n}', e.amount), 5, '🎫');
+      else if (e.type === 'report') say(NOTICES.report, 3.5, '📞');
+      else if (e.type === 'animal') say(NOTICES.animal, 3.5, '🐾');
       else if (e.type === 'stars' && card.hidden) {
-        if (!e.stars) { say(pick(WANTED_GONE)); risen = 0; }
+        if (!e.stars) { say(pick(WANTED_GONE), 4.5, '👮'); risen = 0; }
         // a step up is announced on the stars themselves
         else if (e.stars > e.was) { risen = 4; stars.classList.remove('up'); void stars.offsetWidth; stars.classList.add('up'); }
         else risen = 0;

@@ -59,7 +59,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/gait.js` | the weight in how you and cars move: leaning, guard, springs |
 | `js/mesh.js`, `js/shapes.js` | drawing helpers for the fixed town and for moving models |
 | `js/art.js` | signs, name tags, the ring, flying bits |
-| `js/input.js` | keyboard, touch (one thumb walks and drives, or wheel and pedals), mouse, gamepad |
+| `js/input.js` | keyboard, touch (a stick to walk, a wheel and pedals to drive, or one thumb for both), mouse, gamepad |
 | `js/hud.js`, `js/quality.js` | minimap, big map, buttons, frame rate; automatic detail levels, remembered on the device |
 | `js/screen.js` | the screen's true height (home-screen iPhones report it short) |
 | `js/resume.js` | where you were when you left, and carrying on from there |

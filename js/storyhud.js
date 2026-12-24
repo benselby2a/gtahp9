@@ -97,10 +97,10 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
       if (e.what === 'failed') offer(STORY_UI.retry, () => story.retry(e.id));
     } else if (e.what === 'start') { if (e.id === LESSON.id) lessons.fresh(); say(MISSIONS[e.id].title, 3); }
     else if (e.what === 'skipped') say(STORY_UI.skipped, 5);
-    else if (e.what === 'gnome') say(STORY_UI.gnomes.replace('{n}', e.found).replace('{pay}', e.pay), 4);
-    else if (e.what === 'allgnomes') say(STORY_UI.allGnomes, 8);
-    else if (e.what === 'fair') say(STORY_UI.fair, 5);
-    else if (e.what === 'adopted') say(STORY_UI.adopted.replaceAll('{dog}', ADOPT.dog), 5);
+    else if (e.what === 'gnome') say(STORY_UI.gnomes.replace('{n}', e.found).replace('{pay}', e.pay), 4, '🍄');
+    else if (e.what === 'allgnomes') say(STORY_UI.allGnomes, 8, '🍄');
+    else if (e.what === 'fair') say(STORY_UI.fair, 5, '🎡');
+    else if (e.what === 'adopted') say(STORY_UI.adopted.replaceAll('{dog}', ADOPT.dog), 5, '🐶');
   }
 
   /** Which way, and how far, as seen on the screen. */
