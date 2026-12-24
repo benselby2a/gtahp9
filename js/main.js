@@ -10,6 +10,7 @@ import { unlock, hush } from './audio.js';
 import { quiet, wakeVoices, holdTongues, talking, speak } from './voices.js';
 import { createMusic } from './music.js';
 import { RADIO } from './radiotext.js';
+import { RADIO_MIX } from './radio.js';
 import { createHearing } from './heard.js';
 import { createEngines } from './engines.js';
 import { createSettingsView } from './settingsview.js';
@@ -211,7 +212,7 @@ async function start() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) keepPlace(); });
   addEventListener('pagehide', keepPlace);
   // The pause card stops the game. In a room the others carry on, so only your own hands come off.
-  const music = createMusic(game, { say: (text, who) => { if (settings.speech) speak(text, who, { sort: who === 'advert' ? 'f' : 'm' }); }, busy: talking });
+  const music = createMusic(game, { say: (text, who) => { if (settings.speech) speak(text, who, { loud: RADIO_MIX.voice, sort: who === 'advert' ? 'f' : 'm' }); }, busy: talking });
   let paused = false, atMenu = false;
   function pause() {
     hush(); quiet();
@@ -279,7 +280,7 @@ async function start() {
   $('surewords').textContent = MAKER.newSure;
   wipe.textContent = MAKER.sureYes; keepIt.textContent = MAKER.sureNo;
   again.addEventListener('click', () => { sure.showModal(); keepIt.focus(); });
-  wipe.addEventListener('click', startAgain);
+  wipe.addEventListener('click', () => { sure.close(); startAgain(); });
   keepIt.addEventListener('click', () => sure.close());
   sure.addEventListener('click', e => { if (e.target === sure) sure.close(); });      // outside the card
   sure.addEventListener('keydown', e => e.stopPropagation());      // the game's own keys would swallow Enter
@@ -314,6 +315,7 @@ async function start() {
     else if (action.startsWith('pick')) trouble.pick(+action.slice(4) - 1);
     else if (action === 'radio' && (game.car || game.ride)) {
       settings.radio = !settings.radio;
+      hearing.radio(settings.radio);
       keep();
       trouble.say(settings.radio ? RADIO.on : RADIO.off, 3);
     } else if (action === 'siren' && game.car) setSiren(game.car, !sirenOn(game.car));

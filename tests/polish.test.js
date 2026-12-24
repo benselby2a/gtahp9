@@ -35,6 +35,7 @@ test('settings keep only what makes sense', () => {
   assert.deepEqual(clean(null), fresh());
   const s = clean({ sound: 7, steering: 'shouting', lefty: true, still: 'yes', keys: { up: 'Escape', down: 'KeyI' } });
   assert.equal(s.sound, 1);
+  assert.ok(!s.mute && clean({ mute: true }).mute);      // sound is on until you turn it off
   assert.equal(s.steering, 'thumb');
   // the wheel was all there was before; now it has to have been chosen
   assert.equal(clean({ steering: 'wheel' }).steering, 'thumb');

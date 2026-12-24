@@ -319,7 +319,7 @@ export function createHud(game, guide = () => null) {
       const inside = game.car || game.ride, own = !inside && !talk && !shop && carInReach(game), can = inside ? !game.modes.fixed : talk || shop || own || rideInReach(game);
       button.hidden = !can;
       hooter.hidden = !game.car;
-      radio.hidden = !inside;
+      $('hoot').hidden = radio.hidden = !inside;
       if (inside) radio.setAttribute('aria-pressed', settings.radio);
       siren.hidden = !hasSiren(game.car);
       if (!siren.hidden) siren.setAttribute('aria-pressed', sirenOn(game.car));

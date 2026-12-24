@@ -8,6 +8,7 @@ export const SONGS = {
   amok: 88.3477, chase: 75.2411, getaway: 61.2772, hyperfun: 71.9799, weasel: 74.2854,
 };
 export const RADIO_MIX = {
+  loud: 1.4, voice: 1.25,         // against the game's own music; and the presenter, against people talking
   chased: 0.25,                   // how loud it is left on in a police chase
   first: 0.55,                    // switched on this far through a song, as if it had been on all along
   gap: 0.6, lost: 8,              // seconds before and after the presenter; and before trying again with no signal

@@ -1,5 +1,5 @@
 // Which sound goes with what happens. The sounds are in sounds.js and played by audio.js.
-import { play, crash, horn, alarm, listen } from './audio.js';
+import { play, crash, horn, alarm, listen, crackle } from './audio.js';
 
 const STEP = { walk: 0.9, run: 1.46, fast: 5.2 };      // metres to a pace; m/s from which you are running
 
@@ -11,8 +11,8 @@ export function createHearing(game) {
   const again = (key, wait) => { const now = performance.now(); if (now - (recent.get(key) ?? -1e9) < wait) return false; recent.set(key, now); return true; };
   const carAt = e => game.all.find(c => Math.abs(c.x - e.x) < 3 && Math.abs(c.y - e.y) < 3);
 
-  // every button clicks, whoever it belongs to, but the horn speaks for itself
-  document.addEventListener('click', e => { if (e.target.closest?.('button:not(#horn)')) play('tap'); }, true);
+  // every button clicks, whoever it belongs to, but the horn and radio speak for themselves
+  document.addEventListener('click', e => { if (e.target.closest?.('button:not(#horn, #radio)')) play('tap'); }, true);
 
   return {
     /** Something has happened. */
@@ -40,6 +40,7 @@ export function createHearing(game) {
       }
     },
     horn: () => horn(game.car?.type),
+    radio: crackle,
     fixed: () => play('fix'),
     shop: () => play('shop'),
     /** Once for each step of the game. */

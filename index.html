@@ -98,14 +98,13 @@
   <div id="street" hidden></div>
   <button id="camera" data-tap="camera" aria-label="Change camera"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M3 7h9a2 2 0 0 1 2 2v1.6l5-3v9l-5-3V15a2 2 0 0 1-2 2H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/></svg></button>
   <button id="pause" data-tap="pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
-  <button id="radio" data-tap="radio" aria-label="Radio" hidden><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M7 8 18 3M3 8h18v12H3z"/><circle cx="8.5" cy="14" r="3" fill="currentColor"/><path stroke="currentColor" stroke-width="2" d="M14 12h4M14 16h4"/></svg></button>
   <div id="room" hidden>
     <div class="row"><b id="roomcode"></b><button id="roomgames" data-tap="games"></button><button id="copylink" data-text="copyLink"></button><button id="leave" data-text="leave"></button></div>
     <p id="roomstatus"></p>
     <ul id="players"></ul>
   </div>
   <div id="fps" hidden></div>
-  <div id="doors"><button id="job" hidden></button><button id="siren" data-tap="siren" data-text="siren" hidden></button><button id="horn" data-tap="horn" data-text="horn" hidden></button><button id="getin" data-tap="getin" hidden></button></div>
+  <div id="doors"><button id="job" hidden></button><button id="siren" data-tap="siren" data-text="siren" hidden></button><div id="hoot" hidden><button id="radio" data-tap="radio" aria-label="Radio" hidden><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M7 8 18 3M3 8h18v12H3z"/><circle cx="8.5" cy="14" r="3" fill="currentColor"/><path stroke="currentColor" stroke-width="2" d="M14 12h4M14 16h4"/></svg></button><button id="horn" data-tap="horn" data-text="horn" hidden></button></div><button id="getin" data-tap="getin" hidden></button></div>
   <button id="repair" data-tap="repair" hidden></button>
   <div id="pedals">
     <button id="brake" data-hold="brake" data-text="brake"></button>
@@ -164,6 +163,7 @@
     <h2 data-text="pausedTitle"></h2>
     <p id="pausedline"></p>
     <button id="resume" data-text="resume"></button>
+    <button class="second mute"></button>
     <button id="pausesettings" class="second"></button>
     <button id="mainmenu" class="second" data-text="mainMenu"></button>
   </div>
@@ -187,6 +187,7 @@
     <button id="newgame" class="second" hidden></button>
     <button id="friends" class="second" data-text="friends" hidden></button>
     <div id="myrooms" hidden></div>
+    <button class="second mute"></button>
     <button id="titlesettings" class="second"></button>
   </div>
 </div>

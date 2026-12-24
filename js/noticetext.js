@@ -2,7 +2,8 @@
 
 export const SETTINGS_UI = {
   title: 'Settings', done: 'Done', back: 'Back', on: 'On', off: 'Off',
-  sound: 'Sound', music: 'Music', tune: 'Music volume', musicBy: 'Music by Kevin MacLeod (incompetech.com), CC BY 4.0', speech: 'Voices', voices: { f: 'Female characters', m: 'Male characters' }, mix: 'A mixture', hear: 'Hear them', noVoices: 'This device has no English voices for the game to use.',
+  muted: 'Sound: off 🔇', unmuted: 'Sound: on 🔊',
+  sound: 'Volume', music: 'Music', tune: 'Music volume', musicBy: 'Music by Kevin MacLeod (incompetech.com), CC BY 4.0', speech: 'Voices', voices: { f: 'Female characters', m: 'Male characters' }, mix: 'A mixture', hear: 'Hear them', noVoices: 'This device has no English voices for the game to use.',
   steering: 'Touch driving', steerings: { thumb: 'One thumb', wheel: 'Wheel and pedals', buttons: 'Buttons and pedals' }, easy: 'Easy controls',
   sky: 'Sky', skies: { clock: 'Clock', day: 'Day', night: 'Night' },
   season: 'Trees', seasons: { date: 'By the date', spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' },
@@ -48,7 +49,7 @@ export const HELP = {
   hit: { touch: 'You’re being mugged! Tap HIT until they think better of it.', keys: 'You’re being mugged! Press {key} until they think better of it.' },
   swap: { touch: 'Tap the fist to swap to the umbrella, then HIT.', keys: 'Press {key} to swap to the umbrella, then hit him with it.' },
   target: { touch: 'He’s brought a friend! Tap the other one to aim at him instead.', keys: 'He’s brought a friend! Press {key} to aim at the other one.' },
-  radio: { touch: 'Fancy some music? Tap the radio, next to pause.', keys: 'Fancy some music? Press {key} for the radio.' },
+  radio: { touch: 'Fancy some music? Tap the radio, next to the horn.', keys: 'Fancy some music? Press {key} for the radio.' },
   siren: { touch: 'This one has a siren. Tap Siren and everybody gets out of your way.', keys: 'This one has a siren. Press {key} and everybody gets out of your way.' },
   job: { touch: 'There’s work to be had in this. Tap the job button to start.', keys: 'There’s work to be had in this. Press {key} to start.' },
   shop: 'Parked. Now walk round to the front of GAIL’s.',

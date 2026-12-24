@@ -5,7 +5,7 @@ import { STORY_UI, MISSIONS, CAST, MAKER } from './storytext.js';
 import { askCharacter } from './charscreen.js';
 import { store } from './save.js';
 import { voices, speak, canSpeak, quiet, castSort } from './voices.js';
-import { settings, keep, rebind, fresh, keyName, KEY_ACTIONS } from './settings.js';
+import { settings, keep, watch, rebind, fresh, keyName, KEY_ACTIONS } from './settings.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, className = '', text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
@@ -83,6 +83,19 @@ export function createSettingsView(game, { lesson }) {
     return [el('h2', '', L.title), list, el('p', '', L.extra.replace('{jobs}', story.save.jobs).replace('{gnomes}', gnomes).replace('{of}', story.gnomeCount))];
   }
 
+  /** Everything on or off: here, and on the title and pause cards. */
+  const flipSound = () => { settings.mute = !settings.mute; if (settings.mute) quiet(); keep(); };
+  const soundWords = () => settings.mute ? T.muted : T.unmuted;
+  function soundButton() {
+    const b = button(soundWords(), () => { flipSound(); draw('mute'); }, 'wide');
+    b.dataset.name = 'mute';
+    return b;
+  }
+  for (const b of document.querySelectorAll('.mute')) {
+    b.addEventListener('click', flipSound);
+    watch(() => { b.textContent = soundWords(); });
+  }
+
   function changeLook() {
     const save = game.story.save;
     askCharacter(save, ({ hair, dye, top, legs }) => { Object.assign(save, { hair, dye, top, legs }); store(save); }, { edit: true });
@@ -98,6 +111,7 @@ export function createSettingsView(game, { lesson }) {
     }
     const card = el('div', 'card');
     card.append(el('h2', '', T.title),
+      soundButton(),
       slider(T.sound, 'sound'),
       toggle(T.music, settings.music, () => { settings.music = !settings.music; }),
       ...(settings.music ? [slider(T.tune, 'tune')] : []),

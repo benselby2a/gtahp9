@@ -250,6 +250,7 @@ try {
   await solo.click('#sure .second');      // it asks whether you are sure: no, and then yes
   await solo.click('#newgame');
   await solo.click('#sure button:not(.second)');
+  assert.equal(await solo.isVisible('#sure'), false);      // out of the way of the character screen
   assert.equal(await solo.inputValue('#select input'), 'Solo');
   assert.equal(await solo.getAttribute('#select .traits button:nth-child(2)', 'aria-pressed'), 'true');
   await friends(await player('Lone', base), 'Lone');

@@ -19,6 +19,7 @@ export const fresh = still => ({
   v: 3,                   // before 2 there was no 'thumb' to choose; before 3 the joystick began on the left
   steering: 'thumb',      // one thumb for everything; or 'wheel' or 'buttons', with pedals
   easy: true,             // slows for sharp bends and when you let go; walking turns into running
+  mute: false,            // silences everything, whatever the volumes below
   sound: 0.8,
   music: true,            // and how loud it is
   tune: 0.5,
@@ -38,7 +39,7 @@ export const fresh = still => ({
 export function clean(data, still) {
   const out = fresh(still);
   if (!data || typeof data !== 'object') return out;
-  for (const k of ['lefty', 'still', 'safe', 'easy', 'fps', 'speech', 'music', 'radio']) if (typeof data[k] === 'boolean') out[k] = data[k];
+  for (const k of ['lefty', 'still', 'safe', 'easy', 'fps', 'speech', 'music', 'radio', 'mute']) if (typeof data[k] === 'boolean') out[k] = data[k];
   if (!(data.v >= 3)) out.lefty = true;      // an older 'left' was only what it came with
   if (data.steering === 'buttons' || (data.steering === 'wheel' && data.v >= 2)) out.steering = data.steering;
   if (data.view === 'chase') out.view = 'chase';

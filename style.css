@@ -36,6 +36,11 @@ body:not(.playing) #hud { visibility: hidden; }
 
 #getin { background: #2f8f55; }
 #horn { background: #b8650a; }
+/* the radio, beside the horn */
+#hoot { display: flex; gap: 8px; justify-content: flex-end; pointer-events: none; }
+#hoot[hidden], #radio[hidden] { display: none; }
+#radio { display: flex; align-items: center; justify-content: center; min-width: 48px; padding: 0 10px; background: #2b2233cc; }
+#radio[aria-pressed=true] { background: #2f8f55; }
 /* get in or out, with the horn beside it: above it where one thumb drives, as the stick is alongside */
 #doors { position: absolute; right: calc(14px + env(safe-area-inset-right)); bottom: calc(190px + env(safe-area-inset-bottom)); display: flex; gap: 8px; }
 #hud > #doors { pointer-events: none; }
@@ -45,6 +50,8 @@ body:not(.playing) #hud { visibility: hidden; }
 #doors button { pointer-events: auto; }
 .touch.driving.thumbdrive #doors { display: flex; flex-direction: column; }
 @media (max-height: 480px) { .touch.driving.thumbdrive #doors { flex-direction: row; } }
+/* a phone on its side: clear of the camera and pause buttons, which are at the same height */
+@media (max-height: 480px) { .touch.lefty.driving #hud #doors { left: calc(122px + env(safe-area-inset-left)); } }
 body:not(.touch) #doors { left: 50%; right: auto; transform: translateX(-50%); bottom: 40px; }
 body:not(.touch).driving #doors { left: auto; right: 16px; transform: none; bottom: 20px; }
 #pedals { position: absolute; right: calc(12px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); display: none; grid-template-columns: repeat(2, 76px); gap: 12px; justify-items: center; align-items: end; pointer-events: none !important; }
@@ -344,17 +351,14 @@ h1 img { display: block; margin: 0 auto; width: min(300px, 74vw, 46vh); height: 
 #mapcops:disabled { opacity: 0.45; }
 
 /* above or behind */
-#camera, #pause, #radio { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: calc(clamp(104px, 24vmin, 180px) + 52px + env(safe-area-inset-top)); width: 46px; min-width: 0; min-height: 46px; height: 46px; padding: 0; display: grid; place-items: center; background: #2b2233cc; border-width: 2px; }
+#camera, #pause { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: calc(clamp(104px, 24vmin, 180px) + 52px + env(safe-area-inset-top)); width: 46px; min-width: 0; min-height: 46px; height: 46px; padding: 0; display: grid; place-items: center; background: #2b2233cc; border-width: 2px; }
 #pause { left: calc(64px + env(safe-area-inset-left)); }
-#radio { left: calc(118px + env(safe-area-inset-left)); }
-#radio[hidden] { display: none; }
-#radio[aria-pressed=true] { background: #2f8f55; }
 /* on a narrow screen a notice goes under the camera and pause buttons, not over them */
 @media (max-width: 620px) { #notice { top: calc(clamp(104px, 24vmin, 180px) + 104px + env(safe-area-inset-top)); } }
 
 /* the key for each button, on a computer (js/keyhints.js) */
 body:not(.touch) [data-key]::after { content: ' (' attr(data-key) ')'; font-size: 0.8em; opacity: 0.85; }
-body:not(.touch) :is(#camera, #pause, #radio)::after { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); font: 700 12px/1.4 system-ui, sans-serif; color: #fff; opacity: 1; text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: nowrap; pointer-events: none; }
+body:not(.touch) :is(#camera, #pause)::after { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); font: 700 12px/1.4 system-ui, sans-serif; color: #fff; opacity: 1; text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: nowrap; pointer-events: none; }
 #mapkey { position: absolute; left: calc(clamp(104px, 24vmin, 180px) - 8px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); font: 700 13px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; }
 body:not(.touch) #room { margin-top: 16px; }      /* clear of the keys under the camera and pause buttons */
 #room button { white-space: nowrap; }

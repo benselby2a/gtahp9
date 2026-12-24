@@ -71,8 +71,8 @@ export function wakeVoices() {
 }
 
 export function speak(text, who, { loud = 1, card = false, sort = '' } = {}) {
-  const words = aloud(text), volume = settings.sound * loud;
-  if (!synth || !words || volume < 0.02) return;
+  const words = aloud(text), volume = Math.min(1, settings.sound * loud);
+  if (!synth || settings.mute || !words || volume < 0.02) return;
   quiet();
   const u = new SpeechSynthesisUtterance(words), { pitch, rate, voice } = voiceOf(who, voices(), sort, settings.voices);
   Object.assign(u, { pitch, rate, volume, lang: voice?.lang || 'en-GB' });

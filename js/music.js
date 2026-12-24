@@ -96,11 +96,11 @@ export function createMusic(game, presenter) {
   /** Once a frame. where: as for moodOf; talking: whether to keep it down. */
   return function step(where, dt, talking) {
     if (!ctx || ctx.state !== 'running') return;
-    out.gain.setTargetAtTime(settings.tune * MUSIC.loud * (talking ? MUSIC.talk : 1), ctx.currentTime, 0.25);
+    out.gain.setTargetAtTime((settings.mute ? 0 : settings.tune) * MUSIC.loud * (talking ? MUSIC.talk : 1), ctx.currentTime, 0.25);
     const is = calm(settings.music ? moodOf(game, where) : null, dt), chased = is === 'chase';
     const listening = tuned(game, where, settings);
     // the radio has the car to itself, except in a chase, when it is turned down
-    set.gain.setTargetAtTime(chased ? RADIO_MIX.chased : 1, ctx.currentTime, 0.4);
+    set.gain.setTargetAtTime(chased ? RADIO_MIX.chased : RADIO_MIX.loud, ctx.currentTime, 0.4);
     radio(listening, dt, chased, (name, at) => start(name, set, at), stop);
     const want = listening && !chased ? null : is;
     if (want === mood) return;

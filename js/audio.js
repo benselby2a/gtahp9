@@ -3,11 +3,14 @@
 import { watch } from './settings.js';
 import { SOUNDS, HORNS, recordings, placed } from './sounds.js';
 
+// An iPhone's silent switch silences the game: this says that it is only a game, not a music player.
+try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* not offered */ }
+
 let ctx = null, out = null, volume = 0.8;
 const files = new Map(), ready = new Map(), last = new Map();      // name: bytes on their way; name: decoded; sound: the one just used
 const ear = { x: 0, y: 0, yaw: 0 };
 const apply = () => { if (ctx) out.gain.value = volume; };
-watch(s => { volume = s.sound; apply(); });
+watch(s => { volume = s.mute ? 0 : s.sound; apply(); });
 
 // fetched at once, so that they are there by the first tap; one that fails is simply silent
 for (const name of recordings()) {
@@ -69,6 +72,29 @@ export function play(sound, at, more) {
   const name = from[Math.floor(Math.random() * from.length)];
   last.set(sound, name);
   start(name, spec, at, more);
+}
+
+/** The radio switched on, as it finds the station, or off with a short burst. Made here: it is only noise. */
+export function crackle(on) {
+  if (!ctx || ctx.state !== 'running') return;
+  const long = on ? 0.75 : 0.28, t = ctx.currentTime, rate = ctx.sampleRate;
+  const hiss = ctx.createBuffer(1, Math.ceil(long * rate), rate), wave = hiss.getChannelData(0);
+  let level = 1;
+  for (let i = 0; i < wave.length; i++) {
+    if (i % 400 === 0) level = 0.45 + Math.random() * 0.55;      // it comes and goes
+    wave[i] = (Math.random() * 2 - 1) * level + (Math.random() < 0.0008 ? Math.random() * 2 - 1 : 0);
+  }
+  const src = ctx.createBufferSource(), band = ctx.createBiquadFilter(), gain = ctx.createGain();
+  src.buffer = hiss;
+  Object.assign(band, { type: 'bandpass' });
+  band.Q.value = 0.7;
+  band.frequency.setValueAtTime(on ? 900 : 2600, t);
+  band.frequency.exponentialRampToValueAtTime(on ? 3200 : 700, t + long);
+  gain.gain.setValueAtTime(0.35, t);
+  gain.gain.setValueAtTime(0.35, t + long * 0.6);
+  gain.gain.linearRampToValueAtTime(0, t + long);
+  src.connect(band).connect(gain).connect(out);
+  src.start();
 }
 
 /** A car's horn: each kind has its own. */
