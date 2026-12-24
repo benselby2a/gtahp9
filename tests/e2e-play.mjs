@@ -53,6 +53,17 @@ await check('playing in a browser', async () => {
   await hidden(false);
   await p.click('#resume');
   await going();
+  // a new build waits for the end of the job, then starts the game again where you were
+  const serve = async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace(/BUILD = '[^']+'/, "BUILD = '2099-01-01T00:00:00Z'") }); };
+  await p.route('**/js/version.js?check=*', serve);
+  await game(() => { const past = performance.now.bind(performance); performance.now = () => past() + 60000; dispatchEvent(new Event('online')); });
+  await p.waitForTimeout(1500);
+  assert.ok(await p.isHidden('#loader'), 'not in the middle of the tutorial');
+  await game(() => { const { story } = window.bucks.game; story.quit(); story.save.taught = 1; window.old = true; });
+  await p.waitForSelector('#loader:not([hidden])');
+  assert.equal(await p.textContent('#loadline'), 'New update');
+  await p.waitForFunction(() => !window.old && window.bucks?.game.time > 0.2, null, { timeout: 60000 });
+  assert.ok(await game(() => document.body.classList.contains('playing') && document.querySelector('#title').hidden && document.querySelector('#tap').hidden), 'straight back in');
   // the menu, sound and settings, and carrying on
   await p.click('#pause');
   await p.click('#mainmenu');

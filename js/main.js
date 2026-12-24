@@ -36,8 +36,9 @@ import { load, store, fresh, loadWhere, storeWhere, clearWhere } from './save.js
 import { MAKER, STORY_UI } from './storytext.js';
 import { setSiren, sirenOn, hasSiren } from './units.js';
 import { VEHICLE_JOBS } from './missiondata.js';
+import { running } from './missions.js';
 import { whereNow, resume, opening } from './resume.js';
-import { createUpdateCheck, CHECK } from './update.js';
+import { createUpdateCheck, createRestart, CHECK } from './update.js';
 
 const STEP = 1 / 60;
 const NEW_GAME = 'bucks.newgame';     // set across the reload that starts one from the main menu
@@ -82,18 +83,21 @@ function newTip() {
 newTip();
 const tipping = setInterval(() => { if ($('loader').hidden) clearInterval(tipping); else newTip(); }, 500);
 
-// a newer build on the site? offer it (a reload fetches the whole game afresh)
-let later = false;
-const updates = createUpdateCheck(() => { if (!later) $('update').hidden = false; });
-// the old page stays up while the new one is fetched, so say that something is happening
-$('updatenow').addEventListener('click', () => {
-  $('update').hidden = true;
+// a newer build on the site? start again with it, once nobody would lose anything by it (see `busy` in start)
+let busy = () => !broken, doing = () => 'menu';
+const restart = createRestart({ busy: () => busy(), go(remember) {
+  remember(doing());
+  $('loadline').textContent = UI.newUpdate;
+  $('loadtip').textContent = '';
   $('loader').hidden = false;
   loader.at(0.1);
-  location.reload();
-});
-$('updatelater').addEventListener('click', () => { later = true; $('update').hidden = true; });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { later = false; updates.look(); } });
+  setTimeout(() => location.reload(), 1500);      // long enough to read it
+} });
+const before = restart.returned();
+if (before) $('loadline').textContent = UI.newUpdate;
+const updates = createUpdateCheck(restart.found);
+setInterval(restart.step, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) updates.look(); });
 addEventListener('online', () => updates.look());
 setInterval(() => updates.look(), CHECK.every);
 setTimeout(() => updates.look(), 8000);
@@ -473,7 +477,12 @@ async function start() {
   ready = true;
   let straightIn = false;
   try { straightIn = !!sessionStorage.getItem(NEW_GAME); sessionStorage.removeItem(NEW_GAME); } catch { /* private browsing */ }
-  if (straightIn) enter(); else first();
+  // a new build waits for the end of a job, a race, a chase, a room, or anything open on the screen
+  busy = () => !broken && (game.share.id || lobby.inRoom() || !$('select').hidden || !$('lobby').hidden || sure.open || prefs.isOpen
+    || (playing && (game.modes.on || running(game.story.state) || !save.taught && !save.done || game.trouble.wanted.stars || welcome.open || tales.open || sport.open || shop.isOpen || trouble.open)));
+  doing = () => { keepPlace(); return !playing || atMenu ? 'menu' : paused ? 'paused' : 'playing'; };
+  if (straightIn || before === 'playing' || before === 'paused') enter(); else first();
+  if (before === 'paused') pause();
   loader.done();
   last = performance.now();
   requestAnimationFrame(frame);

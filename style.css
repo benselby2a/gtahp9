@@ -267,10 +267,6 @@ body.welcoming #goal { visibility: hidden; }
 .savepanel p:empty { display: none; }
 #settings .wide { width: 100%; margin-top: 12px; }
 
-#update { position: fixed; left: 50%; transform: translateX(-50%); top: calc(8px + env(safe-area-inset-top)); z-index: 8; width: max-content; max-width: 96vw; display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px; background: #2b2233; border: 3px solid #ffd45c; border-radius: 16px; padding: 8px 12px; font-size: 14px; }
-#update button { min-height: 40px; min-width: 0; padding: 4px 14px; }
-#updatenow { background: #2f8f55; }
-#updatelater { background: #4a3d5c; }
 
 /* a new wanted level: the stars jump and its name lights up beneath them */
 #stars.up { animation: rise 0.45s ease-out 3; transform-origin: right top; }

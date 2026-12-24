@@ -33,6 +33,8 @@ const steps = (g, seconds, each, input = {}) => {
   return events;
 };
 const wantedAt = (g, stars) => g.trouble.wanted.atLeast(stars);
+/** Stand there until they come. They set off from somewhere at random, so you stay wanted however long that takes. */
+const waitForArrest = (g, stars) => steps(g, 70, () => { if (g.events.some(e => e.type === 'arrested')) return false; wantedAt(g, stars); });
 
 test('all five wanted levels come and go', () => {
   const g = game();
@@ -53,8 +55,7 @@ test('all five wanted levels come and go', () => {
 for (const [stars, label] of [[2, 'a warden'], [4, 'police']]) {
   test(`${label} finds and arrests somebody who stands still`, () => {
     const g = game();
-    wantedAt(g, stars);
-    const events = steps(g, 70, () => !g.events.some(e => e.type === 'arrested'));
+    const events = waitForArrest(g, stars);
     assert.ok(events.some(e => e.type === 'arrested'), 'never arrested');
     assert.equal(g.trouble.wanted.stars, 0);
     assert.ok(g.trouble.money < 200);
@@ -244,8 +245,7 @@ test('you start with bare hands, and pick things up off the ground and outside s
   const home = createGame(MAP).person;
   place(g.person, home.x, home.y);
   w.give(WEAPON.bat);
-  wantedAt(g, 2);
-  steps(g, 70, () => !g.events.some(e => e.type === 'arrested'));
+  waitForArrest(g, 2);
   assert.deepEqual(w.carried(), [WEAPON.fist]);
 });
 

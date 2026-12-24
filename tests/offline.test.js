@@ -160,6 +160,33 @@ test('a newer build on the site is noticed, and an older or missing one is not',
   assert.equal(await served('<h1>not found</h1>', false), 0);
 });
 
+test('a new build restarts the game once nothing would be lost, and not over and over', async () => {
+  const { createRestart, RESTART } = await import('../js/update.js');
+  const kept = new Map(), store = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
+  let busy = true, went = 0, time = 1e6;
+  const page = () => createRestart({ busy: () => busy, go: remember => { went++; remember('playing'); }, now: () => time, store });
+  let r = page();
+  assert.equal(r.returned(), null);
+  r.found('b2');
+  r.step();
+  assert.equal(went, 0, 'not in the middle of something');
+  busy = false;
+  r.step(); r.step();
+  assert.equal(went, 1);
+  // the new build never came: the old one is back, and doesn't go round in circles
+  r = page();
+  assert.equal(r.returned(), 'playing');
+  assert.equal(page().returned(), null, 'only once');
+  r.found('b2');
+  assert.equal(went, 1);
+  time += RESTART.again;
+  r.step();
+  assert.equal(went, 2);
+  r = page();
+  r.found('b3');
+  assert.equal(went, 3, 'another build is another matter');
+});
+
 test('a song is kept once it has been played, without being part of the build', async () => {
   assert.ok(!paths.some(f => f.startsWith('music/')));
   assert.match(source, /MUSIC = '(?!bucks)/);      // or tidy() would throw it away
