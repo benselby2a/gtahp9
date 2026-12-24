@@ -50,14 +50,18 @@ export const LEVELS = [
 
 const CAR_SEEN = 150;      // metres: well beyond the edges of the picture at any zoom
 
-export function createRenderer(canvas, game) {
+/** stage(name, { n, done }): says on the loading screen what comes next, and waits until that has been drawn. */
+export async function createRenderer(canvas, game, stage) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   const scene = new THREE.Scene();
   const rig = createCamera(scene, game), { camera, view } = rig;
-  const town = buildTown(game.world), sun = createSun(renderer, scene);
+  const town = await buildTown(game.world, stage, game.start.person), sun = createSun(renderer, scene);
   scene.add(town.group);
+  await stage('people', { n: game.cars.length });
 
-  const cars = game.cars.map(c => { const m = carModel(c.type, c.spec, c.colour); scene.add(m); return m; });
+  // made when first near: only so many in a frame, and well before they come into the picture
+  const cars = [], NEW_CARS = 2;
+  const modelOf = i => { const c = game.cars[i]; if (!cars[i]) scene.add(cars[i] = carModel(c.type, c.spec, c.colour)); return cars[i]; };
   let person = personModel(), playing = 0;
   const ring = marker(), bits = debris(scene);
   scene.add(person, ring);
@@ -78,12 +82,18 @@ export function createRenderer(canvas, game) {
     rig.resize();
   }
 
+  let dressed = 0;      // how many tiles of windows and shadows have been told whether to show
+  function dress() {
+    const q = LEVELS[view.level];
+    for (const m of town.shadows) m.visible = q.shadows && !q.sun;
+    for (const m of town.windows) m.visible = q.windows;
+    dressed = town.windows.length + town.shadows.length;
+  }
   function setQuality(level) {
     rig.setLevel(level);
     const q = LEVELS[level];
-    for (const m of town.shadows) m.visible = q.shadows && !q.sun;
+    dress();
     sun.setLevel(q.sun, q.rich);
-    for (const m of town.windows) m.visible = q.windows;
     town.detail.setLevel(q.detail);
     game.wantFolk = q.folk;
     resize();
@@ -96,10 +106,13 @@ export function createRenderer(canvas, game) {
       m.position.set(x, heightAt(x, y, o.lv), y);
       m.rotation.set(0, -a, slopeAt(x, y, a, o.lv));
     };
+    let made = 0;
     game.cars.forEach((c, i) => {
       // nothing to do for one that is nowhere near the picture
-      cars[i].visible = !c.off && Math.abs(c.x - view.x) < CAR_SEEN && Math.abs(c.y - view.y) < CAR_SEEN;
-      if (!cars[i].visible) return;
+      const seen = !c.off && Math.abs(c.x - view.x) < CAR_SEEN && Math.abs(c.y - view.y) < CAR_SEEN;
+      if (cars[i]) cars[i].visible = seen;
+      else if (seen && (c === game.car || c === game.ride || made++ < NEW_CARS)) modelOf(i);
+      if (!seen || !cars[i]) return;
       place(cars[i], c);
       animateCar(cars[i], c, dt, LEVELS[view.level].wheels);
       gait.sway(cars[i], c, dt);
@@ -143,6 +156,8 @@ export function createRenderer(canvas, game) {
     }
     signs(view);
     town.detail.update(view.x, view.y);
+    if (town.rising.update(view.x, view.y, view.idle)) sun.changed();
+    if (town.windows.length + town.shadows.length > dressed) dress();
     bits.update(dt);
     traffic.draw(blend, dt, view, LEVELS[view.level].wheels);
     street.update(dt);
@@ -155,7 +170,7 @@ export function createRenderer(canvas, game) {
     skids.update(game.all, view, dt, LEVELS[view.level].wheels);
     fx.draw(dt, view);
     const driven = traffic.driven();
-    game.cars.forEach((c, i) => { if (c.driver && !c.off && !c.spec.toy) driven.push([cars[i], c]); });
+    game.cars.forEach((c, i) => { if (c.driver && !c.off && !c.spec.toy && cars[i]) driven.push([cars[i], c]); });
     night.update(driven);
     game.want = LEVELS[view.level].traffic * lerp(1, TRAFFIC.night, night.darkness);      // quieter roads after dark
     scenery.update(view, dt, LEVELS[view.level].detail, night.darkness);
@@ -258,5 +273,5 @@ export function createRenderer(canvas, game) {
   }
 
   setQuality(0);
-  return { pick, renderer, scene, routeLine, draw, resize, setQuality, effect, view, groundAt, jolt: () => { view.shake = Math.max(view.shake, 0.35); } };
+  return { town, pick, renderer, scene, routeLine, draw, resize, setQuality, effect, view, groundAt, jolt: () => { view.shake = Math.max(view.shake, 0.35); } };
 }

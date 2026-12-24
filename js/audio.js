@@ -1,21 +1,31 @@
-// All sound is made here, from oscillators and noise: no audio files. Engines are engines.js.
+// Plays the recordings in sounds/ from where they happen. What there is to play is in sounds.js;
+// engines, sirens and skids, which carry on, are engines.js.
 import { watch } from './settings.js';
+import { SOUNDS, HORNS, recordings, placed } from './sounds.js';
 
-let ctx = null, sfx = null, hiss = null, volume = 0.8;
-const apply = () => { if (ctx) sfx.gain.value = volume; };
+let ctx = null, out = null, volume = 0.8;
+const files = new Map(), ready = new Map(), last = new Map();      // name: bytes on their way; name: decoded; sound: the one just used
+const ear = { x: 0, y: 0, yaw: 0 };
+const apply = () => { if (ctx) out.gain.value = volume; };
 watch(s => { volume = s.sound; apply(); });
+
+// fetched at once, so that they are there by the first tap; one that fails is simply silent
+for (const name of recordings()) {
+  const bytes = fetch(new URL(`../sounds/${name}.mp3`, import.meta.url)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+  files.set(name, bytes);
+}
 
 /** Browsers only allow sound after a tap or key press. */
 export function unlock() {
   try {
     if (!ctx) {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
-      sfx = ctx.createGain();
-      sfx.connect(ctx.destination);
-      // one second of hiss, for crashes, skids and drums
-      hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-      const d = hiss.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      out = ctx.createGain();
+      // several loud things at once are squeezed, not broken up
+      const limit = ctx.createDynamicsCompressor();
+      Object.entries({ threshold: -10, knee: 8, ratio: 12, attack: 0.003, release: 0.2 }).forEach(([k, v]) => { limit[k].value = v; });
+      out.connect(limit).connect(ctx.destination);
+      for (const [name, bytes] of files) bytes.then(b => b && ctx.decodeAudioData(b, s => ready.set(name, s), () => {}));
       apply();
     }
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
@@ -25,49 +35,52 @@ export function unlock() {
 /** Silence while nobody is playing; unlock() brings it back. */
 export const hush = () => { ctx?.suspend().catch(() => {}); };
 
-/** What the longer-running sounds plug into, or null before the first tap. */
-export const desk = () => ctx && { ctx, sfx, hiss };
+/** What the sounds that carry on plug into, or null before the first tap. */
+export const desk = () => ctx && { ctx, out, ready, ear };
 
-/** One note. at is seconds from now; to is where the pitch slides to. */
-function tone(freq, at, length, loud, type = 'square', to = freq) {
-  if (!ctx) return;
-  const osc = ctx.createOscillator(), gain = ctx.createGain(), t = ctx.currentTime + at;
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, t);
-  osc.frequency.linearRampToValueAtTime(to, t + length);
-  gain.gain.setValueAtTime(loud, t);
-  gain.gain.exponentialRampToValueAtTime(0.001, t + length);
-  osc.connect(gain).connect(sfx);
-  osc.start(t);
-  osc.stop(t + length);
-}
-/** A burst of hiss through a filter: the crunch in a crash, the tick of a drum. */
-function noise(at, length, loud, freq, type = 'lowpass') {
-  if (!ctx) return;
-  const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), gain = ctx.createGain(), t = ctx.currentTime + at;
-  src.buffer = hiss;
-  f.type = type; f.frequency.value = freq;
-  gain.gain.setValueAtTime(loud, t);
-  gain.gain.exponentialRampToValueAtTime(0.001, t + length);
-  src.connect(f).connect(gain).connect(sfx);
-  src.start(t, Math.random() * (1 - length));
-  src.stop(t + length);
+/** Where you are listening from, and which way the camera is turned. */
+export const listen = (x, y, yaw) => { Object.assign(ear, { x, y, yaw }); };
+
+/** at: { x, y } in the town, or nothing for a sound of your own. more: { loud, rate, after (seconds), far }. */
+function start(name, spec, at, more = {}) {
+  const sample = ready.get(name);
+  if (!ctx || ctx.state !== 'running' || !sample) return;
+  const heard = at ? placed(at.x - ear.x, at.y - ear.y, more.far || spec.far || 50, ear.yaw) : { loud: 1, pan: 0 };
+  const loud = spec.loud * (more.loud ?? 1) * heard.loud;
+  if (loud < 0.004) return;
+  const src = ctx.createBufferSource(), gain = ctx.createGain();
+  src.buffer = sample;
+  src.playbackRate.value = (more.rate || 1) * (1 + (Math.random() * 2 - 1) * (spec.vary || 0));
+  gain.gain.value = loud;
+  let end = src.connect(gain);
+  if (at) {
+    const dull = ctx.createBiquadFilter();
+    dull.type = 'lowpass';
+    dull.frequency.value = heard.clear;
+    end = end.connect(dull);
+    if (ctx.createStereoPanner) { const pan = ctx.createStereoPanner(); pan.pan.value = heard.pan; end = end.connect(pan); }
+  }
+  end.connect(out);
+  src.start(ctx.currentTime + (more.after || 0));
 }
 
-export const bark = (loud = 1) => { tone(420, 0, 0.09, 0.06 * loud, 'sawtooth', 180); tone(400, 0.14, 0.09, 0.05 * loud, 'sawtooth', 170); };
-export const horn = (loud = 1) => { tone(392, 0, 0.45, 0.12 * loud); tone(494, 0, 0.45, 0.1 * loud); };
-export const beep = (loud = 1) => { tone(330, 0, 0.16, 0.08 * loud); tone(330, 0.22, 0.22, 0.08 * loud); };
-export function crash(speed) {
-  const hard = Math.min(1, speed / 25);
-  tone(110, 0, 0.18, 0.08 + 0.17 * hard, 'sawtooth', 40);
-  noise(0, 0.12 + 0.25 * hard, 0.1 + 0.3 * hard, 900 + 2200 * hard);
-  if (speed > 9) noise(0.05, 0.25, 0.07, 3500, 'highpass');     // glass and trim
+export function play(sound, at, more) {
+  const spec = SOUNDS[sound], from = spec.files.filter(f => spec.files.length < 2 || f !== last.get(sound));
+  const name = from[Math.floor(Math.random() * from.length)];
+  last.set(sound, name);
+  start(name, spec, at, more);
 }
-export const splash = () => noise(0, 0.3, 0.12, 1400, 'bandpass');
-export const alarm = () => { for (let i = 0; i < 4; i++) tone(880, i * 0.3, 0.15, 0.05, 'square', 660); };
-export const siren = (loud = 1) => { tone(660, 0, 0.3, 0.05 * loud, 'triangle'); tone(880, 0.3, 0.3, 0.05 * loud, 'triangle'); };
-export const whoosh = () => noise(0, 0.14, 0.09, 900, 'bandpass');
-export const smack = () => { tone(170, 0, 0.1, 0.14, 'square', 60); noise(0, 0.06, 0.15, 2000); tone(95, 0, 0.13, 0.22, 'sine', 40); };
-export const footstep = run => { noise(0, 0.05, run ? 0.05 : 0.022, run ? 620 : 420); if (run) tone(80, 0, 0.05, 0.03, 'sine', 50); };
-export const boom = () => { tone(90, 0, 0.5, 0.25, 'sawtooth', 30); noise(0, 0.6, 0.35, 700); };
-export const fanfare = () => { tone(392, 0, 0.18, 0.07); tone(330, 0.2, 0.18, 0.07); tone(262, 0.4, 0.35, 0.07); };
+
+/** A car's horn: each kind has its own. */
+export function horn(type, at, more = {}) {
+  const [name, rate] = HORNS[type] || HORNS.other;
+  start(name, { loud: 0.4, far: 80 }, at, { ...more, rate: rate * (more.rate || 1) });
+}
+export const alarm = at => { for (let i = 0; i < 4; i++) horn('other', at, { after: i * 0.75, loud: 0.6, rate: 1.12 }); };
+
+export function crash(speed, at) {
+  const hard = Math.min(1, speed / 22);
+  play('crash', at, { loud: 0.3 + 0.7 * hard, rate: 1.15 - 0.3 * hard });
+  if (hard > 0.3) play('thump', at, { loud: hard });
+  if (speed > 11) play('glass', at, { loud: 0.4 + 0.6 * hard, after: 0.05 });
+}

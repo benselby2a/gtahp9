@@ -160,11 +160,12 @@ export function addPlots(world) {
   }
 }
 
+const some = list => { for (const _ of list) return true; return false; };
 /** Whether x, y is between a house and the road. */
 export function inFront(world, x, y) {
   for (const p of world.fronts.near(x, y, 0)) if (inPoly(p, x, y)) return true;
   // houses at an angle, or side on, and shops: is there one straight behind, as seen from the road?
-  if (!world.buildingGrid.near(x, y, PLOT.view).size) return false;
+  if (!some(world.buildingGrid.near(x, y, PLOT.view))) return false;
   let d = PLOT.view, road = null, home = true;
   for (const s of world.roads.near(x, y, PLOT.view)) {
     if (s.lv) continue;

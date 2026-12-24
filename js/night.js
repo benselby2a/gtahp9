@@ -53,8 +53,9 @@ export function createNight(scene, camera, town, game) {
 
   // some of the windows are lit
   const windowGlow = glow({ color: 0xffcf6a, polygonOffset: true, polygonOffsetFactor: -2 });
+  let dark = 0;
   const random = rng(SEED + 9), lit = [];
-  for (const mesh of town.windows) {
+  const light = mesh => {
     const from = mesh.geometry.attributes.position.array, pos = [];
     for (let i = 0; i + 18 <= from.length; i += 18) if (random() < 0.4) for (let k = 0; k < 18; k++) pos.push(from[i + k]);
     const g = new THREE.BufferGeometry();
@@ -63,9 +64,10 @@ export function createNight(scene, camera, town, game) {
     g.boundingSphere.radius += ROOM;
     const m = new THREE.Mesh(g, windowGlow);
     m.renderOrder = 60;
+    m.visible = dark > 0;
     scene.add(m);
     lit.push(m);
-  }
+  };
 
   // headlights: a cone ahead of each driven car
   const beam = glow({ vertexColors: true });
@@ -73,11 +75,12 @@ export function createNight(scene, camera, town, game) {
   const cones = new WeakMap();
   let shown = new Set();
 
-  let dark = 0;
   return {
     get darkness() { return dark; },
     /** cars: [model, car] for everything with somebody in it. */
     update(cars) {
+      // houses go up as you go along: one row of windows a frame
+      if (lit.length < town.windows.length) light(town.windows[lit.length]);
       const hour = hourAt(game.clock);
       // or as chosen in Settings, whatever the clock says
       dark = settings.sky === 'day' ? 0 : settings.sky === 'night' ? 1 : darkness(hour);

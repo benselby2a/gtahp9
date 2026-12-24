@@ -2,6 +2,7 @@
 // the two road levels, street names and the edges of the map. No drawing here.
 import { raiseRows, onPlatform } from './newtown.js';
 import { TREES, SORTS, WEST, NORTH } from './treedata.js';
+import { ROOM } from './treeroom.js';
 import { KINDS, likely } from './treekinds.js';
 import { areaKind } from './buildingstyle.js';
 import { addPlots, inFront, gardenTrees } from './gardens.js';
@@ -20,7 +21,8 @@ const VERGE_GAP = 4.6;                 // metres between them: a car has to pick
 // no trees here, whatever the photographs say
 const BARE = ['pitch', 'sport', 'park_lot', 'bays', 'paved', 'yard', 'com', 'water', 'pool'];
 
-export function createWorld(map) {
+/** afresh: work out where there is room for trees, rather than use the answers in treeroom.js. */
+export function createWorld(map, afresh = false) {
   const world = {
     map,
     solids: new Grid(16),      // wall segments, hedge sections, tree trunks
@@ -41,7 +43,7 @@ export function createWorld(map) {
   world.plates = namePlates(world);
   world.fences = 0;
   addPlots(world);
-  addTrees(world);
+  world.room = addTrees(world, !afresh);
   for (const a of map.areas) if (HARD_AREAS.has(a.k)) addPoly(world.hardGrid, a.p, a);
   buildGraph(world);
   return world;
@@ -188,6 +190,13 @@ export function roadAt(world, x, y, lv = 0, margin = 0) {
   return best;
 }
 
+/** Metres to the edge of the nearest road at ground level, as far as roadAt looks; less than 0 on one. */
+function roadGap(world, x, y) {
+  let gap = Infinity;
+  for (const s of world.roads.near(x, y, 1)) if (!s.lv) gap = Math.min(gap, nearSeg(x, y, s.ax, s.ay, s.bx, s.by).d - s.w / 2);
+  return gap;
+}
+
 /** 'road', 'pave' or 'grass'. */
 export function surfaceAt(world, x, y, lv = 0) {
   if (lv === 1 || roadAt(world, x, y, 0, 0)) return 'road';
@@ -214,9 +223,13 @@ export function streetAt(world, x, y, lv = 0) {
   return name;
 }
 
+/** Tells one map from another, so that answers for one are never used for another. */
+export const mapMark = map => [map.edges, map.buildings, map.points, map.lines].map(l => l?.length || 0).join('.');
+const THIN = 0.4;      // metres taken off a crown at a time, until it clears the road
+
 // Beaconsfield's own trees, where satellite photographs show them (tools/build_trees.py), and
 // more along the verges from the shared seed, so that every player sees the same ones.
-function addTrees(world) {
+function addTrees(world, treesKnown) {
   const random = rng(SEED), pick = rng(SEED + 21), bare = new Grid(32), paths = new Grid(16), near = new Grid(8);
   for (const a of world.map.areas) if (BARE.includes(a.k)) addPoly(bare, a.p, a);
   // room to walk, and for trains
@@ -226,24 +239,45 @@ function addTrees(world) {
       paths.add(s, Math.min(s.ax, s.bx) - s.gap, Math.min(s.ay, s.by) - s.gap, Math.max(s.ax, s.bx) + s.gap, Math.max(s.ay, s.by) + s.gap);
     }
   }
-  /** Whether there was room for it. what: a place in KINDS; tall: metres. */
-  const place = (x, y, r, sure, what = likely('garden', pick()), tall = 1.5 + r * 2.2) => {
-    if (world.plates.some(p => Math.abs(p.x - x) < 3.5 && Math.abs(p.y - y) < 3.5)) return false;
-    for (const s of world.solids.near(x, y, 1)) if (s.id?.[0] === 'g' && nearSeg(x, y, s.ax, s.ay, s.bx, s.by).d < 1) return false;
+  /** Metres of branch either side if there is room for one here, or 0. */
+  const room = (x, y, r, sure) => {
+    if (world.plates.some(p => Math.abs(p.x - x) < 3.5 && Math.abs(p.y - y) < 3.5)) return 0;
+    let road = null;
+    for (const s of world.solids.near(x, y, 1)) if (s.id?.[0] === 'g' && nearSeg(x, y, s.ax, s.ay, s.bx, s.by).d < 1) return 0;
     if (!sure) {
-      if (!insideMap(world, x, y) || roadAt(world, x, y, 0, PAVEMENT + 1)) return false;
-      for (const s of paths.near(x, y, 0)) if (nearSeg(x, y, s.ax, s.ay, s.bx, s.by).d < s.gap) return false;
-      for (const a of bare.near(x, y, 0)) if (inPoly(a.p, x, y)) return false;
-      for (const t of near.near(x, y, 1.4)) if (Math.hypot(t.x - x, t.y - y) < 1.4) return false;
+      if (!insideMap(world, x, y)) return 0;
+      road = roadGap(world, x, y);
+      if (road <= PAVEMENT + 1) return 0;
+      for (const s of paths.near(x, y, 0)) if (nearSeg(x, y, s.ax, s.ay, s.bx, s.by).d < s.gap) return 0;
+      for (const a of bare.near(x, y, 0)) if (inPoly(a.p, x, y)) return 0;
+      for (const t of near.near(x, y, 1.4)) if (Math.hypot(t.x - x, t.y - y) < 1.4) return 0;
       // branches reach over the pavement but leave the road in the light
-      while (r > 1.6 && roadAt(world, x, y, 0, r - 0.8)) r -= 0.4;
+      while (r > 1.6 && road <= r - 0.8) r -= THIN;
     }
-    if (roadAt(world, x, y, 0, 0.5) || deckAt(world, x, y, 3)) return false;
+    if ((road ?? roadGap(world, x, y)) <= 0.5 || deckAt(world, x, y, 3)) return 0;
     for (const b of world.buildingGrid.near(x, y, 3)) {
-      if (inPoly(b.p, x, y) || inPoly(b.p, x + 2, y) || inPoly(b.p, x - 2, y) || inPoly(b.p, x, y + 2) || inPoly(b.p, x, y - 2)) return false;
+      if (inPoly(b.p, x, y) || inPoly(b.p, x + 2, y) || inPoly(b.p, x - 2, y) || inPoly(b.p, x, y + 2) || inPoly(b.p, x, y - 2)) return 0;
     }
-    if (onPlatform(world.map, x, y)) return false;
-    if (inFront(world, x, y)) return false;      // last: it takes the longest to tell
+    if (onPlatform(world.map, x, y)) return 0;
+    if (inFront(world, x, y)) return 0;      // last: it takes the longest to tell
+    return r;
+  };
+  // Working that out for every tree takes a phone seconds, and the answer never changes, so it comes
+  // with the game (treeroom.js): a character for each, 0 for no room, else 1 more than how often it was thinned.
+  const known = treesKnown && ROOM.of === mapMark(world.map) ? ROOM.for : null, found = [];
+  let asked = 0;
+  /** Whether there was room for it. what: a place in KINDS; tall: metres. */
+  const place = (x, y, wide, sure, what = likely('garden', pick()), tall = 1.5 + wide * 2.2) => {
+    let r = wide;
+    if (known) {
+      const k = known.charCodeAt(asked++) - 48;
+      if (!k) return false;
+      for (let n = 1; n < k; n++) r -= THIN;
+    } else {
+      r = room(x, y, wide, sure);
+      found.push(String.fromCharCode(48 + (r ? 1 + Math.round((wide - r) / THIN) : 0)));
+      if (!r) return false;
+    }
     const trunk = r < 1.7 ? 0.2 : 0.35 + (r - 1.7) * 0.12;
     const tree = { kind: 'tree', x, y, r: trunk, crown: r * KINDS[what].slim, tall: Math.max(tall, r * 1.5), what, lv: 0, id: 't' + world.trees.length };
     world.trees.push(tree);
@@ -286,6 +320,7 @@ function addTrees(world) {
       next = d - len;
     }
   }
+  return found.join('');
 }
 
 // ---------------------------------------------------------------- road network and routes

@@ -12,7 +12,9 @@ import { assert, test, run, MAP, DT } from './helpers.js';
 import { clean, fresh, rebind, actionFor } from '../js/settings.js';
 import { createHelp } from '../js/help.js';
 import { createTrains } from '../js/trains.js';
-import { revs } from '../js/engines.js';
+import { revs, mixOf } from '../js/engines.js';
+import { recordings, placed, ENGINES, ENGINE_OF } from '../js/sounds.js';
+import { handsAt, timeOf } from '../js/clockface.js';
 import { judge, startRun } from '../js/missions.js';
 import { STOCK, buy, refusal, repairCar, repairCost } from '../js/shop.js';
 import { WEAPON } from '../js/weapons.js';
@@ -274,6 +276,33 @@ test('five jobs are open from the start and the last waits for them', () => {
   assert.deepEqual(open().sort(), ['five', 'model', 'range', 'tea', 'train']);
   g.story.save.done = 31;
   assert.ok(open().includes('orders'));
+});
+
+test('every sound has its recording, in the offline copy too, and they fade and move to the side as they should', () => {
+  const sw = readFileSync('sw.js', 'utf8'), made = readdirSync('sounds').filter(f => f.endsWith('.mp3')).map(f => f.slice(0, -4));
+  assert.deepEqual([...new Set(recordings())].sort(), made.sort());
+  for (const name of made) assert.ok(new RegExp(`\\b${name}\\b`).test(sw), `${name} is not in sw.js`);
+  assert.ok(placed(5, 0, 50, 0).loud > placed(30, 0, 50, 0).loud);
+  assert.equal(placed(60, 0, 50, 0).loud, 0);
+  assert.ok(placed(20, 0, 50, 0).pan > 0 && placed(-20, 0, 50, 0).pan < 0);
+});
+
+test('engines rise with the revs and never stretch a recording far', () => {
+  for (const kind of Object.keys(ENGINES)) {
+    let last = 0;
+    for (let r = 0.25; r <= 1; r += 0.05) {
+      const m = mixOf(kind, r);
+      assert.ok(m.idle.rate > last, kind); last = m.idle.rate;
+      for (const part of [m.idle, m.run]) if (part.loud > 0.3) assert.ok(part.rate > 0.4 && part.rate < 2.3, `${kind} ${r.toFixed(2)} ${part.rate}`);
+    }
+  }
+  assert.ok(Object.values(ENGINE_OF).every(k => ENGINES[k]));
+});
+
+test('the clock by the map', () => {
+  assert.deepEqual(handsAt(15.5), { hour: 105, minute: 180 });
+  assert.equal(timeOf(9.1), '9:06');
+  assert.equal(timeOf(23.9999), '23:59');
 });
 
 await run('polish');

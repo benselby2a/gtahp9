@@ -68,15 +68,17 @@ export function createFolkView(scene, game) {
   function draw(blend, dt, view) {
     time += dt;
     centre = view;
-    let shade = 0, lead = 0;
+    let shade = 0, lead = 0, faces = 0;
     const shadow = (x, z, size) => { if (shade < MOST) shadows.setMatrixAt(shade++, m4.makeScale(size, 1, size).setPosition(x + 0.3 * size, 0.04, z + 0.4 * size)); };
     const used = new Set();
     for (const w of game.folk.list) {
       if (w.off || !seen(w)) continue;
-      used.add(w.slot);
       const x = lerp(w.px, w.x, blend), z = lerp(w.py, w.y, blend), a = w.pa + wrap(w.a - w.pa) * blend;
       const step = w.speed > 0.3 ? Math.floor(time * (w.speed > 2 ? 8 : 4) + w.slot) % 4 : 1;
       const goose = w.slot === GOOSE, look = w.seed % LOOKS;
+      // at most one new face a frame: they are a lot of work
+      if (!goose && !cache.has('p' + look) && faces++) continue;
+      used.add(w.slot);
       const skin = goose ? null : get('p' + look, () => bodyGeometry(lookFor(look * 97 + 3), FINE));
       let m = people.get(w.slot);
       if (!m) {

@@ -18,18 +18,45 @@
   <h1>GTA:Bucks</h1>
   <div id="drive" aria-hidden="true"><i>🚗</i></div>
   <div id="loadbar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div>
-  <p id="loadline">Loading…</p>
+  <p id="loadwhat" role="status">Starting up…</p>
+  <p id="loadcount"></p>
+  <p id="loadline"></p>
   <div id="loadfail" hidden><p>It’s taking a while, or something went wrong. Check your signal.</p><button id="retry">Try again</button></div>
 </div>
 <script>
-  // how far along (0 to 1), and what to show if the game never gets going
+  // how far along (0 to 1), what it is doing, and what to show if the game never gets going
   window.loader = {
     at(n) { const bar = document.getElementById('loadbar'); bar.firstElementChild.style.transform = `scaleX(${n})`; bar.setAttribute('aria-valuenow', Math.round(n * 100)); },
+    say(what, count = '') { document.getElementById('loadwhat').textContent = what; document.getElementById('loadcount').textContent = count; },
     stuck() { document.getElementById('loadfail').hidden = false; },
     done() { clearTimeout(this.slow); document.getElementById('loader').hidden = true; },
     slow: setTimeout(() => window.loader.stuck(), 25000),
   };
-  window.loader.at(0.08);
+  // the files as they arrive: DOWNLOADS is how much of the bar they fill
+  (() => {
+    const DOWNLOADS = 0.6, got = new Set();
+    let total = 0, bytes = 0, map = false, over = false;
+    const show = () => {
+      if (over) return;
+      const n = total ? Math.min(got.size, total) : got.size, mb = bytes / 1048576;
+      loader.at(0.04 + (DOWNLOADS - 0.04) * (total ? n / total : 0));
+      loader.say(!map && got.size > 5 ? 'Downloading the map of Beaconsfield' : 'Downloading the game', `${n}${total ? ` of ${total}` : ''} files${mb > 0.05 ? ` · ${mb.toFixed(1)} MB` : ''}`);
+    };
+    const watch = window.PerformanceObserver && new PerformanceObserver(list => {
+      for (const e of list.getEntries()) {
+        const path = new URL(e.name).pathname;
+        if (!/\.js$/.test(path) || got.has(path)) continue;
+        got.add(path);
+        bytes += e.decodedBodySize || 0;
+        if (path.endsWith('/map.js')) map = true;
+      }
+      show();
+    });
+    try { watch.observe({ type: 'resource', buffered: true }); } catch { /* an old browser: no counting */ }
+    fetch('files.json').then(r => r.json()).then(list => { total = Object.keys(list).filter(f => f.endsWith('.js')).length; show(); }).catch(() => {});
+    loader.downloaded = () => { over = true; watch?.disconnect(); };
+    show();
+  })();
   addEventListener('error', e => { if (e.target.tagName === 'SCRIPT' || e.error) window.loader.stuck(); }, true);
   document.getElementById('retry').addEventListener('click', () => location.reload());
 </script>
@@ -58,6 +85,13 @@
     <button id="turnright" data-hold="right" aria-label="Steer right">▶</button>
   </div>
   <canvas id="mini" data-tap="map" role="button" aria-label="Map"></canvas>
+  <svg id="clock" viewBox="0 0 100 100" role="img">
+    <circle class="face" cx="50" cy="50" r="45"/>
+    <path class="marks"/>
+    <path class="hours" d="M50 55V27"/>
+    <path class="minutes" d="M50 57V15"/>
+    <circle class="pin" cx="50" cy="50" r="5"/>
+  </svg>
   <small id="mapkey" aria-hidden="true"></small>
   <div id="street" hidden></div>
   <button id="camera" data-tap="camera" aria-label="Change camera"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M3 7h9a2 2 0 0 1 2 2v1.6l5-3v9l-5-3V15a2 2 0 0 1-2 2H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/></svg></button>
@@ -172,5 +206,5 @@
 </div>
 
 <div id="version"></div>
-<script src="map.js" defer onload="loader.at(0.4)"></script>
+<script src="map.js" defer></script>
 <script type="module" src="js/main.js"></script>

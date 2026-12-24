@@ -8,6 +8,7 @@ export const UI = {
   getIn: 'Get in',
   getOut: 'Get out',
   rideAlong: 'Ride along',
+  clock: 'The time is {time}',
   go: 'GO',
   brake: 'BRAKE',
   close: 'Close',
@@ -55,6 +56,16 @@ export const UI = {
   hospitalTitle: 'Knocked out',
   tryAgain: 'Try again',
   broke: 'Something has gone wrong. The parish council has been informed.',
+};
+
+/** What it is doing while it loads, and how many of them. */
+export const LOAD_STEPS = {
+  roads: ['Working out the roads and junctions', '{n} stretches of road'],
+  ground: ['Laying out the ground', 'Grass, tarmac and hills'],
+  buildings: ['Putting up the buildings near you', '{done} of {n}. The rest go up as you play.'],
+  trees: ['Planting the trees', '{n} of them'],
+  people: ['Parking the cars and waking the neighbours', '{n} cars'],
+  light: ['Turning on the lights', 'Drawing the first picture'],
 };
 
 export const LOADING = [

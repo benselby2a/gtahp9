@@ -289,7 +289,7 @@ body:not(.touch) #repair { bottom: 100px; }
 #loader { position: fixed; inset: 0 0 auto; height: var(--tall, 100%); z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; background: #2b2233; text-align: center; touch-action: none; }
 #loader[hidden], #loadfail[hidden] { display: none; }
 #loader h1 { margin: 0; font-size: 44px; color: #ffd45c; }
-#loader p { margin: 0; font-weight: 400; max-width: 320px; }
+#loader p { margin: 0; max-width: 320px; }
 #drive { width: min(260px, 70vw); height: 34px; overflow: hidden; border-bottom: 4px dashed #ffffff66; }
 #drive i { display: block; width: 100%; font-style: normal; font-size: 28px; animation: drive 1.8s linear infinite; }
 #drive i { text-align: left; }
@@ -353,3 +353,17 @@ body:not(.touch) #room { margin-top: 16px; }      /* clear of the keys under the
 body:not(.playing) #invite { display: none; }
 #invite.waiting { top: calc(8px + env(safe-area-inset-top)); }
 body.asked #caught { visibility: hidden; }
+
+/* the time in the game, on the rim of the map */
+#clock { --map: clamp(104px, 24vmin, 180px); --size: clamp(40px, 9vmin, 64px); position: absolute; width: var(--size); height: var(--size); left: calc(18px + var(--map) - var(--size) + env(safe-area-inset-left)); top: calc(16px + var(--map) - var(--size) + env(safe-area-inset-top)); pointer-events: none; }
+#clock path { fill: none; stroke: #2b2233; stroke-linecap: round; stroke-width: 4; }
+#clock .face { fill: #fffdf2; stroke: #2b2233; stroke-width: 9; }
+#clock .hours { stroke-width: 9; }
+#clock .minutes { stroke-width: 6; }
+#clock .pin { fill: #e8603c; }
+#clock.night .face { fill: #35406e; }
+#clock.night path { stroke: #fffdf2; }
+
+#loadwhat { font-weight: 700; }
+#loadcount { min-height: 1.3em; font-size: 14px; color: #9fe0b4; font-variant-numeric: tabular-nums; }
+#loadline { min-height: 1.3em; font-size: 14px; opacity: 0.75; }

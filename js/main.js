@@ -1,12 +1,13 @@
 // Start-up and the fixed 60-steps-a-second loop.
 import { watchHeight } from './screen.js';
-import { NAME, UI, LOADING } from './text.js';
+import { NAME, UI, LOADING, LOAD_STEPS } from './text.js';
 import { createGame, stepGame, getInOrOut, startTraffic, spillLoad, honked } from './game.js';
 import { createRenderer, LEVELS } from './render.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { createQuality } from './quality.js';
-import { unlock, hush, horn, crash, splash, alarm, beep, bark, siren, whoosh, smack, footstep, boom, fanfare } from './audio.js';
+import { unlock, hush } from './audio.js';
+import { createHearing } from './heard.js';
 import { createEngines } from './engines.js';
 import { createSettingsView } from './settingsview.js';
 import { settings, keep } from './settings.js';
@@ -15,7 +16,6 @@ import { askCharacter } from './charscreen.js';
 import { atShop, repairCar, repairCost } from './shop.js';
 import { CAR_UI } from './noticetext.js';
 import { createTroubleHud } from './troublehud.js';
-import { sirenOn } from './units.js';
 import { createShare } from './share.js';
 import { createLobby } from './lobby.js';
 import { createFriends } from './friends.js';
@@ -24,6 +24,7 @@ import { createWake } from './wake.js';
 import { DAY } from './daynight.js';
 import { createStoryHud } from './storyhud.js';
 import { createModeHud } from './modehud.js';
+import { createClockFace } from './clockface.js';
 import { createInvite } from './invite.js';
 import { showKeys } from './keyhints.js';
 import { helpText } from './storyhud.js';
@@ -65,7 +66,6 @@ addEventListener('unhandledrejection', e => broke(e.reason));
 for (const el of document.querySelectorAll('[data-text]')) el.textContent = el.dataset.text === 'name' ? NAME : UI[el.dataset.text];
 $('version').textContent = `v${VERSION} · ${new Date(BUILD).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
 $('loadline').textContent = LOADING[Math.floor(Math.random() * LOADING.length)];
-loader.at(0.65);
 
 // a newer build on the site? offer it (a reload fetches the whole game afresh)
 let later = false;
@@ -84,25 +84,33 @@ setInterval(() => updates.look(), CHECK.every);
 setTimeout(() => updates.look(), 8000);
 
 // move the bar on, and let it be drawn before the next heavy piece of work
-const reach = n => new Promise(done => { loader.at(n); requestAnimationFrame(() => setTimeout(done, 30)); });
+const STAGES = { roads: 0.6, ground: 0.72, trees: 0.8, buildings: 0.84, people: 0.88, light: 0.94 };      // where on the bar each begins
+const times = [];      // [stage, when it began], to see what takes the time
+function reach(stage, { n = 0, done = 0 } = {}) {
+  const [what, count] = LOAD_STEPS[stage], at = Object.values(STAGES), i = Object.keys(STAGES).indexOf(stage), number = v => v.toLocaleString('en-GB');
+  loader.at(STAGES[stage] + (n ? done / n : 0) * ((at[i + 1] || 1) - STAGES[stage]));
+  loader.say(what, count.replace('{n}', number(n)).replace('{done}', number(done)));
+  if (times.at(-1)?.[0] !== stage) times.push([stage, Math.round(performance.now())]);
+  return new Promise(go => requestAnimationFrame(() => setTimeout(go)));
+}
 start();
 
 // keep a copy for playing with no signal (?sw tries it on a test server)
 if (location.protocol === 'https:' || params.has('sw')) navigator.serviceWorker?.register('sw.js').catch(() => {});
 
 async function start() {
-  await reach(0.7);
+  loader.downloaded();
   const stayAwake = createWake();
   if (!window.MAP) return loader.stuck();      // the map never arrived
+  await reach('roads', { n: window.MAP.edges.length });
   const game = createGame(window.MAP, load());
-  await reach(0.78);
-  const view = createRenderer($('game'), game);
-  await reach(0.94);
+  const view = await createRenderer($('game'), game, reach);
   const input = createInput(document.body);
   const hud = createHud(game, params.has('fps') ? {} : null, () => tales.guide);
   const trouble = createTroubleHud(game);
   const tales = createStoryHud(game, view, { say: trouble.say, caught: trouble.caught, open: () => trouble.open, offer: trouble.offer });
   const sport = createModeHud(game, { caught: trouble.caught, closeMap: () => hud.toggleMap(false), scored: () => lobby.refresh() });
+  const clockFace = createClockFace(game);
   const invite = createInvite(game, trouble.say);
   const quality = createQuality(LEVELS.length, view.setQuality);
   if (params.has('fps')) $('fps').hidden = false;
@@ -116,12 +124,7 @@ async function start() {
   const today = new Date();
   game.clock = +(params.get('hour') ?? today.getHours() + today.getMinutes() / 60) / 24 * DAY.seconds;
 
-  let beeped = 0;
-  const earshot = e => { const me = game.car || game.person; return Math.hypot(e.x - me.x, e.y - me.y); };
-  function honk(e) {
-    const d = earshot(e);
-    if (d < 50 && performance.now() - beeped > 700) { beeped = performance.now(); beep(1 - d / 60); }
-  }
+  const hearing = createHearing(game);
 
   showKeys();
   const welcome = createWelcome();
@@ -258,14 +261,7 @@ async function start() {
   });
 
   let onSomebody = false;       // the mouse went down on a person, not on the ground
-  let swing = false, wailed = 0, freeze = 0, feet = 0;
-  // the nearest siren, heard now and again
-  function sirens(now) {
-    if (now - wailed < 650) return;
-    let near = Infinity;
-    for (const c of game.all) if (sirenOn(c)) near = Math.min(near, earshot(c));
-    if (near < 90) { wailed = now; siren(1 - near / 100); }
-  }
+  let swing = false, freeze = 0;
 
   function act(action) {
     if (action === 'getin' && game.modes.held) return;
@@ -277,12 +273,12 @@ async function start() {
     else if (action === 'games') sport.menu();
     else if (action === 'getin') {
       if (game.story.nearCast()) tales.meet(game.story.nearCast());
-      else if (atShop(game)) shop.open();
+      else if (atShop(game)) { shop.open(); hearing.shop(); }
       else getInOrOut(game);
     } else if (action === 'job') tales.startJob();
     else if (action === 'repair' && game.car) {
       const price = repairCost(game.car), how = repairCar(game);
-      if (how === 'done') fanfare();
+      if (how === 'done') hearing.fixed();
       if (CAR_UI[how]) trouble.say(CAR_UI[how].replace('{n}', price), 4);
     }
     else if (action === 'map') hud.toggleMap();
@@ -292,7 +288,7 @@ async function start() {
     else if (action === 'weapon') trouble.menu();
     else if (action === 'closearms') trouble.menu(false);
     else if (action.startsWith('pick')) trouble.pick(+action.slice(4) - 1);
-    else if (action === 'horn' && game.car) { horn(); game.share.horn(); honked(game, game.car.x, game.car.y); }
+    else if (action === 'horn' && game.car) { hearing.horn(); game.share.horn(); honked(game, game.car.x, game.car.y); }
   }
 
   function frame(now) {
@@ -302,7 +298,10 @@ async function start() {
     if (playing && !atMenu) for (const a of input.actions.splice(0)) act(a);
     else input.actions.length = 0;
     const hushed = !playing || paused || welcome.open || hud.mapOpen || prefs.isOpen;
-    engines(hushed);
+    clockFace();
+    hearing.listen(view.view.yaw);
+    engines(hushed, dt);
+    view.view.idle = hushed;
     if (paused || welcome.open) {
       view.draw(owed / STEP, 0);
       requestAnimationFrame(frame);
@@ -334,34 +333,23 @@ async function start() {
       owed -= STEP;
       stepGame(game, controls, STEP);
       swing = false;
-      if (!game.car) {
-        const run = Math.hypot(me.vx, me.vy) > 5.2, step = Math.floor(me.stride / (run ? 1.46 : 0.9));
-        if (step !== feet) { feet = step; footstep(run); }
-      }
+      hearing.step();
       if (game.car?.jolt) { game.car.jolt = 0; view.jolt(); }
       for (const e of game.events) {
         view.effect(e);
-        if (e.type === 'crash' && (e.car === game.car || e.other === game.car)) crash(e.speed);
-        if (e.type === 'alarm' && earshot(e.car) < 60) alarm();
-        if (e.type === 'honk') honk(e);
-        if (e.type === 'bark' && earshot(e) < 30) bark(1 - earshot(e) / 30);
-        if (e.type === 'swing') whoosh();
-        if (e.type === 'splash' && earshot(e) < 20) splash();
-        if (e.type === 'thwack' || e.type === 'hurt') smack();
+        hearing.event(e);
         if (e.type === 'thwack' && e.yours && !settings.still) { if (!game.share.id) freeze = 0.055; navigator.vibrate?.(18); }
         if (e.type === 'hurt' && !settings.still) navigator.vibrate?.(35);
-        if (e.type === 'bang' && earshot(e) < 80) boom();
-        if (e.type === 'arrested' || e.type === 'hospital') fanfare();
         trouble.event(e);
         tales.event(e);
       }
       for (const e of game.share.step(now - owed * 1000, game.events)) {
         if (e.type === 'horn') {
-          if (earshot(e) < 80) horn(0.5);
+          hearing.event(e);
           honked(game, e.x, e.y, e.from);
         } else if (e.type === 'struck') game.trouble.landed(e.hit, e.from);
         else if (e.type === 'shot') game.trouble.weapons.show(e.shot);
-        else if (e.type === 'honk') honk(e);
+        else if (e.type === 'honk') hearing.event(e);
         else if (e.type === 'spill') spillLoad(game, e.car);
         else view.effect(e);
       }
@@ -378,7 +366,6 @@ async function start() {
     drawFriends(owed / STEP);
     view.routeLine(hud.line);
     view.draw(owed / STEP, dt);
-    if (playing) sirens(now);
     // said once, the first time each matters
     const tell = (bit, key) => { if (!(settings.told & bit)) { settings.told |= bit; keep(); trouble.say(helpText(key), 7); } };
     if (playing && game.car && input.kind === 'touch' && settings.steering === 'thumb' && game.story.save.done) tell(1, 'thumb');
@@ -390,16 +377,18 @@ async function start() {
     shop.update();
     hud.update(dt);
     hud.frame(ms, view.view.level);
-    quality.frame(ms);
+    quality.frame(ms - view.town.rising.spent);      // building the town is no reason to lower the detail
     requestAnimationFrame(frame);
   }
   // the first picture is the slowest: keep the screen up until it is done
+  await reach('light');
   view.draw(0, 0);
   loader.at(1);
+  times.push(['done', Math.round(performance.now())]);
   ready = true;
   loader.done();
   last = performance.now();
   requestAnimationFrame(frame);
   try { if (sessionStorage.getItem(NEW_GAME)) { sessionStorage.removeItem(NEW_GAME); enter(); } } catch { /* private browsing */ }
-  window.bucks = { game, view };      // handy when testing
+  window.bucks = { game, view, times };      // handy when testing
 }

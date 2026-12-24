@@ -11,7 +11,7 @@ git add js/version.js
 # and lists each file's fingerprint, so that a phone never keeps a mix of two builds
 {
   echo '{'
-  git ls-files -s -- index.html style.css manifest.webmanifest map.js js lib icons | awk '{ printf "%s\"%s\": \"%s\"", (NR > 1 ? ",\n" : ""), $4, $2 }'
+  git ls-files -s -- index.html style.css manifest.webmanifest map.js js lib icons sounds/*.mp3 | awk '{ printf "%s\"%s\": \"%s\"", (NR > 1 ? ",\n" : ""), $4, $2 }'
   printf '\n}\n'
 } > files.json
 git add files.json

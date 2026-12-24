@@ -32,6 +32,7 @@ export function nearSeg(x, y, ax, ay, bx, by) {
   return { d: Math.hypot(x - px, y - py), t, x: px, y: py };
 }
 
+const NOTHING = [];
 export class Grid {
   constructor(cell) { this.cell = cell; this.map = new Map(); }
   add(item, x0, y0, x1, y1) {
@@ -45,9 +46,12 @@ export class Grid {
       }
     }
   }
-  /** Everything in the cells touching the box, each once. */
+  /** Everything in the cells touching the box, each once: to go through, not to keep or change. */
   query(x0, y0, x1, y1) {
-    const c = this.cell, out = new Set();
+    const c = this.cell, i0 = Math.floor(x0 / c), j0 = Math.floor(y0 / c);
+    // most often it is all in one cell, whose own list will do
+    if (i0 === Math.floor(x1 / c) && j0 === Math.floor(y1 / c)) return this.map.get(i0 * 4096 + j0) || NOTHING;
+    const out = new Set();
     for (let i = Math.floor(x0 / c); i <= Math.floor(x1 / c); i++) {
       for (let j = Math.floor(y0 / c); j <= Math.floor(y1 / c); j++) {
         for (const item of this.map.get(i * 4096 + j) || []) out.add(item);

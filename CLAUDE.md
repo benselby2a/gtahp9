@@ -22,7 +22,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 - No map credit on screen (the user asked, 2026-12-22). The OpenStreetMap credit stays in `README.md`.
 
 ## Saving tokens
-- **Never open or print `map.js`, `js/treedata.js`, `tools/osm/` or `lib/`.** Query the map with a short Node script that prints a few lines.
+- **Never open or print `map.js`, `js/treedata.js`, `js/treeroom.js`, `tools/osm/` or `lib/`.** Query the map with a short Node script that prints a few lines.
 - Search for what you need instead of reading whole files.
 - Tests print one line when they pass and only the failure when they don't.
 - Keep tests quick: no fixed sleeps where you can wait for a condition, and no drawing that nobody looks at.
@@ -43,7 +43,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/deckheight.js` | how high a bridge is at each point |
 | `js/hills.js`, `js/hilldata.js` | how high the ground is, and how steep (for the rules too); the heights (from `tools/build_hills.py`; never open) |
 | `js/hillshader.js`, `js/terrain.js` | lifts everything drawn on to the hills; the land itself, and heights measured from where you are |
-| `js/town.js` | puts the town together in tiles; bridges; makes close-up detail near you |
+| `js/town.js` | puts the town together in tiles: near the start first, the rest a little in each frame (`createRising`); bridges; close-up detail near you |
 | `js/buildingstyle.js` | what each part of town is built of: walls, roofs, beams |
 | `js/inns.js` | the Old Town's pubs and restaurants: colours, timbers, awnings and the picture on each sign |
 | `js/oldtown.js`, `js/church.js`, `js/forecourt.js` | drawing the Old Town: timbering, sashes, porches, shopfronts, chimneys; St Mary's tower and churchyard; pub tables, tubs and what stands outside the Saracens Head |
@@ -68,7 +68,9 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/nameplates.js` | which corner each street's name plate stands on |
 | `js/gardens.js`, `js/gardenview.js` | each house's plot: drive, path, front hedge, and where trees may not stand (`inFront`); drawing lawns, drives and flowerbeds |
 | `js/frontage.js` | which way a building faces, and on to which road |
-| `js/audio.js`, `js/engines.js` | generated sound effects; engines and skids |
+| `js/sounds.js`, `js/audio.js`, `js/engines.js`, `js/heard.js` | every sound: its recordings, loudness and reach; playing them, placed around you; engines, skids and sirens; which event makes which sound |
+| `sounds/`, `tools/build_sounds.py` | the recordings, who made them (`CREDITS.md`, keep it true); cutting them to size |
+| `js/treeroom.js` | which trees there is room for, worked out beforehand (from `tools/build_treeroom.mjs`; never open) |
 | `js/text.js`, `js/util.js` | words; maths and seeded random |
 | `js/folktext.js`, `js/noticetext.js` | what people on foot say; settings, help, car and shop words |
 | `js/settings.js`, `js/settingsview.js`, `js/savepanel.js` | settings and key bindings; their panel; its saved game page |
@@ -93,6 +95,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/partygames.js`, `js/partyview.js` | Pass the Gnome, Parking Wars, Getaway Driver, Protect the Trifle: their rules and numbers; the gnome, trifle, spaces and crown |
 | `js/invite.js`, `js/myrooms.js` | the card asking who wants to play a game; rooms kept on this device, with friends and wins |
 | `js/passengers.js` | riding in a friend's car: getting in and out, seats, who is in what |
+| `js/clockface.js` | the clock on the map: the time in the game |
 | `js/keyhints.js` | the key in brackets on each button, on a computer |
 | `js/fair.js`, `js/characters.js`, `js/save.js` | Charter Fair and dodgems; what a character can look like, and traits; saving and save codes |
 | `js/storyview.js`, `js/storyhud.js` | cast, markers and props; goal bar, talk card, title choices |

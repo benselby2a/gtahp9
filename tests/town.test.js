@@ -7,6 +7,8 @@ import { createGame, stepGame, startTraffic, getInOrOut } from '../js/game.js';
 import { createShare } from '../js/share.js';
 import { pack, unpack } from '../js/protocol.js';
 import { buildingAt, roadAt, createWorld } from '../js/world.js';
+import { mapMark } from '../js/world.js';
+import { ROOM } from '../js/treeroom.js';
 import { addFurniture } from '../js/furniture.js';
 import { createTrains, TRAIN } from '../js/trains.js';
 import { createCar, stepCars } from '../js/vehicles.js';
@@ -345,6 +347,11 @@ test('car parks have proper spaces: on the tarmac, clear of the lanes and one an
   const parked = g.cars.filter(c => c.bay);
   assert.ok(parked.length > 80 && parked.every(c => Math.hypot(c.x - c.bay.x, c.y - c.bay.y) < BAY.wide));
   assert.ok(g.cars.length < 256, 'a room counts them in one byte');
+});
+
+test('the answers about where trees fit are up to date (if not: node tools/build_treeroom.mjs)', () => {
+  assert.equal(ROOM.of, mapMark(MAP));
+  assert.ok(createWorld(MAP, true).room === ROOM.for, 'js/treeroom.js is out of date');
 });
 
 await run('town');

@@ -1,8 +1,12 @@
-// The sounds that carry on: your engine, the nearest other one, and tyres letting go.
+// The sounds that carry on: your engine, the nearest others, the nearest siren, and tyres letting go.
+// An engine is two recordings, ticking over and working, mixed and sped up as the revs rise.
 import { desk } from './audio.js';
 import { speedOf } from './vehicles.js';
+import { sirenOn } from './units.js';
+import { ENGINES, ENGINE_OF, TURN, LEAD, placed } from './sounds.js';
 
 const GEARS = [0, 7, 13, 21, 45];        // m/s where each gear starts
+export const MIX = { mine: 0.3, other: 0.34, skid: 0.3, siren: 0.3, others: 2, near: 45, wail: 130, sound: 200 };      // sound: m/s, slower than life so that you notice it pass
 
 /** How hard the engine is turning, 0 to 1, with a drop at each gear change. */
 export function revs(speed) {
@@ -11,55 +15,102 @@ export function revs(speed) {
   return 0.25 + 0.75 * Math.min(1, (speed - GEARS[g - 1] * 0.6) / (GEARS[g] - GEARS[g - 1] * 0.6));
 }
 
+/** How to play a kind of engine at these revs: how fast each recording goes, and how much of each. */
+export function mixOf(kind, r) {
+  const e = ENGINES[kind], fires = e.low + (e.top - e.low) * Math.max(0, (r - 0.25) / 0.75);
+  // no recording is stretched further than it has to be
+  const run = e.idle[0] === e.run[0] ? 0 : Math.max(0, Math.min(1, (fires - e.idle[1] * 1.05) / (e.run[1] * 0.95 - e.idle[1] * 1.05)));
+  return { idle: { loud: Math.cos(run * Math.PI / 2) * e.loud, rate: fires / e.idle[1] }, run: { loud: Math.sin(run * Math.PI / 2) * e.loud, rate: fires / e.run[1] } };
+}
+
 export function createEngines(game) {
-  let made = null;
-  function voice(ctx, out) {
-    const osc = ctx.createOscillator(), sub = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
-    osc.type = 'sawtooth'; sub.type = 'square';
-    filter.type = 'lowpass';
+  let made = null, eased = 0, wasSpeed = 0;
+
+  /** One recording going round, at no volume until asked. */
+  function loop(d, name, to) {
+    const src = d.ctx.createBufferSource(), gain = d.ctx.createGain();
+    src.buffer = d.ready.get(name);
+    src.loop = true;
+    src.loopStart = LEAD;
+    src.loopEnd = LEAD + TURN;
     gain.gain.value = 0;
-    osc.connect(filter); sub.connect(filter);
-    filter.connect(gain).connect(out);
-    osc.start(); sub.start();
-    return (pitch, volume) => {
-      const t = ctx.currentTime;
-      gain.gain.setTargetAtTime(volume, t, 0.08);
-      if (!volume) return;
-      osc.frequency.setTargetAtTime(pitch, t, 0.05);
-      sub.frequency.setTargetAtTime(pitch / 2.02, t, 0.05);
-      filter.frequency.setTargetAtTime(pitch * 5, t, 0.05);
+    src.connect(gain).connect(to);
+    src.start(0, LEAD + Math.random() * TURN);
+    return { src, set(loud, rate) { const t = d.ctx.currentTime; gain.gain.setTargetAtTime(loud, t, 0.07); if (loud) src.playbackRate.setTargetAtTime(rate, t, 0.06); } };
+  }
+
+  /** Something that can be heard from a place. */
+  function voice(d) {
+    const dull = d.ctx.createBiquadFilter(), pan = d.ctx.createStereoPanner?.();
+    dull.type = 'lowpass';
+    if (pan) dull.connect(pan).connect(d.out); else dull.connect(d.out);
+    let kind = null, loops = null;
+    return {
+      place(clear, side) { const t = d.ctx.currentTime; dull.frequency.setTargetAtTime(clear, t, 0.1); pan?.pan.setTargetAtTime(side, t, 0.1); },
+      engine(next, r, loud) {
+        if (!loud) return loops?.forEach(l => l.set(0, 1));
+        if (kind !== next) {
+          loops?.forEach(l => { l.set(0, 1); l.src.stop(d.ctx.currentTime + 0.4); });
+          const e = ENGINES[kind = next];
+          loops = [loop(d, e.idle[0], dull), loop(d, e.run[0], dull)];
+        }
+        const m = mixOf(kind, r);
+        loops[0].set(m.idle.loud * loud, m.idle.rate);
+        loops[1].set(m.run.loud * loud, m.run.rate);
+      },
+      one(name, loud, rate) { loops ||= [loop(d, name, dull)]; loops[0].set(loud, rate); },
     };
   }
+
   function build() {
     const d = desk();
-    if (!d) return null;
-    const src = d.ctx.createBufferSource(), filter = d.ctx.createBiquadFilter(), gain = d.ctx.createGain();
-    src.buffer = d.hiss; src.loop = true;
-    filter.type = 'bandpass'; filter.frequency.value = 1800; filter.Q.value = 3;
-    gain.gain.value = 0;
-    src.connect(filter).connect(gain).connect(d.sfx);
-    src.start();
-    return { mine: voice(d.ctx, d.sfx), other: voice(d.ctx, d.sfx), skid: v => gain.gain.setTargetAtTime(v, d.ctx.currentTime, 0.05) };
+    // all of them, or wait: a loop can't be given its recording later
+    if (!d || !['skid', ...Object.values(ENGINES).flatMap(e => [e.idle[0], e.run[0]])].every(n => d.ready.has(n))) return null;
+    return { d, mine: voice(d), skid: voice(d), siren: voice(d), others: Array.from({ length: MIX.others }, () => ({ v: voice(d), car: null })) };
   }
 
   /** quiet: a menu is up or the game has stopped. */
-  return function update(quiet) {
+  return function update(quiet, dt = 1 / 60) {
     made ||= build();
     if (!made) return;
-    const car = quiet ? null : game.car;
+    const { ear } = made.d, car = quiet ? null : game.car;
     if (car) {
-      const speed = speedOf(car), deep = car.spec.len > 5 ? 0.7 : 1;
-      made.mine((48 + 95 * revs(speed)) * deep, 0.035 + Math.min(0.03, speed / 700));
-      const slide = Math.abs(-car.vx * Math.sin(car.a) + car.vy * Math.cos(car.a));
-      made.skid(slide > 4 ? Math.min(0.12, (slide - 4) / 60) : 0);
-    } else { made.mine(0, 0); made.skid(0); }
-    const me = game.car || game.person;
-    let near = null, d = 35;
+      const speed = speedOf(car), gain = (speed - wasSpeed) / Math.max(dt, 0.001);
+      wasSpeed = speed;
+      // it strains as you speed up and eases as you lift off
+      eased += (Math.max(0, Math.min(1, gain / 6)) - eased) * Math.min(1, dt * 5);
+      made.mine.place(1400 + 9000 * eased + 120 * speed, 0);
+      made.mine.engine(ENGINE_OF[car.type] || 'small', revs(speed), MIX.mine * (0.55 + 0.45 * eased));
+      const slide = Math.abs(-car.vx * Math.sin(car.a) + car.vy * Math.cos(car.a)), k = Math.min(1, Math.max(0, (slide - 4) / 8));
+      made.skid.place(9000, 0);
+      made.skid.one('skid', MIX.skid * k, 0.9 + 0.2 * k);
+    } else { made.mine.engine(null, 0, 0); made.skid.one('skid', 0, 1); eased = wasSpeed = 0; }
+
+    // the nearest few others; whoever is being heard keeps their place, so that nobody swaps voices
+    const near = [];
+    let wail = null, wailAt = MIX.wail;
     if (!quiet) for (const c of game.all) {
-      if (c === game.car || c.off || !c.driver || c.spec.toy || Math.abs(c.x - me.x) > d || Math.abs(c.y - me.y) > d) continue;
-      const n = Math.hypot(c.x - me.x, c.y - me.y);
-      if (n < d) { d = n; near = c; }
+      const d = Math.hypot(c.x - ear.x, c.y - ear.y);
+      if (d < wailAt && sirenOn(c)) { wailAt = d; wail = c; }
+      if (c !== car && !c.off && c.driver && !c.spec.toy && c !== game.ride && d < MIX.near) near.push([d, c]);
     }
-    made.other(near ? 45 + 80 * revs(speedOf(near)) : 0, near ? 0.03 * (1 - d / 35) : 0);
+    near.sort((a, b) => a[0] - b[0]).splice(MIX.others);
+    if (!quiet && game.ride) near[MIX.others - 1] = [0, game.ride];
+    const wanted = near.filter(Boolean).map(n => n[1]);
+    for (const o of made.others) if (!wanted.includes(o.car)) o.car = null;
+    for (const c of wanted) if (!made.others.some(o => o.car === c)) { const free = made.others.find(o => !o.car); if (free) free.car = c; }
+    for (const { v, car: c } of made.others) {
+      if (!c) { v.engine(null, 0, 0); continue; }
+      const at = placed(c.x - ear.x, c.y - ear.y, MIX.near, ear.yaw);
+      v.place(at.clear, at.pan);
+      v.engine(ENGINE_OF[c.type] || 'small', revs(speedOf(c)), MIX.other * at.loud);
+    }
+    if (wail && made.d.ready.has('siren')) {
+      // higher coming towards you, lower going away
+      const me = game.car || game.ride || game.person, dx = wail.x - ear.x, dy = wail.y - ear.y, d = Math.hypot(dx, dy) || 1;
+      const away = ((wail.vx - me.vx) * dx + (wail.vy - me.vy) * dy) / d, at = placed(dx, dy, MIX.wail, ear.yaw);
+      made.siren.place(at.clear, at.pan);
+      made.siren.one('siren', MIX.siren * (wail === car ? 0.5 : at.loud), Math.max(0.85, Math.min(1.15, 1 - away / MIX.sound)));
+    } else if (made.d.ready.has('siren')) made.siren.one('siren', 0, 1);
   };
 }

@@ -18,8 +18,19 @@ const DETAIL_NEAR = 110, DETAIL_FAR = 190;
 // which detail lists go at which level: "trim" lasts longer than "fine"
 const TRIM = ['drive', 'kerb', 'apron', 'paint', 'trim'], FINE = ['tuft', 'slab', 'fine'];
 
-export function buildTown(world) {
+// how far from the start the town is built before you play, and how near it must never be missing
+// (metres); milliseconds of building in each frame, playing and not
+const RISE = { first: 330, must: 130, play: 4, idle: 20 };
+
+/** Metres from x, y to a tile. */
+function tileAway(key, x, y) {
+  const [i, j] = key.split(',').map(Number);
+  return Math.hypot(Math.max(i * TILE - x, 0, x - (i + 1) * TILE), Math.max(j * TILE - y, 0, y - (j + 1) * TILE));
+}
+
+export async function buildTown(world, stage, start) {
   const map = world.map;
+  await stage('ground');
   surveyDecks(world);
   const tiles = new Tiles(), group = new THREE.Group();
   groundBase(tiles, map);
@@ -35,10 +46,6 @@ export function buildTown(world) {
     }
   }
 
-  map.buildings.forEach((b, i) => {
-    const walls = tiles.get(b.p[0], b.p[1], L.walls), windows = tiles.get(b.p[0], b.p[1], L.windows);
-    building({ walls, windows }, null, b, i);
-  });
   addLandmarks(tiles, world);
 
   // the edges of the world: a crash barrier by the M40, thick hedge elsewhere
@@ -81,20 +88,93 @@ export function buildTown(world) {
     return mesh;
   };
   const shadows = [], windows = [];
-  for (const t of tiles.tiles.values()) {
-    if (!t.pos.length) continue;
+  const add = t => {
     const mesh = meshOf(t);
     if (t.layer === L.shadow) shadows.push(mesh);
     if (t.layer === L.windows) windows.push(mesh);
     group.add(mesh);
+  };
+  // the far side of town can wait
+  const later = new Map();      // tile -> lists
+  for (const [k, t] of tiles.tiles) {
+    if (!t.pos.length) continue;
+    const key = k.slice(0, k.lastIndexOf(','));
+    if (tileAway(key, start.x, start.y) < RISE.first) add(t);
+    else if (later.has(key)) later.get(key).push(t);
+    else later.set(key, [t]);
   }
 
   const breakables = new Map();      // id -> { mesh, index, matrix }
+  await stage('trees', { n: world.trees.length });
   const trees = addTrees(world, group, breakables);
   addBarriers(world, group, breakables);
   const decks = addDecks(map, group);
+  const rising = createRising(map, later, add);
+  let shown = performance.now();
+  const count = () => ({ n: map.buildings.length, done: rising.done });
+  await stage('buildings', count());
+  // enough to begin with: the rest go up while you are on the title screen, or on your way
+  while (rising.work(start.x, start.y, 120, RISE.first)) if (performance.now() > shown + 120) { await stage('buildings', count()); shown = performance.now(); }
   const detail = createDetail(world, group, meshOf);
-  return { group, breakables, trees, shadows, windows, decks, detail };
+  return { group, breakables, trees, shadows, windows, decks, detail, rising };
+}
+
+/** The buildings and distant ground, put up a tile at a time: the nearest first, and a little in each frame. later: tile -> lists ready to draw. */
+function createRising(map, later, add) {
+  const waiting = new Map();      // tile -> the buildings in it
+  map.buildings.forEach((b, i) => {
+    const key = `${Math.floor(b.p[0] / TILE)},${Math.floor(b.p[1] / TILE)}`;
+    if (!waiting.has(key)) waiting.set(key, []);
+    waiting.get(key).push(i);
+  });
+  for (const key of later.keys()) if (!waiting.has(key)) waiting.set(key, []);
+  let now = null, done = 0, spent = 0;      // now: the tile being built
+  function nearest(x, y) {
+    let best = null, d = Infinity;
+    for (const key of waiting.keys()) { const at = tileAway(key, x, y); if (at < d) { d = at; best = key; } }
+    return { key: best, d };
+  }
+  /** Builds for so many milliseconds, no further off than within. Returns whether there is more to do there. */
+  function work(x, y, budget, within = Infinity) {
+    const until = performance.now() + budget;
+    do {
+      if (!now) {
+        const { key, d } = nearest(x, y);
+        if (!key || d > within) return false;
+        now = { key, list: waiting.get(key), next: 0, walls: list(L.walls), windows: list(L.windows), flat: later.get(key) || [] };
+        waiting.delete(key);
+      }
+      while (now.next < now.list.length && performance.now() < until) {
+        const i = now.list[now.next++];
+        building(now, null, map.buildings[i], i);
+        done++;
+      }
+      if (now.next < now.list.length) return true;
+      while (now.flat.length && performance.now() < until) add(now.flat.pop());
+      if (now.flat.length) return true;
+      for (const t of [now.walls, now.windows]) if (t.pos.length) add(t);
+      now = null;
+    } while (performance.now() < until);
+    return waiting.size > 0;
+  }
+  return {
+    work,
+    get done() { return done; },
+    get left() { return waiting.size + (now ? 1 : 0); },
+    /** Milliseconds it took from the last frame. */
+    get spent() { return spent; },
+    /** Once a frame. idle: nobody is playing. Returns whether something new is standing. */
+    update(x, y, idle) {
+      spent = 0;
+      if (!waiting.size && !now) return false;
+      const before = waiting.size, from = performance.now();
+      // set down somewhere new: there has to be a town there
+      if (nearest(x, y).d < RISE.must || (now && tileAway(now.key, x, y) < RISE.must)) while (work(x, y, 50, RISE.must)) { /* until it is all there */ }
+      else work(x, y, idle ? RISE.idle : RISE.play);
+      spent = performance.now() - from;
+      return waiting.size !== before;
+    },
+  };
 }
 
 /** The close-up detail: made a tile at a time as you get near, thrown away once far behind. */
@@ -117,10 +197,7 @@ function createDetail(world, group, meshOf) {
     made.set(key, m);
   }
 
-  const away = (key, x, y) => {
-    const [i, j] = key.split(',').map(Number);
-    return Math.hypot(Math.max(i * TILE - x, 0, x - (i + 1) * TILE), Math.max(j * TILE - y, 0, y - (j + 1) * TILE));
-  };
+  const away = tileAway;
 
   return {
     made,

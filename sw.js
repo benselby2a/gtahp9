@@ -6,10 +6,12 @@ const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'map.js',
   'lib/three.module.min.js', 'lib/three.core.min.js',
   'icons/favicon-32.png', 'icons/favicon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png',
-  ...('passengers partygames partyview keyhints invite myrooms animals armoury art audio bigcars bubbles buildings cars characters charscreen portrait screen chatter damage daynight drivers fair figures folkview friends furniture fxview game ground hud '
+  ...('heard passengers partygames partyview keyhints treeroom clockface sounds invite myrooms animals armoury art audio bigcars bubbles buildings cars characters charscreen portrait screen chatter damage daynight drivers fair figures folkview friends furniture fxview game ground hud '
     + 'input lobby loose main mesh missiondata missions net night pavements people pigeons pilot places plants police protocol puddles quality reactions render rescue roads roofs route5k save shapes share sharefolk '
     + 'sharetraffic skids smooth bodies moves stride knocks lockon lockview crowd gait frontage church forecourt newtown parades keyplaces highstreet station inns oldtown gardens gardenview nameplates signs stack sunlight surfaces hills hilldata hillshader terrain modedata engines mapmarks camera deckheight treedata treekinds trees buildingstyle resume routeline roadline scenery xmas settings settingsview savepanel help lesson welcome folktext noticetext landmarks shop shophud modehud modes story parking storyhud storytext storyview streetview shopsigns text town townsfolk traffic trafficview trains trainview trouble troublehud troubleview units update util vehicles version wake wanted weaponmodels weapons world')
     .split(' ').map(name => `js/${name}.js`),
+  ...('step1 step2 step3 crash1 crash2 crash3 glass1 glass2 glass3 thump boom splash splat swing1 swing2 smack1 smack2 smack3 door fix shop coins gnome win lose tap '
+    + 'horn siren bark1 bark2 skid small_run big_run beetle_idle beetle_run').split(' ').map(name => `sounds/${name}.mp3`),
 ];
 const PATIENCE = 4000;          // on a poor signal, use the saved copy rather than wait
 

@@ -21,3 +21,5 @@ Heights of the ground: Terrain Tiles on AWS (Mapzen), from Environment Agency la
 
 Tree heights © Meta and World Resources Institute, Global Canopy Height Maps, CC BY 4.0.
 Which trees are evergreen: contains modified Copernicus Sentinel data 2022–2025.
+
+Sounds: real recordings by many people, under CC0, CC BY and CC BY-SA. Each is credited in [sounds/CREDITS.md](sounds/CREDITS.md).
