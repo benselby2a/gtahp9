@@ -14,8 +14,8 @@ import { lerp, wrap } from './util.js';
 
 const FOV = 40, TAN = Math.tan(FOV * Math.PI / 360);
 // from above, how the camera leans behind a car: back from straight down, with the car low on screen
-// span: metres across at a standstill; widen: extra for each m/s
-const ABOVE = { tilt: 0.88, low: 0.33, lead: 0.2, span: 19, widen: 0.6 };
+// foot: metres across when walking; span: the same in a car at a standstill; widen: extra for each m/s
+const ABOVE = { foot: 16, tilt: 0.88, low: 0.33, lead: 0.2, span: 19, widen: 0.6 };
 // from behind. back and up are for a car of no length; ahead is where it looks
 const BEHIND = {
   car: { back: 5.6, up: 2.8, perLength: [0.75, 0.3], ahead: 7, look: 1.1, turn: 5 },
@@ -34,7 +34,8 @@ const SIGHT = [[110, 300], [100, 270], [80, 210], [55, 150]];
 const TOUR = { up: 7.5, ahead: 26, look: 1.5, ease: 14, speed: 6, stay: 15, fade: 0.5,
   streets: [[[180, -75], [30, -50]], [[-640, -1120], [-480, -900]], [[-190, 20], [-20, -34]], [[-735, -1330], [-690, -1150]], [[-85, -270], [0, -60]]] };
 // a new game opens from further off, so that you can see your car and who to talk to
-const OPENING = { above: 1.55, behind: 1.5 };
+// above: metres across; behind: times as far back
+const OPENING = { above: 28, behind: 1.5 };
 
 export function createCamera(scene, game) {
   const camera = new THREE.PerspectiveCamera(FOV, 1, 5, 800);
@@ -71,7 +72,7 @@ export function createCamera(scene, game) {
     const speed = car ? speedOf(car) : 0, portrait = camera.aspect < 1;
     // reduced motion: north stays up, and no leaning, shaking or zooming with speed
     const still = settings.still;
-    const span = car ? ABOVE.span + (still ? 12 : Math.min(speed, 40) * ABOVE.widen) : 22 * (opening() ? OPENING.above : 1);
+    const span = car ? ABOVE.span + (still ? 12 : Math.min(speed, 40) * ABOVE.widen) : opening() ? OPENING.above : ABOVE.foot;
     view.span += (span * (portrait ? 1.05 : 1.12) - view.span) * Math.min(1, dt * 1.6);
     const height = view.span / (2 * TAN * Math.min(1, camera.aspect));
     const lead = still ? 0 : ABOVE.lead, k = Math.min(1, dt * 4);
@@ -198,7 +199,7 @@ export function createCamera(scene, game) {
     /** x, y: where you are drawn; heading: which way you are drawn facing. */
     update(x, y, me, car, heading, dt) {
       const chase = settings.view === 'chase', fresh = chase !== view.chase || toured;
-      if (fresh) { swap(chase); if (!chase) { view.span = opening() ? 22 * OPENING.above : 24; if (toured) { view.tilt = 0; view.yaw = 0; } } }
+      if (fresh) { swap(chase); if (!chase) { view.span = opening() ? OPENING.above : ABOVE.foot; if (toured) { view.tilt = 0; view.yaw = 0; } } }
       toured = false;
       view.fade = 1;
       standAt(x, y);

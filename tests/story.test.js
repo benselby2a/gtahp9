@@ -7,6 +7,7 @@ import { startRun, judge, stamp, targets } from '../js/missions.js';
 import { encode, decode, fresh, clean } from '../js/save.js';
 import { PARTS, lookOf } from '../js/characters.js';
 import { fairDay, FAIR } from '../js/fair.js';
+import { DAY } from '../js/daynight.js';
 import { pack, unpack, STATE } from '../js/protocol.js';
 import { room as town, steps as run60 } from './roomkit.js';
 
@@ -292,12 +293,12 @@ test('a save from before characters were made keeps its progress and asks for on
 });
 
 test('the fair comes every seventh day, with dodgems you can get into', () => {
-  assert.ok(fairDay(0) && !fairDay(3600) && fairDay(3600 * FAIR.every));
+  assert.ok(fairDay(0) && !fairDay(DAY.seconds) && fairDay(DAY.seconds * FAIR.every));
   const g = game();
-  g.clock = 3600 * 2;
+  g.clock = DAY.seconds * 2;
   tick(g);
   assert.ok(g.fair.dodgems.every(c => c.off));
-  g.clock = 3600 * FAIR.every + 5;
+  g.clock = DAY.seconds * FAIR.every + 5;
   tick(g, 3);
   assert.ok(g.fair.dodgems.every(c => !c.off));
   for (const c of g.fair.dodgems) assert.ok(Math.hypot(c.x - g.fair.at.x, c.y - g.fair.at.y) <= g.fair.at.r, 'a dodgem got out');

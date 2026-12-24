@@ -1,7 +1,7 @@
-// The time of day: a whole day passes in an hour of the shared clock. No drawing here.
+// The time of day: a whole day passes in 24 minutes of the shared clock, a minute to the hour, so that nobody plays for long without seeing the night. No drawing here.
 import { clamp } from './util.js';
 
-export const DAY = { seconds: 60 * 60, dawn: 5, up: 7, dusk: 18, down: 20.5, start: 10 };
+export const DAY = { seconds: 24 * 60, dawn: 5, up: 7, dusk: 18, down: 20.5, start: 10 };
 
 export const hourAt = clock => ((clock / DAY.seconds * 24) % 24 + 24) % 24;
 /** 0 in broad daylight, 1 in the dead of night. */

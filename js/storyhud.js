@@ -147,6 +147,7 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
     quit.textContent = lesson ? STORY_UI.skip : STORY_UI.quit;
     if (lesson || (tip && !step && !story.save.taught && !game.share?.id)) words.dataset.lesson = WELCOME.tag;
     else delete words.dataset.lesson;
+    lessons.light(words.dataset.lesson && document.body.classList.contains('playing') && tip?.say);
     if (words.dataset.lesson && tip && document.body.classList.contains('playing') && !document.body.classList.contains('welcoming') && talk.hidden && !cardOpen() && !game.share?.id) lessons.tell(tip.say, helpText(tip.say));
     if (tip && !step) {
       const text = helpText(tip.say);

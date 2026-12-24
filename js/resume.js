@@ -5,6 +5,7 @@ import { pushOut } from './people.js';
 import { insideMap, buildingAt } from './world.js';
 import { MISSIONS } from './storytext.js';
 import { GIVER } from './missiondata.js';
+import { DAY } from './daynight.js';
 
 const tenth = v => Math.round(v * 10) / 10;
 
@@ -12,7 +13,7 @@ const tenth = v => Math.round(v * 10) / 10;
 export function whereNow(game) {
   if (game.modes.on) return null;
   const me = game.car || game.person, mission = game.story.log().find(m => m.active);
-  return { x: tenth(me.x), y: tenth(me.y), lv: me.lv || 0, driving: !!game.car, mission: mission?.id || null };
+  return { x: tenth(me.x), y: tenth(me.y), lv: me.lv || 0, driving: !!game.car, mission: mission?.id || null, clock: Math.round(game.clock % (DAY.seconds * 7)) };
 }
 
 /** How to open a game on your own: 'new' for the welcome, 'ask' if they left part way through the tutorial, or null for straight in. */

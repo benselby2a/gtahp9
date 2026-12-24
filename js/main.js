@@ -136,9 +136,9 @@ async function start() {
   // ?fair brings the Charter Fair to town
   if (params.has('fair')) game.fair.force = true;
   // ?hour=22 starts the clock at that time of day
-  // on your own, the day starts at the time it really is; a room keeps its own clock
-  const today = new Date();
-  game.clock = +(params.get('hour') ?? today.getHours() + today.getMinutes() / 60) / 24 * DAY.seconds;
+  // on your own, the time carries on from when you left, and the first time is what it really is; a room keeps its own clock
+  const today = new Date(), left = loadWhere()?.clock;
+  game.clock = Number.isFinite(left) && !params.has('hour') ? left : +(params.get('hour') ?? today.getHours() + today.getMinutes() / 60) / 24 * DAY.seconds;
 
   const hearing = createHearing(game);
 
@@ -165,6 +165,8 @@ async function start() {
       game.story.pets.delete('mine');
       store(save);
       clearWhere();
+      settings.view = 'above';      // the camera as it first was, whatever you have changed it to since
+      keep();
       if (!playing) return enter();
       // a game is waiting behind the menu: only loading afresh clears all of it away
       playing = false;

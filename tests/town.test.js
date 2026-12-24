@@ -12,7 +12,7 @@ import { ROOM } from '../js/treeroom.js';
 import { addFurniture } from '../js/furniture.js';
 import { createTrains, TRAIN } from '../js/trains.js';
 import { createCar, stepCars } from '../js/vehicles.js';
-import { hourAt, darkness, SOLO_START, sunAt, daytime } from '../js/daynight.js';
+import { DAY, hourAt, darkness, SOLO_START, sunAt, daytime } from '../js/daynight.js';
 import { wingsOf } from '../js/roofs.js';
 import { hangSpots } from '../js/buildings.js';
 import { signSpots } from '../js/frontage.js';
@@ -148,6 +148,8 @@ test('it starts in daylight and gets dark at night', () => {
   assert.equal(darkness(hourAt(SOLO_START)), 0);
   assert.equal(darkness(1), 1);
   assert.ok(darkness(19) > 0 && darkness(19) < 1);
+  // starting at any time of day, it is dark before a quarter of an hour is out
+  for (let h = 0; h < 24; h++) assert.ok(Array.from({ length: 16 }, (_, m) => darkness(hourAt((h / 24) * DAY.seconds + m * 60))).some(d => d === 1), `from ${h}`);
 });
 
 test('you can take a car from the traffic, and the others see you in it', () => {

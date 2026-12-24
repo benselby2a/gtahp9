@@ -65,6 +65,7 @@ await check('playing in a browser', async () => {
   await going();
   await p.click('#pause');
   await p.click('#mainmenu');
+  await game(async () => { const { settings } = await import('/js/settings.js'); settings.view = 'chase'; });
   // a new game asks whether you are sure, then offers the character you had last time
   await p.click('#newgame');
   await p.click('#sure .second');
@@ -73,4 +74,8 @@ await check('playing in a browser', async () => {
   assert.equal(await p.isVisible('#sure'), false);
   assert.equal(await p.inputValue('#select input'), 'Solo');
   assert.equal(await p.textContent('#select [data-part=hair] .now'), 'Spiky');
+  // and looks from above again
+  await p.click('#select .go');
+  await p.waitForSelector('#welcome:not([hidden])', { timeout: 60000 });
+  assert.equal(await game(() => JSON.parse(localStorage.getItem('bucks.settings')).view), 'above');
 });
