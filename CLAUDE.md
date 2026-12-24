@@ -76,7 +76,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/folktext.js`, `js/noticetext.js` | what people on foot say; settings, help, loading tips, car and shop words |
 | `js/settings.js`, `js/settingsview.js`, `js/savepanel.js` | settings and key bindings; their menu and its pages (`PAGES`); its saved game page |
 | `js/shop.js`, `js/shophud.js` | shops and garages: what they sell and do (the businesses are listed in `places.js`); the shop's card |
-| `js/welcome.js` | a new game's opening cards: how missions and challenges work, and who to talk to first |
+| `js/welcome.js` | a new game's opening cards: hello, and who to talk to first; after the tutorial, how missions and challenges work |
 | `js/parking.js` | car parks: a space everywhere one fits along the lanes, and the cars in them |
 | `js/lessoncard.js` | the tutorial's card, which stops the game for each new thing until dismissed |
 | `js/lesson.js`, `js/help.js` | the tutorial (a croissant from GAIL's and back to Marjorie), which shows the controls, and its two muggers; what to do next, until mission 1 is done |

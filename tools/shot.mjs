@@ -30,7 +30,7 @@ export async function open({ play = true, welcome = false, ...opts } = {}) {
     await page.fill('#select input', 'Sam');
     await page.tap('#select .go');
     await page.waitForFunction(() => document.body.classList.contains('playing'));
-    if (!welcome) for (let i = 0; i < 4; i++) await page.tap('#welcome .go');
+    if (!welcome) for (let i = 0; i < 2; i++) await page.tap('#welcome .go');
   }
   return { page, errors, done: async () => { await browser.close(); server.close(); } };
 }

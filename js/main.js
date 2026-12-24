@@ -38,6 +38,7 @@ import { hasRadio } from './radio.js';
 import { setSiren, sirenOn, hasSiren } from './units.js';
 import { VEHICLE_JOBS } from './missiondata.js';
 import { running } from './missions.js';
+import { LESSON } from './lesson.js';
 import { whereNow, resume, opening } from './resume.js';
 import { createUpdateCheck, createRestart, CHECK } from './update.js';
 
@@ -203,6 +204,13 @@ async function start() {
       if (play) { if (back || name === null) game.story.relearn(); }
       else if (!save.taught) { save.taught = 1; store(save); trouble.say(STORY_UI.skipped, 5); }
     });
+  }
+  let learnt = false;      // the tutorial is just done, and its card is still up
+  /** Then how the rest of the game works. */
+  function more() {
+    learnt = false;
+    document.body.classList.add('welcoming');
+    welcome.more(() => { document.body.classList.remove('welcoming'); input.actions.length = 0; });
   }
   /** From the streets behind the menus to your own. */
   function comeBack() {
@@ -388,6 +396,7 @@ async function start() {
       requestAnimationFrame(frame);
       return;
     }
+    if (learnt && !trouble.open && !tales.open && !paused) more();
     if (paused || welcome.open || tales.stopped) {
       view.draw(owed / STEP, 0);
       requestAnimationFrame(frame);
@@ -428,6 +437,7 @@ async function start() {
         if (e.type === 'hurt' && !settings.still) navigator.vibrate?.(35);
         trouble.event(e);
         tales.event(e);
+        if (e.type === 'story' && e.what === 'won' && e.id === LESSON.id) learnt = true;
       }
       for (const e of game.share.step(now - owed * 1000, game.events)) {
         if (e.type === 'horn') {
@@ -479,7 +489,7 @@ async function start() {
   try { straightIn = !!sessionStorage.getItem(NEW_GAME); sessionStorage.removeItem(NEW_GAME); } catch { /* private browsing */ }
   // a new build waits for the end of a job, a race, a chase, a room, or anything open on the screen
   busy = () => !broken && (game.share.id || lobby.inRoom() || !$('select').hidden || !$('lobby').hidden || sure.open || prefs.isOpen
-    || (playing && (game.modes.on || running(game.story.state) || !save.taught && !save.done || game.trouble.wanted.stars || welcome.open || tales.open || sport.open || shop.isOpen || trouble.open)));
+    || (playing && (learnt || game.modes.on || running(game.story.state) || !save.taught && !save.done || game.trouble.wanted.stars || welcome.open || tales.open || sport.open || shop.isOpen || trouble.open)));
   doing = () => { keepPlace(); return !playing || atMenu ? 'menu' : paused ? 'paused' : 'playing'; };
   if (straightIn || before === 'playing' || before === 'paused') enter(); else first();
   if (before === 'paused') pause();

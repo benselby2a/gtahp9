@@ -28,7 +28,7 @@
 - Whether to add: rewards per mission, saved weapons, a real radio station. A real game of cops and robbers; stage 2's second-device drive on the live site.
 
 ## Not yet confirmed
-- No mission played through by hand. A first-time player has not tried mission 1. A new solo game opens with welcome cards (`js/welcome.js`) and a tutorial job, `first` (`js/lesson.js`): Marjorie sends you to GAIL’s, you park behind it, are mugged by two men, so as to learn Change target (X, a button on a computer), and take a croissant back to her; it can be skipped, or replayed from Settings (`save.taught`).
+- No mission played through by hand. A first-time player has not tried mission 1. A new solo game opens with two welcome cards (`js/welcome.js`; how missions and challenges work comes after the tutorial) and a tutorial job, `first` (`js/lesson.js`): Marjorie sends you to GAIL’s, you park behind it, are mugged by two men, so as to learn Change target (X, a button on a computer), and take a croissant back to her; it can be skipped, or replayed from Settings (`save.taught`).
 
 ## Known oddities
 - Drawing at full detail: about 200 calls, 400k triangles, plus the shadow maps. Left alone: animals check every car each step; the map and three.js load in full (1.3 MB as sent, 2026-12-24).

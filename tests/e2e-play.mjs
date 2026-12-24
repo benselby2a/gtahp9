@@ -7,7 +7,9 @@ await check('playing in a browser', async () => {
   const p = await player('Solo', base), game = fn => p.evaluate(fn), hidden = v => game(`Object.defineProperty(document, 'hidden', { value: ${v}, configurable: true }); document.dispatchEvent(new Event('visibilitychange'))`);
   await p.click('#play');
   await choose(p, 'Solo');
-  while (await p.isVisible('#welcome')) await p.click('#welcome .go');
+  // hello, and who to talk to
+  for (let n = 0; n < 2; n++) await p.click('#welcome .go');
+  assert.equal(await p.isVisible('#welcome'), false);
   const time = () => game(() => window.bucks.game.time), going = async () => wait(p, t => window.bucks.game.time > t, await time());
 
   // the tutorial: the camera first, which stops the game until you have read it; what you must do is only said
@@ -59,7 +61,17 @@ await check('playing in a browser', async () => {
   await game(() => { const past = performance.now.bind(performance); performance.now = () => past() + 60000; dispatchEvent(new Event('online')); });
   await p.waitForTimeout(1500);
   assert.ok(await p.isHidden('#loader'), 'not in the middle of the tutorial');
-  await game(() => { const { story } = window.bucks.game; story.quit(); story.save.taught = 1; window.old = true; });
+  // the tutorial done, how the rest works; and only then the new build
+  await game(() => { const { game } = window.bucks, { story } = game, at = story.places.haunts.marjorie; if (game.car) { game.car.driver = null; game.car = null; } Object.assign(game.person, { x: at.x - 1, y: at.y }); story.state.step = 4; window.old = true; });
+  await p.waitForSelector('#caught:not([hidden])');
+  assert.equal(await p.isVisible('#welcome'), false);
+  await p.waitForTimeout(600);
+  await p.click('#caught button');
+  await p.waitForSelector('#welcome:not([hidden])');
+  assert.equal(await p.textContent('#welcome h2'), 'How missions work');
+  await p.click('#welcome .go');
+  assert.equal(await p.locator('#welcome button').count(), 1, 'nothing to skip');
+  await p.click('#welcome .go');
   await p.waitForSelector('#loader:not([hidden])');
   assert.equal(await p.textContent('#loadline'), 'New update');
   await p.waitForFunction(() => !window.old && window.bucks?.game.time > 0.2, null, { timeout: 60000 });
