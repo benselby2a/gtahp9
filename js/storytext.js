@@ -121,6 +121,7 @@ export const ADOPT = {
 
 /** The cards that open a new game. */
 export const WELCOME = {
+  gotIt: 'Got it',
   title: 'Welcome to Beaconsfield, {name}',
   hello: ['It’s a nice town. Nice people, nice hedges, very strong views on parking.', 'You’ve just moved in, with £200, a small red car and no plans. The neighbours have noticed.'],
   missionsTitle: 'How missions work',

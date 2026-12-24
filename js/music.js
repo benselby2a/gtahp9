@@ -17,7 +17,6 @@ export const MUSIC = {
   steady: 1, after: 4,          // seconds before a change of mood counts; and before a chase is over
   open: 0.2, in: 0.6, out: 0.4,   // seconds to fade
   cut: 0.03,                      // the radio switched off: at once, but without a click
-  talk: 0.45,                     // how far it drops while somebody is speaking
 };
 const MODE = { race: 'race', pubs: 'race', trifle: 'race', gnome: 'gnome', parking: 'gnome', getaway: 'getaway', cops: 'chase' };
 
@@ -105,10 +104,10 @@ export function createMusic() {
     song.src.onended = () => { song.gain.disconnect(); song.src.buffer = null; };
   }
 
-  /** Once a frame, and while loading. where: as for moodOf; talking: whether to keep it down. */
-  return function step(game, where, dt, talking) {
+  /** Once a frame, and while loading. where: as for moodOf. */
+  return function step(game, where, dt) {
     if (!ctx || ctx.state !== 'running') return;
-    out.gain.setTargetAtTime((settings.mute ? 0 : settings.tune) * MUSIC.loud * (talking ? MUSIC.talk : 1), ctx.currentTime, 0.25);
+    out.gain.setTargetAtTime((settings.mute ? 0 : settings.tune) * MUSIC.loud, ctx.currentTime, 0.25);
     const is = calm(settings.music ? moodOf(game, where) : null, dt), chased = is === 'chase';
     const listening = tuned(game, where, settings);
     // the radio has the car to itself, except in a chase, when it is turned down

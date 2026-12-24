@@ -13,21 +13,23 @@ export function createInput(root) {
   const RADIUS = 46, DEAD = 0.14, FULL = 0.55;
   // how quickly the steering answers
   const STEER = {
-    lock: 74,        // drag this far sideways for full steering
-    curve: 1.3,      // above 1, small drags and small stick movements steer gently
+    lock: 100,       // drag this far sideways for full steering
+    curve: 1.3,      // above 1, small stick movements steer gently
+    touch: 1.7,      // and the same for a thumb on the screen
     keyStart: 0.35,  // share of full lock the moment a key goes down
     keyFull: 0.28,   // seconds of holding it to reach full lock
+    tapStart: 0.18, tapFull: 0.55,      // the same, for the arrows on the screen
   };
   // driving with one thumb: down is go, sideways steers, pulled back brakes and then reverses
   const THUMB = {
-    lock: 58,        // drag this far sideways for full steering
+    lock: 92,        // drag this far sideways for full steering
     slack: 0.07,     // this share of it does nothing, so a steady thumb goes straight
     back: 0.4,       // pulled back this far (of RADIUS) and it is the brake
     gather: 0.3,     // seconds to full power, so that a dab is only a nudge
   };
   const TAP = { ms: 260, px: 12 };       // quicker and stiller than this and a touch is a tap, not a push
   const JOG = 1.2;                       // seconds of walking on the keys before it becomes a run
-  const curved = v => Math.sign(v) * Math.abs(v) ** STEER.curve;
+  const curved = (v, by = STEER.curve) => Math.sign(v) * Math.abs(v) ** by;
   let keySteer = 0, readAt = performance.now();
   let click = null;          // where the mouse button went down, or is being held
   let mode = 'walk';        // what the left thumb is for: walk, or in a car thumb, wheel or buttons
@@ -91,8 +93,8 @@ export function createInput(root) {
       s.x += dx - x; s.y += dy - y;
       stick.style.left = s.x + 'px'; stick.style.top = s.y + 'px';
       s.dx = x / THUMB.lock; s.dy = y / RADIUS;
-      const k = Math.min(1, RADIUS / (Math.hypot(x, y) || 1));
-      knob.style.transform = `translate(calc(-50% + ${x * k}px), calc(-50% + ${y * k}px))`;
+      const kx = s.dx * RADIUS, k = Math.min(1, RADIUS / (Math.hypot(kx, y) || 1));
+      knob.style.transform = `translate(calc(-50% + ${kx * k}px), calc(-50% + ${y * k}px))`;
       return;
     }
     const d = Math.hypot(dx, dy);
@@ -184,9 +186,10 @@ export function createInput(root) {
     const g = readPad();
     const turn = clamp(kx + (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0), -1, 1);
     // a tap on a key nudges; holding it winds on the rest of the lock
+    const [least, most] = held.has('left') || held.has('right') ? [STEER.tapStart, STEER.tapFull] : [STEER.keyStart, STEER.keyFull];
     if (!turn) keySteer = 0;
-    else if (Math.sign(keySteer) !== turn) keySteer = turn * STEER.keyStart;
-    else keySteer = clamp(keySteer + turn * dt * (1 - STEER.keyStart) / STEER.keyFull, -1, 1);
+    else if (Math.sign(keySteer) !== turn) keySteer = turn * least;
+    else keySteer = clamp(keySteer + turn * dt * (1 - least) / most, -1, 1);
     const out = { mx: 0, my: 0, sprint: false, throttle: 0, steer: 0, handbrake: false };
     if (driving) {
       out.throttle = clamp((-ky > 0 ? 1 : 0) - (ky > 0 ? 1 : 0) + (held.has('go') ? 1 : 0) - (held.has('brake') ? 1 : 0) + (g ? g.go - g.stop : 0), -1, 1);
@@ -197,7 +200,7 @@ export function createInput(root) {
         if (s) out.throttle = s.dy < THUMB.back ? (held.has('brake') ? -1 : power) : -1;
         thumb = Math.sign(thumb) * Math.max(0, Math.abs(thumb) - THUMB.slack) / (1 - THUMB.slack);
       }
-      out.steer = clamp(keySteer + (g ? curved(g.x) : 0) + curved(thumb), -1, 1);
+      out.steer = clamp(keySteer + (g ? curved(g.x) : 0) + curved(thumb, STEER.touch), -1, 1);
       out.easy = settings.easy;
       out.handbrake = has('handbrake') || held.has('handbrake') || !!g?.a;
       // the wheel shows where the thumb has it, not the gentler curve underneath

@@ -91,11 +91,11 @@ try {
   await d.click('#friends');
   await d.click('#closelobby');
   await d.click('#rejoin');
-  await d.click('#select [aria-label="Top 6"]');
+  for (let i = 0; i < 20 && !/^6 /.test(await d.getAttribute('#select [data-part=top] .now', 'aria-label')); i++) await d.click('#select [data-part=top] .next');
   await choose(d, 'Dee');
   const all = [a, b, c, d];
   for (const p of all) await inRoom(p, 4);
-  await wait(a, () => [...window.bucks.game.share.peers.values()].some(p => p.name === 'Dee' && p.note?.me?.look?.top === 5));
+  await wait(a, () => [...window.bucks.game.share.peers.values()].some(p => p.name === 'Dee' && p.note?.me?.look?.top === 5)).catch(async () => assert.fail('Dee looks like ' + await a.evaluate(() => JSON.stringify([...window.bucks.game.share.peers.values()].map(p => [p.name, p.note?.me])))));
   assert.equal(await c.evaluate(() => document.querySelectorAll('#players img').length), 0, 'names are only text');
 
   await friends(e, 'Eve', code);
@@ -241,6 +241,7 @@ try {
   await choose(solo, 'Solo');
   for (let n = 0; n < 3; n++) await solo.click('#welcome .go');
   await solo.click('#welcome .second');      // the welcome: straight past the tutorial
+  await solo.evaluate(() => { const { person, cars: [c] } = window.bucks.game; Object.assign(person, { x: c.x + Math.sin(c.a) * 1.7, y: c.y - Math.cos(c.a) * 1.7 }); });
   await solo.keyboard.press('e');
   await wait(solo, () => !!window.bucks.game.car);
   // a new game offers the character you had last time

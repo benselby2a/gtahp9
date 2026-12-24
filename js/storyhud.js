@@ -1,6 +1,5 @@
 // What the story puts on the screen: the job
 // in hand, the card when somebody has something for you, and how each job ends.
-import { speakCard, quiet } from './voices.js';
 import { setSiren } from './units.js';
 import { WELCOME, STORY_UI, CAST, MISSIONS, WHY, ADOPT, GIVE_JOB } from './storytext.js';
 import { store } from './save.js';
@@ -11,6 +10,7 @@ import { modeGoal } from './modehud.js';
 import { raceHere } from './modedata.js';
 import { createHelp } from './help.js';
 import { LESSON } from './lesson.js';
+import { createLessonCard } from './lessoncard.js';
 import { settings, keyName } from './settings.js';
 import { HELP } from './noticetext.js';
 
@@ -39,14 +39,14 @@ const GATE = 160;      // metres between the 5K's gates, for working out your pl
 /** say and caught: the notices and cards of troublehud.js. */
 export function createStoryHud(game, view, { say, caught, open: cardOpen, offer }) {
   const story = game.story, save = story.save;
-  const help = createHelp(game);
+  const help = createHelp(game), lessons = createLessonCard();
   let guide = null, race = null;      // race: the one whose start line you are at
   const goal = $('goal'), arrow = $('pointer'), far = $('far'), words = $('goaltext'), clock = $('timer'), quit = $('quit'), job = $('job'), talk = $('talk');
   quit.textContent = STORY_UI.quit;
   quit.addEventListener('click', () => questOf(game) === story ? story.quit() : game.modes.stop());
   let shown = '', kept = '', since = 0, offering = null, choices = [];      // choices: the buttons that take a job, on the card that is up
 
-  const close = () => { if (!talk.hidden) quiet(); talk.hidden = true; };
+  const close = () => { talk.hidden = true; };
 
   /** The card from one of the cast. */
   function meet(who) {
@@ -55,7 +55,6 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
     card.append(el('h2', '', CAST[who].name));
     const line = offers.length ? offers[0].kind === 'adopt' ? ADOPT.brief : MISSIONS[offers[0].id].brief : CAST[who].lines[Math.floor(Math.random() * CAST[who].lines.length)];
     if (!offers.length) card.append(el('p', '', line));
-    speakCard(who, line);
     for (const o of offers) {
       const block = el('div', 'offer');
       if (o.kind === 'adopt') block.append(el('p', '', ADOPT.brief), button(STORY_UI.adopt, () => { story.accept(o); close(); }));
@@ -96,7 +95,7 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
       // an arrest card is already up: don't cover it
       if (cardOpen()) say(line, 6); else caught(title, line);
       if (e.what === 'failed') offer(STORY_UI.retry, () => story.retry(e.id));
-    } else if (e.what === 'start') say(MISSIONS[e.id].title, 3);
+    } else if (e.what === 'start') { if (e.id === LESSON.id) lessons.fresh(); say(MISSIONS[e.id].title, 3); }
     else if (e.what === 'skipped') say(STORY_UI.skipped, 5);
     else if (e.what === 'gnome') say(STORY_UI.gnomes.replace('{n}', e.found).replace('{pay}', e.pay), 4);
     else if (e.what === 'allgnomes') say(STORY_UI.allGnomes, 8);
@@ -148,6 +147,7 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
     quit.textContent = lesson ? STORY_UI.skip : STORY_UI.quit;
     if (lesson || (tip && !step && !story.save.taught && !game.share?.id)) words.dataset.lesson = WELCOME.tag;
     else delete words.dataset.lesson;
+    if (words.dataset.lesson && tip && document.body.classList.contains('playing') && !document.body.classList.contains('welcoming') && talk.hidden && !cardOpen() && !game.share?.id) lessons.tell(tip.say, helpText(tip.say));
     if (tip && !step) {
       const text = helpText(tip.say);
       if (text !== shown) { shown = text; words.textContent = text; clock.textContent = ''; }
@@ -187,7 +187,9 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
   }
   addEventListener('pagehide', () => store(save));
 
-  return { update, event, meet, startJob, close, choose: n => choices[n]?.click(), get open() { return !talk.hidden; },
+  return { update, event, meet, startJob, close, choose: n => choices[n]?.click(), get open() { return !talk.hidden; }, 
+    /** Whether the tutorial has stopped the game. A room can't wait, even one you have only just got into. */
+    get stopped() { if (game.share?.id) lessons.drop(); return lessons.open; },
     /** Where the first-time help is pointing, for the maps to draw a route to. */
     get guide() { return guide; } };
 }

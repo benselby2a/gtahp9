@@ -24,8 +24,6 @@ export const fresh = still => ({
   music: true,            // and how loud it is
   tune: 0.5,
   radio: false,           // the car radio, instead of the game's own music
-  speech: true,           // people say their lines aloud
-  voices: { f: 'mix', m: 'mix' },      // women's and men's: one of the device's own voices, or a mixture
   still: !!still,         // reduced motion
   safe: false,            // colour-safe markers
   fps: false,             // the frame rate and detail level, in the corner
@@ -39,13 +37,12 @@ export const fresh = still => ({
 export function clean(data, still) {
   const out = fresh(still);
   if (!data || typeof data !== 'object') return out;
-  for (const k of ['lefty', 'still', 'safe', 'easy', 'fps', 'speech', 'music', 'radio', 'mute']) if (typeof data[k] === 'boolean') out[k] = data[k];
+  for (const k of ['lefty', 'still', 'safe', 'easy', 'fps', 'music', 'radio', 'mute']) if (typeof data[k] === 'boolean') out[k] = data[k];
   if (!(data.v >= 3)) out.lefty = true;      // an older 'left' was only what it came with
   if (data.steering === 'buttons' || (data.steering === 'wheel' && data.v >= 2)) out.steering = data.steering;
   if (data.view === 'chase') out.view = 'chase';
   if (data.sky === 'day' || data.sky === 'night') out.sky = data.sky;
   if (SEASONS.includes(data.season)) out.season = data.season;
-  for (const k of ['f', 'm']) if (typeof data.voices?.[k] === 'string') out.voices[k] = data.voices[k].slice(0, 200);
   if (Number.isInteger(data.told)) out.told = data.told & 15;
   for (const k of ['sound', 'tune']) if (Number.isFinite(data[k])) out[k] = Math.max(0, Math.min(1, data[k]));
   for (const action of Object.keys(KEY_ACTIONS)) {

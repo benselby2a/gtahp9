@@ -10,7 +10,6 @@ import { DOWN } from './reactions.js';
 import { tumble, lay } from './knocks.js';
 import { WEAPONS, WEAPON } from './weapons.js';
 import { weaponGeometry } from './weaponmodels.js';
-import { sortFor } from './voices.js';
 import { UNIT_LINES } from './text.js';
 import { heightAt } from './deckheight.js';
 import { lerp, wrap } from './util.js';
@@ -283,7 +282,7 @@ export function createTroubleView(scene, game) {
         const n = f.key.charCodeAt(f.key.length - 1) * 7 + f.kind.length, phase = (time + n) % 7;
         if (f.down > 0 || phase > 2.2 || !seen(f)) continue;
         const lines = UNIT_LINES[f.kind];
-        out.push({ id: 'u' + f.key, sort: f.kind === 'dog' ? '' : sortFor(LOOKS[f.kind]), text: lines[(Math.floor((time + n) / 7) + n) % lines.length], x: f.x, y: f.kind === 'dog' ? 1.6 : 2.5, z: f.y, r: 0.8 });
+        out.push({ id: 'u' + f.key, text: lines[(Math.floor((time + n) / 7) + n) % lines.length], x: f.x, y: f.kind === 'dog' ? 1.6 : 2.5, z: f.y, r: 0.8 });
       }
       return out;
     },

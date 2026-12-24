@@ -1,4 +1,3 @@
-import { sortVoices, voiceOf, aloud } from '../js/voices.js';
 import { moodOf, settle, SONGS, MOODS } from '../js/music.js';
 import { rng } from '../js/util.js';
 import { createRadio, tuned } from '../js/radio.js';
@@ -255,21 +254,6 @@ test('the maps mark who has a mission, each race and the games', () => {
   const givers = Object.keys(g.story.places.haunts).filter(who => g.story.offers(who).some(o => o.kind !== 'mission'));
   assert.equal(kinds().filter(k => k === 'job').length, givers.length);
   assert.ok(givers.length >= jobs);
-});
-
-test('voices: everybody keeps one of their own, British ones first, and nobody reads out a honk', () => {
-  const v = (name, lang, localService = true) => ({ name, lang, localService, voiceURI: name });
-  const list = sortVoices([v('Samantha', 'en-US'), v('Zarvox', 'en-US'), v('Anna', 'de-DE'), v('Kate', 'en-GB'), v('Daniel', 'en_GB')]);
-  assert.deepEqual(list.map(o => o.name), ['Daniel', 'Kate', 'Samantha']);
-  assert.equal(voiceOf('marjorie', list).voice.name, 'Kate');
-  assert.equal(voiceOf('walter', list).voice.name, 'Daniel');
-  assert.equal(voiceOf('w3', list, 'f', { f: 'Samantha', m: 'Daniel' }).voice.name, 'Samantha');
-  assert.equal(voiceOf('w3', list, 'm', { f: 'Samantha' }).voice.name, 'Daniel');
-  assert.equal(voiceOf('w3', []).voice, null);
-  const all = Array.from({ length: 30 }, (_, i) => voiceOf('w' + i, list));
-  assert.ok(new Set(all.map(o => o.pitch)).size > 20 && all.every(o => o.pitch >= 0.65 && o.pitch <= 1.4));
-  assert.deepEqual(voiceOf('w3', list), voiceOf('w3', list));
-  assert.equal(aloud('HONK.'), ''); assert.equal(aloud('Hissssss.'), ''); assert.equal(aloud('Right. *slaps thighs* Better be off.'), 'Right.  Better be off.');
 });
 
 test('music: the right sort for what you are doing, a file for each song, and no chopping and changing', () => {

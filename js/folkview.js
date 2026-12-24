@@ -7,7 +7,6 @@ import { walk } from './moves.js';
 import { tumble, lay } from './knocks.js';
 import { shapes, material } from './shapes.js';
 import { CASTS, smudge } from './sunlight.js';
-import { sortFor } from './voices.js';
 import { wordsFor, SET } from './chatter.js';
 import { temperOf, GOOSE, TALK } from './townsfolk.js';
 import { DOWN, FIGHT, FLEE, PHONE } from './reactions.js';
@@ -163,7 +162,7 @@ export function createFolkView(scene, game) {
     const out = [];
     for (const w of game.folk.list) {
       if (w.off || !(w.sayT > 0) || !w.set || !seen(w)) continue;
-      out.push({ id: 'w' + w.slot, sort: w.thug ? 'm' : sortFor(lookFor(w.seed % LOOKS * 97 + 3)), text: wordsFor(w.set, w.line, w.part), x: w.x, y: w.slot === GOOSE ? 1.9 : 2.5, z: w.y, r: 0.8 });
+      out.push({ id: 'w' + w.slot, text: wordsFor(w.set, w.line, w.part), x: w.x, y: w.slot === GOOSE ? 1.9 : 2.5, z: w.y, r: 0.8 });
     }
     return out;
   }

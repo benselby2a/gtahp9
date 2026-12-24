@@ -5,7 +5,6 @@ import { tall } from './screen.js';
 import * as THREE from '../lib/three.module.min.js';
 import { rise } from './terrain.js';
 import { clamp } from './util.js';
-import { overhear } from './voices.js';
 import { stack, colourFor } from './stack.js';
 
 const MOST = 4, FAR = 45;
@@ -36,7 +35,6 @@ export function createBubbles(parent, camera) {
       // no bubble without a speaker to put it over
       .filter(s => s.d < FAR && s.at.x > 0 && s.at.x < innerWidth && s.at.y > 0 && s.at.y < tall())
       .sort((a, b) => a.d - b.d).slice(0, MOST);
-    overhear(near);
     for (const id of colours.keys()) if (!near.some(s => s.id === id)) colours.delete(id);
 
     const map = document.getElementById('mini').getBoundingClientRect();

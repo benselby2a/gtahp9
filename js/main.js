@@ -7,7 +7,6 @@ import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { createQuality } from './quality.js';
 import { unlock, hush } from './audio.js';
-import { quiet, wakeVoices, holdTongues, talking } from './voices.js';
 import { createMusic } from './music.js';
 import { createHearing } from './heard.js';
 import { createEngines } from './engines.js';
@@ -150,7 +149,7 @@ async function start() {
   let roaming = false;      // whether the traffic and people have gone with the camera behind the menus
   let playing = false, last = performance.now(), owed = 0;
   // an iPhone leaves sound stopped after you switch away: the next touch brings it back
-  for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(type, () => { wakeVoices(); unlock(); }, true);
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(type, () => unlock(), true);
   addEventListener('resize', () => { view.resize(); hud.resize(); });
 
   // you make a character once, the first time you play, and are offered the same one again when you start a new game
@@ -227,7 +226,7 @@ async function start() {
   // The pause card stops the game. In a room the others carry on, so only your own hands come off.
   let paused = false, atMenu = false;
   function pause() {
-    hush(); quiet();
+    hush();
     paused = !game.share.id;
     $('pausedline').textContent = game.share.id ? UI.pausedRoom : UI.pausedLine;
     $('paused').hidden = false;
@@ -246,7 +245,7 @@ async function start() {
     lobby.leave();
     $('rejoin').hidden = true;
     lobby.rooms();
-    hush(); quiet();
+    hush();
     hud.toggleMap(false);
     paused = atMenu = true;
     $('paused').hidden = true;
@@ -263,7 +262,7 @@ async function start() {
   let behind = false;
   const away = () => {
     behind = true;
-    hush(); quiet();
+    hush();
     if (playing && !atMenu && !game.share.id && !paused) pause();
   };
   const back = () => { behind = document.hidden; if (playing && !atMenu && $('paused').hidden && !document.hidden) unlock(); };
@@ -363,12 +362,11 @@ async function start() {
     let controls = input.read(!!game.car);
     if (playing && !atMenu) for (const a of input.actions.splice(0)) act(a);
     else input.actions.length = 0;
-    const hushed = !playing || paused || welcome.open || hud.mapOpen || prefs.isOpen;
+    const hushed = !playing || paused || welcome.open || tales.stopped || hud.mapOpen || prefs.isOpen;
     clockFace();
     hearing.listen(view.view.yaw);
     engines(hushed, dt);
-    holdTongues(hushed || behind);
-    music(game, !playing || atMenu ? 'title' : paused && !prefs.isOpen ? 'paused' : 'game', dt, talking());
+    music(game, !playing || atMenu ? 'title' : paused && !prefs.isOpen ? 'paused' : 'game', dt);
     view.view.idle = hushed;
     // behind the menus, a look round the town
     Object.assign(view.view, { touring: !playing || atMenu, tick: dt });
@@ -383,7 +381,7 @@ async function start() {
       requestAnimationFrame(frame);
       return;
     }
-    if (paused || welcome.open) {
+    if (paused || welcome.open || tales.stopped) {
       view.draw(owed / STEP, 0);
       requestAnimationFrame(frame);
       return;

@@ -78,6 +78,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/shop.js`, `js/shophud.js` | shops and garages: what they sell and do (the businesses are listed in `places.js`); the shop's card |
 | `js/welcome.js` | a new game's opening cards: how missions and challenges work, and who to talk to first |
 | `js/parking.js` | car parks: a space everywhere one fits along the lanes, and the cars in them |
+| `js/lessoncard.js` | the tutorial's card, which stops the game for each new thing until dismissed |
 | `js/lesson.js`, `js/help.js` | the tutorial (a croissant from GAIL's and back to Marjorie), which shows the controls, and its two muggers; what to do next, until mission 1 is done |
 | `js/scenery.js`, `js/xmas.js` | cloud shadows, chimney smoke, leaves; December's lights and trees |
 | `js/landmarks.js` | Town Hall, Bekonscot, film school, Vinny & Ted |
@@ -99,7 +100,6 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/passengers.js` | riding in a friend's car: getting in and out, seats, who is in what |
 | `js/music.js`, `music/`, `tools/build_music.py` | which song goes with what, fetching it when first needed, and fading; the loops and who wrote them (`CREDITS.md`); cutting them |
 | `js/radio.js` | the car radio, one made-up station with music only (the user asked): what plays when, the length of each song |
-| `js/voices.js` | people saying their lines aloud, with the device's own voices: who sounds like what |
 | `js/clockface.js` | the clock on the map: the time in the game |
 | `js/keyhints.js` | the key in brackets on each button, on a computer |
 | `js/fair.js`, `js/characters.js`, `js/save.js` | Charter Fair and dodgems; what a character can look like; saving and save codes |
