@@ -31,8 +31,9 @@ export const CRASH = {
 };
 // what a player gets that the computer doesn't, to make steering easier
 export const HANDLING = {
-  grip: 1.3, turn: 1.12,      // times the car's own
-  answer: 13,                 // how fast the wheels follow your hands (9 for the computer)
+  grip: 1.3, turn: 0.75,      // times the car's own
+  fade: 0.55,                 // share of the steering gone at top speed (0.35 for the computer)
+  answer: 9,                  // how fast the wheels follow your hands (9 for the computer too)
   bite: 4,                    // m/s for full steering (7 for the computer)
   coast: 5,                   // m/s² it slows by when you let go, with easy controls (1.5 without)
   bend: 13, scrub: 9,         // and above this speed, how hard a sharp bend slows it
@@ -93,7 +94,7 @@ function drive(world, c, control, dt) {
     const off = wrap(control.aim - c.a);
     steer = clamp(off * 2.5, -1, 1) * (f < -0.5 ? -1 : 1);
   }
-  const bite = clamp(f / (mine ? HANDLING.bite : 7), -1, 1) * (1 - 0.35 * clamp(Math.abs(f) / s.top, 0, 1));
+  const bite = clamp(f / (mine ? HANDLING.bite : 7), -1, 1) * (1 - (mine ? HANDLING.fade : 0.35) * clamp(Math.abs(f) / s.top, 0, 1));
   const want = c.driver ? steer * s.turn * bite * (control.handbrake ? 1.35 : 1) * (mine ? HANDLING.turn : 1) : 0;
   c.w += (want - c.w) * (1 - Math.exp(-(c.driver ? (control.handbrake ? 6 : mine ? HANDLING.answer : 9) : 3) * dt));
 
