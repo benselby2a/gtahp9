@@ -169,6 +169,8 @@ export function createStory(game, save) {
       const theirs = q.note?.s;
       // the newest account wins, so someone coming back doesn't turn the clock back
       if (theirs && further(theirs, state)) state = { ...theirs };
+      // the timer is whatever the one in charge says: ours may have stopped while we were away
+      else if (theirs && !hosting && state && stamp(theirs) === stamp(state) && theirs.id === state.id && theirs.seed === state.seed) state.t0 = theirs.t0;
     }
     for (const q of peers()) {
       const wants = q.note?.q;
@@ -279,6 +281,8 @@ export function createStory(game, save) {
     stepsFor: () => stepsFor(state),
     /** What the others need to hear from us. */
     note: () => ({ me: status(), ...(ask && { q: ask }), ...(hosting && state && { s: { ...state, held: Math.round(state.held * 10) / 10 } }) }),
+    /** The clock has leapt, on going into a room: a mission under way keeps the time it had left. */
+    shift(by) { if (running(state)) state.t0 += by; },
     update, offers, accept, waiting, nearCast, jobHere,
     start: id => request({ id, seed: 1 + Math.floor(random() * 60000) }),
     quit: () => request({ quit: true }),

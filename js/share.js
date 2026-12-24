@@ -80,7 +80,12 @@ export function createShare(game, send) {
       if (m.peers.length) { reset(); traffic?.reset(me); folk?.reset(); joined = now; }       // their town is the real one
       else for (const i of [...tracks.keys()]) settle(i);
       // the room's clock, so that everyone has the same time of day and the same trains
-      if (m.now) game.clockOffset = m.now - Date.now();
+      if (m.now) {
+        const was = game.clock;
+        game.clockOffset = m.now - Date.now();
+        game.clock = m.now / 1000;
+        game.story.shift(game.clock - was);
+      }
       for (const c of game.cars) if (c.driver === 'peer') Object.assign(c, { driver: null, remote: false });
       for (const p of m.peers) newPeer(p, true);
       if (game.car && !game.car.ai) say({ t: 'claim', car: game.cars.indexOf(game.car) });

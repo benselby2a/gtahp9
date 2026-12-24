@@ -8,6 +8,7 @@ import { encode, decode, fresh, clean } from '../js/save.js';
 import { PARTS, lookOf } from '../js/characters.js';
 import { fairDay, FAIR } from '../js/fair.js';
 import { pack, unpack, STATE } from '../js/protocol.js';
+import { room as town, steps as run60 } from './roomkit.js';
 
 function game(save) {
   const g = createGame(MAP, save);
@@ -385,6 +386,33 @@ test('if the one in charge hides their game, somebody else carries on, and they 
   assert.ok(a.g.story.hosting && !b.g.story.hosting);
   assert.equal(a.g.story.state.bits, 1, 'progress was lost');
   assert.equal(b.g.story.state.bits, 1);
+});
+
+test('a timed mission keeps its time when the game becomes a room, and when you drop out and come back', () => {
+  const r = town(), a = r.add(), g = a.g;
+  a.share.stop();
+  run60(g, 0.1);
+  g.story.start('tea');
+  run60(g, 5);
+  const left = m => m.g.story.step.limit - (m.g.clock - m.g.story.state.t0), had = left(a);
+  assert.ok(had > 5, `a timed one: ${had}`);
+  const enter = (m, now, peers = []) => m.share.message({ t: 'welcome', id: m.id, peers, now }, 0);
+  enter(a, Date.now() + 5e6);
+  assert.ok(Math.abs(left(a) - had) < 0.01);
+  r.tick(0.5);
+  assert.ok(g.story.step && Math.abs(left(a) - had) < 5, 'still going, with the same time left');
+  a.share.stop();      // and out of the room again
+  run60(g, 1);
+  assert.ok(g.story.step && Math.abs(left(a) - had) < 5);
+
+  // whoever comes back late takes the time from the one in charge
+  const q = town(), [b, c] = [q.add(), q.add()];
+  q.tick(2.5);
+  b.g.story.start('tea');
+  q.tick(0.5);
+  c.g.story.shift(300);
+  q.tick(0.5);
+  assert.equal(c.g.story.state.t0, b.g.story.state.t0);
 });
 
 await run('story');
