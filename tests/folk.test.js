@@ -1,3 +1,5 @@
+import { clutterNear } from '../js/clutter.js';
+import { createPerson, stepPerson } from '../js/people.js';
 import { react, behave, FIGHT } from '../js/reactions.js';
 import { test, run, assert, DT, flatWorld, MAP } from './helpers.js';
 import { createWorld, buildingAt, roadAt } from '../js/world.js';
@@ -10,7 +12,7 @@ import { quietZones } from '../js/pavements.js';
 import { danger, clearOfCars, stepGoose } from '../js/animals.js';
 import { ANIMALS } from '../js/animals.js';
 import { GOOSE, FOLK, sightOf } from '../js/townsfolk.js';
-import { rng } from '../js/util.js';
+import { rng, nearSeg } from '../js/util.js';
 
 const quietGame = () => {
   const game = createGame(MAP);
@@ -261,6 +263,31 @@ test('somebody set off by a horn thumps the car, and gives up when you drive awa
   Object.assign(p, { x: -20, speed: 12 });
   behave(w, [p], DT);
   assert.equal(w.state, 0);
+});
+
+test('nobody stands in a table or walks through one, and every table can be walked round', () => {
+  const game = quietGame(), { world } = game, gap = (x, y) => {
+    let least = 9;
+    for (const s of clutterNear(world, x, y, 2)) least = Math.min(least, s.r === undefined ? nearSeg(x, y, s.ax, s.ay, s.bx, s.by).d : Math.hypot(x - s.x, y - s.y) - s.r);
+    return least;
+  };
+  const { list } = world.clutter, count = type => list.filter(o => o.type === type).length;
+  assert.ok(count('cafe') >= 2 && count('table') >= 10 && count('planter') >= 3 && count('palm') >= 1, JSON.stringify([count('cafe'), count('table'), count('planter'), count('palm')]));
+  const { haunts, gnomes = [] } = game.story.places;
+  for (const [who, at] of Object.entries(haunts)) assert.ok(gap(at.x, at.y) > 0.5, who);
+  for (const at of gnomes) assert.ok(gap(at.x, at.y) > 0.3, 'gnome');
+  const inside = [];
+  for (const path of game.folk.ground.paths) for (let i = 0; i < path.p.length; i += 2) if (gap(path.p[i], path.p[i + 1]) < 0.35) inside.push([path.p[i], path.p[i + 1]]);
+  assert.ok(inside.length < 5, `${inside.length} pavement points in something`);
+  // straight at a table from every side
+  const o = list.find(q => q.type === 'cafe'), p = createPerson(0, 0);
+  for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4;
+    place(p, o.x + Math.cos(a) * 1.7, o.y + Math.sin(a) * 1.7);
+    if (buildingAt(world, p.x, p.y)) continue;
+    for (let n = 0; n < 90; n++) stepPerson(world, p, { mx: -Math.cos(a), my: -Math.sin(a) }, [], DT);
+    assert.ok(gap(p.x, p.y) > 0.25, `${k}: ${gap(p.x, p.y)}`);
+  }
 });
 
 await run('folk');

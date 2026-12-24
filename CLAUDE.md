@@ -1,4 +1,4 @@
-# GTA:Bucks
+# Grand Theft Beaconsfield
 
 Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or online rooms of up to 4.
 
@@ -12,7 +12,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 - Plain JavaScript modules, no build step, no CDN. three.js is stored in `lib/` at a fixed version.
 - One job per file. Split any file that passes about 500 lines.
 - Game rules never import three.js or touch the page, so they can be tested in Node.
-- All player-facing words live in `js/text.js` (the story's in `js/storytext.js`, pedestrians' in `js/folktext.js`, settings, help, car and shop in `js/noticetext.js`). The game's name is set once there and once in `index.html` (also in `manifest.webmanifest` and the icon images).
+- All player-facing words live in `js/text.js` (the story's in `js/storytext.js`, pedestrians' in `js/folktext.js`, settings, help, car and shop in `js/noticetext.js`). The game's name, Grand Theft Beaconsfield (GTB for short), is in `index.html`, `manifest.webmanifest`, `icons/logo.svg` and the icon images.
 - Handling and tuning numbers live in one table per system.
 - Anything random that players must agree on comes from the shared seed, never `Math.random()`.
 - Real street, landmark and business names (`docs/names.md`). No real business in a crime storyline (the wanted level is cleared only at a made-up stall).
@@ -97,6 +97,8 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/partygames.js`, `js/partyview.js` | Pass the Gnome, Parking Wars, Getaway Driver, Protect the Trifle: their rules and numbers; the gnome, trifle, spaces and crown |
 | `js/invite.js`, `js/myrooms.js` | the card asking who wants to play a game; rooms kept on this device, with friends and wins |
 | `js/passengers.js` | riding in a friend's car: getting in and out, seats, who is in what |
+| `js/music.js`, `music/`, `tools/build_music.py` | which song goes with what, fetching it when first needed, and fading; the loops and who wrote them (`CREDITS.md`); cutting them |
+| `js/radio.js`, `js/radiotext.js` | the car radio, one made-up station: what plays when, the length of each song; what its presenter says |
 | `js/voices.js` | people saying their lines aloud, with the device's own voices: who sounds like what |
 | `js/clockface.js` | the clock on the map: the time in the game |
 | `js/keyhints.js` | the key in brackets on each button, on a computer |
@@ -108,6 +110,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/chatter.js`, `js/stack.js` | which line comes next (words in `text.js`); fitting bubbles together |
 | `js/folkview.js` | people and animals on screen, one mesh each |
 | `js/puddles.js`, `js/pigeons.js` | where water lies and who splashes; pigeons taking off |
+| `js/clutter.js` | where tables, planters, tubs and the like stand in front of buildings, so that people go round them |
 | `js/skids.js`, `js/fxview.js` | skid marks and tyre smoke; puddles, splashes, pigeons and crash words |
 | `js/furniture.js`, `js/loose.js`, `js/trains.js`, `js/daynight.js` | breakable street things; spilt loads; trains; time of day |
 | `js/trafficview.js`, `js/streetview.js`, `js/trainview.js`, `js/night.js`, `js/bubbles.js` | what each of those looks like; speech bubbles |

@@ -1,4 +1,4 @@
-# GTA:Bucks
+# Grand Theft Beaconsfield
 
 A top-down cartoon driving game set in Beaconsfield, for phones and desktops, with online rooms for up to 4 players.
 
@@ -23,3 +23,7 @@ Tree heights © Meta and World Resources Institute, Global Canopy Height Maps, C
 Which trees are evergreen: contains modified Copernicus Sentinel data 2022–2025.
 
 Sounds: real recordings by many people, under CC0, CC BY and CC BY-SA. Each is credited in [sounds/CREDITS.md](sounds/CREDITS.md).
+
+Logo: drawn with Bowlby One by Vernon Adams (SIL Open Font License).
+
+Music: Kevin MacLeod (incompetech.com), CC BY 4.0. See [music/CREDITS.md](music/CREDITS.md).

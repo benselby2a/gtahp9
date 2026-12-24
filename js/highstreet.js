@@ -15,7 +15,7 @@ export function highStreet(out, world, key, items) {
   for (const i of items.buildings) {
     const b = world.map.buildings[i], row = rowOf(b);
     if (!row || !b.s) continue;
-    signSpots(world, b, 1 + (b.m || []).length).forEach((w, k) => {
+    signSpots(world, b, 1 + (b.m || []).length).forEach(w => {
       const at = (u, d) => [w.x + w.tx * u + w.nx * d, 0, w.y + w.ty * u + w.ny * d], half = w.len / 2 + 0.3, step = w.len / Math.ceil(w.len / 2);
       // each strip runs out as far as the pavement
       as(KIND.paving, () => {
@@ -27,19 +27,16 @@ export function highStreet(out, world, key, items) {
           quad(out.drive, at(u, 0), at(Math.min(half, u + step), 0), at(Math.min(half, u + step), d + 0.6), at(u, d + 0.6), PAVING);
         }
       });
-      if (row !== 'modern' && k % 2 === 0 && w.len > 4) planter(out, world, w, SEED + 19001 + i * 7 + k);
     });
   }
+  const here = new Set(items.buildings);
+  for (const o of world.clutter?.list || []) if (o.type === 'planter' && here.has(o.building)) planter(out, o);
   if (key === ROUND.map(v => Math.floor(v / TILE)).join()) roundabout(out);
 }
 
 /** A trough of evergreens and winter flowers on a length of railing, standing at the kerb. */
-function planter(out, world, w, seed) {
-  const random = rng(seed);
-  let d = 1.5;
-  const at = (u, e) => [w.x + w.tx * u + w.nx * e, w.y + w.ty * u + w.ny * e];
-  while (d < FAR && !roadAt(world, ...at(0, d), 0, 0.5)) d += 0.25;
-  if (d >= FAR || d < 3 || [-1.3, 1.3].some(u => roadAt(world, ...at(u, d), 0, 0.3) || buildingAt(world, ...at(u, d)))) return;
+function planter(out, { w, d, seed }) {
+  const random = rng(seed), at = (u, e) => [w.x + w.tx * u + w.nx * e, w.y + w.ty * u + w.ny * e];
   const [cx, cz] = at(0, d);
   level(hill(cx, cz), () => {
     for (const y of [0.3, 1]) box(out.trim, cx, cz, w.tx, w.ty, 2.8, 0.06, y, y + 0.06, METAL);

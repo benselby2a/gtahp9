@@ -54,6 +54,7 @@ export const aloud = text => /^(honk|h?i?ss|woof|hsss)/i.test(text) ? '' : text.
 const synth = globalThis.speechSynthesis, castIds = Object.keys(CAST);
 export const canSpeak = !!synth;
 let now = null, last = new Map(), woken = false, silent = false;
+export const talking = () => !!now;
 export const voices = () => sortVoices(synth?.getVoices() || []);
 
 export function quiet() { now = null; synth?.cancel(); }

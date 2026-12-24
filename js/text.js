@@ -1,5 +1,4 @@
-// Every word the player sees. The game's name is set here (and once in index.html).
-export const NAME = 'GTA:Bucks';
+// Every word the player sees.
 
 export const UI = {
   start: 'Start',

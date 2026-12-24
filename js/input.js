@@ -40,7 +40,7 @@ export function createInput(root) {
   use(used);
 
   // what each held key means, so that a rebinding never leaves one stuck down
-  const TAPS = { getin: 'getin', map: 'map', horn: 'horn', siren: 'siren', job: 'job', games: 'games', repair: 'repair', weapon: 'weapon', hit: 'attack', camera: 'camera', lock: 'lock', pause: 'pause' };
+  const TAPS = { getin: 'getin', map: 'map', horn: 'horn', siren: 'siren', job: 'job', games: 'games', repair: 'repair', weapon: 'weapon', hit: 'attack', camera: 'camera', radio: 'radio', lock: 'lock', pause: 'pause' };
   addEventListener('keydown', e => {
     if (e.repeat || e.target.tagName === 'INPUT') return;
     const k = e.code, does = actionFor(settings, k);
@@ -155,7 +155,7 @@ export function createInput(root) {
     const g = [...(navigator.getGamepads?.() || [])].find(Boolean);
     if (!g) return null;
     const pressed = g.buttons.map(b => b.pressed);
-    for (const [i, action] of [[3, 'getin'], [8, 'map'], [10, 'horn'], [12, 'siren'], [13, 'job'], [2, 'attack'], [4, 'weapon'], [5, 'camera'], [11, 'lock'], [9, 'pause']]) if (pressed[i] && !pad.buttons[i]) actions.push(action);
+    for (const [i, action] of [[3, 'getin'], [8, 'map'], [10, 'horn'], [12, 'siren'], [13, 'job'], [14, 'radio'], [2, 'attack'], [4, 'weapon'], [5, 'camera'], [11, 'lock'], [9, 'pause']]) if (pressed[i] && !pad.buttons[i]) actions.push(action);
     pad.buttons = pressed;
     const dead = v => Math.abs(v) < 0.18 ? 0 : v;
     const out = { x: dead(g.axes[0] || 0), y: dead(g.axes[1] || 0), go: g.buttons[7]?.value || 0, stop: g.buttons[6]?.value || 0, a: !!pressed[0], hit: !!pressed[2] || (g.buttons[7]?.value || 0) > 0.4 };

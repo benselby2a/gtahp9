@@ -7,6 +7,7 @@ import { createPerson, stepPerson } from './people.js';
 import { keepApart } from './crowd.js';
 import { createTraffic, SHOPS } from './traffic.js';
 import { addFurniture } from './furniture.js';
+import { addClutter } from './clutter.js';
 import { createTrains } from './trains.js';
 import { createLoose } from './loose.js';
 import { SOLO_START } from './daynight.js';
@@ -33,6 +34,7 @@ export function createGame(map, save = fresh()) {
   world.bays = layBays(world);
   addFurniture(world);
   addPoliceStation(world);
+  addClutter(world);
   const start = findStart(world);
   const person = createPerson(start.person.x, start.person.y);
   person.a = start.person.a;

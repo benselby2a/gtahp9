@@ -5,7 +5,8 @@ import { rng, SEED, inPoly } from './util.js';
 import { as, quad, tri, block, box, level } from './mesh.js';
 import { KIND } from './surfaces.js';
 import { hill } from './hills.js';
-import { clock, open } from './landmarks.js';
+import { clock } from './landmarks.js';
+import { open } from './clutter.js';
 import { pointed } from './oldtown.js';
 
 const FLINT = 0xa39f95, STONE = 0xd9d0bb, LEAD = 0x6b6a62, DARK = 0x2b2a30, GOLD = 0xe2b43c, YEW = [0x2f5a2c, 0x386632];

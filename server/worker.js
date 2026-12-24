@@ -12,7 +12,7 @@ export function allowedOrigin(origin, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), code = url.pathname.match(/^\/room\/([A-Z]+)$/)?.[1];
-    if (!code || !validCode(code)) return new Response('GTA:Bucks rooms', { status: 404 });
+    if (!code || !validCode(code)) return new Response('Grand Theft Beaconsfield rooms', { status: 404 });
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
     if (!allowedOrigin(request.headers.get('Origin'), env)) return new Response('not from here', { status: 403 });
     return env.ROOM.get(env.ROOM.idFromName(code)).fetch(request);

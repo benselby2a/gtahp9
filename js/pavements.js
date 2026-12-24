@@ -2,6 +2,7 @@
 // wherever a building, wall or school is in the way. The same on every device, so a path can
 // be named by its number. No drawing here.
 import { nearSeg, inPoly, Grid } from './util.js';
+import { besideClutter } from './clutter.js';
 import { roadAt, buildingAt, insideMap, MAIN } from './world.js';
 
 const STREETS = new Set([...MAIN, 'unclassified', 'residential', 'living_street']);
@@ -40,7 +41,8 @@ export function createPavements(world) {
       if (run.length > 2 && at[at.length - 1] >= 6) paths.push({ p: run, at, len: at[at.length - 1], main, next: [[], []] });
       run = []; at = [];
     };
-    for (const [x, y] of points) {
+    for (const point of points) {
+      const [x, y] = besideClutter(world, ...point);      // round any tables
       const bad = !insideMap(world, x, y) || quiet(x, y) || buildingAt(world, x, y) || (!onFoot && roadAt(world, x, y, 0, -0.2));
       if (bad) { end(); continue; }
       const n = run.length;

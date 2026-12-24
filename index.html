@@ -5,7 +5,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#2b2233">
-<title>GTA:Bucks</title>
+<title>Grand Theft Beaconsfield</title>
+<meta name="apple-mobile-web-app-title" content="GTB">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -15,7 +16,7 @@
 
 <!-- up from the first moment, so its few words are here and not in js/text.js -->
 <div id="loader">
-  <h1>GTA:Bucks</h1>
+  <h1><img src="icons/logo.svg" width="358" height="260" alt="Grand Theft Beaconsfield"></h1>
   <div id="drive" aria-hidden="true"><i>🚗</i></div>
   <div id="loadbar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div>
   <p id="loadwhat" role="status">Starting up…</p>
@@ -96,6 +97,7 @@
   <div id="street" hidden></div>
   <button id="camera" data-tap="camera" aria-label="Change camera"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M3 7h9a2 2 0 0 1 2 2v1.6l5-3v9l-5-3V15a2 2 0 0 1-2 2H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/></svg></button>
   <button id="pause" data-tap="pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+  <button id="radio" data-tap="radio" aria-label="Radio" hidden><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M7 8 18 3M3 8h18v12H3z"/><circle cx="8.5" cy="14" r="3" fill="currentColor"/><path stroke="currentColor" stroke-width="2" d="M14 12h4M14 16h4"/></svg></button>
   <div id="room" hidden>
     <div class="row"><b id="roomcode"></b><button id="roomgames" data-tap="games"></button><button id="copylink" data-text="copyLink"></button><button id="leave" data-text="leave"></button></div>
     <p id="roomstatus"></p>
@@ -176,7 +178,7 @@
 
 <div id="title">
   <div class="card">
-    <h1 data-text="name"></h1>
+    <h1><img src="icons/logo.svg" width="358" height="260" alt="Grand Theft Beaconsfield"></h1>
     <p id="loading"></p>
     <button id="rejoin" hidden></button>
     <button id="play" data-text="start" hidden></button>

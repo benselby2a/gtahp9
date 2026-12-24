@@ -1,5 +1,5 @@
 // The places you would know: the church, the Town Hall, Bekonscot, the film school,
-// Vinny & Ted and the police. Extra drawing on top of their buildings; nothing here gets in your way.
+// Vinny & Ted and the police. Extra drawing on top of their buildings; where things stand is in clutter.js.
 import { rng, SEED, inPoly } from './util.js';
 import { quad, tri, disc, ribbon, block, box, fill, level } from './mesh.js';
 import { footing } from './hills.js';
@@ -8,12 +8,10 @@ import { forecourts } from './forecourt.js';
 import { station } from './station.js';
 import { policeFront } from './policestyle.js';
 import { L } from './ground.js';
-import { frontWall, roadWalls, isVinny } from './frontage.js';
-import { roadAt, buildingAt } from './world.js';
+import { frontWall, isVinny } from './frontage.js';
+import { open } from './clutter.js';
 
 const STONE = 0xb9ae97, PALE = 0xd4c9b2, DARK = 0x2b2233, GOLD = 0xe2b43c, WHITE = 0xf4f1e8, RED = 0xd8433b;
-
-export const open = (world, x, y, room = 0.6) => !roadAt(world, x, y, 0, room) && !buildingAt(world, x, y);
 
 /** A flat shape standing upright, facing (nx, nz): clock faces, boards, roundels. */
 function upright(t, x, y, z, nx, nz, r, colour, n = 12) {
@@ -110,9 +108,7 @@ function bekonscot(t, map, random) {
 
 /** The film school: a giant clapperboard, lamps, a director's chair and a red carpet. */
 function studios(t, world, b) {
-  // the wall with the most clear ground in front of it: a road runs right past the front
-  const room = w => [-6, -3, 0, 3, 6, 8.5].filter(s => Math.abs(s) <= w.len / 2 + 3 && open(world, w.x + w.tx * s + w.nx * 3.5, w.y + w.ty * s + w.ny * 3.5)).length;
-  const w = roadWalls(world, b, 8).sort((a, c) => room(c) - room(a))[0];
+  const w = world.clutter.list.find(o => o.type === 'studios')?.wall;
   if (!w) return;
   const at = (s, d) => [w.x + w.tx * s + w.nx * d, w.y + w.ty * s + w.ny * d];
   // the carpet runs out from the door as far as there is no road
@@ -141,15 +137,13 @@ function vinny(t, world, b) {
   const w = frontWall(world, b);
   if (!w) return;
   const at = (s, d) => [w.x + w.tx * s + w.nx * d, w.y + w.ty * s + w.ny * d];
-  for (let s = -w.len / 2 + 1, k = 0; s < w.len / 2; s += 2.6, k++) {
-    if (Math.abs(s) < 1.3) continue;      // leave the door clear
-    const [x, z] = at(s, 2.6);
-    if (!open(world, x, z, 0.3)) continue;
+  for (const { type, x, y: z, k } of world.clutter.list) {
+    if (type !== 'cafe') continue;
     block(t, x, 0.7, z, 0.9, 0.08, 0.9, 0xf6efd8);
-    block(t, x, 0, z, 0.1, 2.2, 0.1, 0x6b4a34);
+    block(t, x, 0, z, 0.1, 2.75, 0.1, 0x6b4a34);
     for (const d of [-0.8, 0.8]) { block(t, x + w.tx * d, 0, z + w.ty * d, 0.45, 0.45, 0.45, 0x1f5a41); }
-    disc(t, x, z, 1.05, 2.25, k % 2 ? 0x1f5a41 : 0xf6efd8, 8);
-    disc(t, x, z, 0.3, 2.3, k % 2 ? 0xf6efd8 : 0x1f5a41, 8);
+    disc(t, x, z, 1.05, 2.8, k % 2 ? 0x1f5a41 : 0xf6efd8, 8);      // over people's heads
+    disc(t, x, z, 0.3, 2.85, k % 2 ? 0xf6efd8 : 0x1f5a41, 8);
   }
   const [px, pz] = at(w.len / 2 - 0.2, 1.9);
   if (!open(world, px, pz, 0)) return;
@@ -170,7 +164,7 @@ export function addLandmarks(tiles, world) {
   if (hall) flat(hall, townHall);
   if (school) flat(school, studios);
   if (pub) flat(pub, vinny);
-  if (police) flat(police, (t, w, b) => policeFront(t, w, b, (x, y, room) => open(w, x, y, room)));
+  if (police) flat(police, policeFront);
   if (pois.station) station(on, world, pois.station);
   if (pois.bekonscot) bekonscot(on(pois.bekonscot.x, pois.bekonscot.y), map, random);
 }

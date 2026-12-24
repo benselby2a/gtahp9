@@ -159,4 +159,9 @@ test('a newer build on the site is noticed, and an older or missing one is not',
   assert.equal(await served('<h1>not found</h1>', false), 0);
 });
 
+test('a song is kept once it has been played, without being part of the build', async () => {
+  assert.ok(!paths.some(f => f.startsWith('music/')));
+  assert.match(source, /MUSIC = '(?!bucks)/);      // or tidy() would throw it away
+});
+
 await run('offline');

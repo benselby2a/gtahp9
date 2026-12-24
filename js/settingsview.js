@@ -99,6 +99,8 @@ export function createSettingsView(game, { lesson }) {
     const card = el('div', 'card');
     card.append(el('h2', '', T.title),
       slider(T.sound, 'sound'),
+      toggle(T.music, settings.music, () => { settings.music = !settings.music; }),
+      ...(settings.music ? [slider(T.tune, 'tune')] : []),
       ...(canSpeak ? speech() : []),
       cycle(T.steering, T.steerings, settings.steering, next => { settings.steering = next; }),
       choice(T.side, T.left, T.right, !settings.lefty, left => { settings.lefty = !left; }),
@@ -121,7 +123,7 @@ export function createSettingsView(game, { lesson }) {
       keys.append(row(T.actions[action], b));
     }
     keys.append(button(T.resetKeys, () => { settings.keys = fresh().keys; keep(); draw(); }, 'second'));
-    card.append(keys, button(T.done, () => open(false), 'primary'));
+    card.append(keys, el('small', '', T.musicBy), button(T.done, () => open(false), 'primary'));
     const scroll = root.scrollTop;
     root.replaceChildren(card);
     root.scrollTop = scroll;

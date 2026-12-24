@@ -4,6 +4,7 @@ import { POLICE_SIGN as WORDS } from './text.js';
 import * as THREE from '../lib/three.module.min.js';
 import { quad, tri, disc, box, block, fill, wallAt, above, level, light } from './mesh.js';
 import { frontWall } from './frontage.js';
+import { open } from './clutter.js';
 import { footing } from './hills.js';
 import { inPoly } from './util.js';
 
@@ -249,13 +250,12 @@ function surfboard(t, w, along, long, colour, stripe) {
   }
 }
 
-/** clear(x, y, room): whether there is neither road nor building there. */
-export function policeFront(t, world, b, clear) {
+export function policeFront(t, world, b) {
   const f = frontWall(world, b);
   if (!f) return;
   const half = f.len / 2, w = { ax: f.x - f.tx * half, az: f.y - f.ty * half, tx: f.tx, tz: f.ty, nx: f.nx, nz: f.ny, len: f.len };
   const at = (s, d) => [f.x + f.tx * s + f.nx * d, f.y + f.ty * s + f.ny * d];
-  const stands = (s, d, room, draw) => { const [x, z] = at(s, d); if (Math.abs(s) < half + 1 && clear(x, z, room)) level(null, () => draw(x, z)); };
+  const clear = (x, y, room) => open(world, x, y, room);
   // a beach either side of the door
   for (const e of [1, -1]) {
     const edge = [];
@@ -267,16 +267,14 @@ export function policeFront(t, world, b, clear) {
     }
     level(null, () => fill(t, [...at(e * 1.5, 0.06), ...edge.flat(), ...at(e * (half - 0.2), 0.06)], 0.09, SAND));
   }
-  stands(-half + 1.1, 2.2, 0.9, (x, z) => tower(t, x, z, f));
-  stands(-3.6, 2.4, 0.5, (x, z) => palm(t, x, z, 1.2));
-  stands(3.6, 2.4, 0.5, (x, z) => palm(t, x, z, 4));
+  const draw = {
+    tower: (x, z) => tower(t, x, z, f), palm: (x, z, o) => palm(t, x, z, o.turn), cone: (x, z) => trafficCone(t, x, z),
+    tyre: (x, z, o) => ring(t, (u, v, up) => [x + u, o.up + up, z + v], 0.42, 0.24, [TYRE]),      // for some reason
+  };
+  for (const o of world.clutter.list) if (draw[o.type]) level(null, () => draw[o.type](o.x, o.y, o));
   [[2.7, AQUA, PINK], [2.4, 0xf6c445, RED], [2.6, WHITE, 0x2f8fd0]].forEach(([long, colour, stripe], i) => {
     const along = f.len - 0.6 - i * 0.78;
     if (along > half + 3) surfboard(t, w, along, long, colour, stripe);
   });
   for (const s of [-1.75, 1.75]) ring(t, (u, v, up) => wallAt(w, half + s, 0.13 + up, 1.5 + v + u * 0).map((q, i) => q + (i === 0 ? w.tx * u : i === 2 ? w.tz * u : 0)), 0.42, 0.13, [RED, WHITE, RED, WHITE, RED, WHITE, RED, WHITE], 16);
-  // old tyres, for some reason
-  const tyre = (s, d, y) => stands(s, d, 0.4, (x, z) => ring(t, (u, v, up) => [x + u, y + up, z + v], 0.42, 0.24, [TYRE]));
-  tyre(2.25, 2.35, 0.09); tyre(2.4, 2.25, 0.33); tyre(3.0, 2.95, 0.09);
-  for (const s of [-1.6, 1.6, -2.7, 4.6]) stands(s, 2.95, 0.3, (x, z) => trafficCone(t, x, z));
 }

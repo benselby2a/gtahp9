@@ -2,6 +2,7 @@
 // player has the same spots. No drawing here.
 import { rng, SEED, nearSeg } from './util.js';
 import { roadAt, buildingAt, insideMap, doorstep, MAIN } from './world.js';
+import { clutterNear } from './clutter.js';
 import { signSpots } from './frontage.js';
 import { quietZones } from './pavements.js';
 import { onRoadNear, roadPath } from './pilot.js';
@@ -44,7 +45,7 @@ export function createPlaces(world, start) {
   /** Room to stand: no road, building, wall, trunk, water or school. */
   function open(x, y, room = 0.8) {
     if (!insideMap(world, x, y) || quiet(x, y) || buildingAt(world, x, y) || roadAt(world, x, y, 0, room)) return false;
-    for (const s of world.solids.near(x, y, room + 1)) {
+    for (const s of [...world.solids.near(x, y, room + 1), ...clutterNear(world, x, y, room + 1)]) {
       const d = s.r !== undefined ? Math.hypot(x - s.x, y - s.y) - s.r : nearSeg(x, y, s.ax, s.ay, s.bx, s.by).d;
       if (s.lv !== 1 && d < room) return false;
     }

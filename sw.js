@@ -2,11 +2,12 @@
 // to fetch the whole game afresh, so that nobody is left on an old build. A page is only ever
 // given files from one complete copy, never a mix of old and new.
 const META = 'bucks-meta';      // remembers which copy is which
+const MUSIC = 'gtahp9-music';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'map.js',
   'lib/three.module.min.js', 'lib/three.core.min.js',
-  'icons/favicon-32.png', 'icons/favicon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png',
-  ...('voices heard passengers partygames partyview keyhints treeroom clockface sounds invite myrooms animals armoury art audio bigcars bubbles buildings cars characters charscreen portrait screen chatter damage daynight drivers fair figures folkview friends furniture fxview game ground hud '
+  'icons/logo.svg', 'icons/favicon-32.png', 'icons/favicon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png',
+  ...('clutter radio radiotext music voices heard passengers partygames partyview keyhints treeroom clockface sounds invite myrooms animals armoury art audio bigcars bubbles buildings cars characters charscreen portrait screen chatter damage daynight drivers fair figures folkview friends furniture fxview game ground hud '
     + 'input lobby loose main mesh missiondata missions net night pavements people pigeons pilot places plants police policestyle protocol puddles quality reactions render rescue roads roofs route5k save shapes share sharefolk '
     + 'sharetraffic skids smooth bodies moves stride knocks lockon lockview crowd gait frontage church forecourt newtown parades keyplaces highstreet station inns oldtown gardens gardenview nameplates signs stack sunlight surfaces hills hilldata hillshader terrain modedata engines mapmarks camera deckheight treedata treekinds trees buildingstyle resume routeline roadline scenery xmas settings settingsview savepanel help lesson welcome folktext noticetext landmarks shop shophud modehud modes story parking storyhud storytext storyview streetview shopsigns text town townsfolk traffic trafficview trains trainview trouble troublehud troubleview units update util vehicles version wake wanted weaponmodels weapons world')
     .split(' ').map(name => `js/${name}.js`),
@@ -99,6 +100,15 @@ async function from(name, request) {
   return copy || fetch(request);
 }
 
+/** Songs are not part of a build: each is fetched when it is first played, and kept. A recut one needs a new name. */
+async function song(request) {
+  const kept = await caches.open(MUSIC), had = await kept.match(request);
+  if (had) return had;
+  const reply = await fetch(request);
+  if (reply.status === 200) await kept.put(request, reply.clone()).catch(() => {});      // no room: it still plays
+  return reply;
+}
+
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const name = await download(), now = (await copies()).find(c => c.name !== name);
@@ -126,5 +136,6 @@ self.addEventListener('fetch', event => {
     const update = download();
     event.waitUntil(update.catch(() => {}));      // let a slow one finish, for next time
     event.respondWith(choose(update).then(name => from(name, 'index.html')));
-  } else event.respondWith(read('current').then(name => from(name, request)));
+  } else if (/\/music\/[^/]+\.mp3$/.test(url.pathname)) event.respondWith(song(request));
+  else event.respondWith(read('current').then(name => from(name, request)));
 });

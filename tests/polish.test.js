@@ -1,4 +1,8 @@
 import { sortVoices, voiceOf, aloud } from '../js/voices.js';
+import { moodOf, settle, SONGS, MOODS } from '../js/music.js';
+import { rng } from '../js/util.js';
+import { createRadio, tuned } from '../js/radio.js';
+import { RADIO } from '../js/radiotext.js';
 import { sirenOn, setSiren } from '../js/units.js';
 import { pack, unpack } from '../js/protocol.js';
 import { createQuality } from '../js/quality.js';
@@ -266,6 +270,43 @@ test('voices: everybody keeps one of their own, British ones first, and nobody r
   assert.ok(new Set(all.map(o => o.pitch)).size > 20 && all.every(o => o.pitch >= 0.65 && o.pitch <= 1.4));
   assert.deepEqual(voiceOf('w3', list), voiceOf('w3', list));
   assert.equal(aloud('HONK.'), ''); assert.equal(aloud('Hissssss.'), ''); assert.equal(aloud('Right. *slaps thighs* Better be off.'), 'Right.  Better be off.');
+});
+
+test('music: the right sort for what you are doing, a file for each song, and no chopping and changing', () => {
+  const game = (more = {}, stars = 0) => ({ trouble: { wanted: { stars } }, ...more });
+  assert.equal(moodOf(game(), 'title'), 'title');
+  assert.equal(moodOf(game(), 'game'), null);
+  assert.equal(moodOf(game({ car: { type: 'hatch' } }), 'game'), 'drive');
+  assert.equal(moodOf(game({ car: { type: 'police' } }), 'game'), 'patrol');
+  assert.equal(moodOf(game({ car: { type: 'police' } }, 3), 'game'), 'chase');
+  assert.equal(moodOf(game({ modes: { on: true, state: { kind: 'gnome' } } }), 'game'), 'gnome');
+  assert.equal(moodOf(game({ car: { type: 'hatch' } }, 5), 'paused'), null);
+  for (const list of Object.values(MOODS)) for (const name of list) assert.ok(SONGS[name] && readFileSync(`music/${name}.mp3`).length > 1e5, name);
+  const calm = settle();
+  assert.equal(calm('drive', 1), null);
+  assert.equal(calm(null, 1), null);
+  assert.equal(calm('drive', 1), null);
+  assert.equal(calm('drive', 1), 'drive');
+  assert.equal(calm(null, 1), 'drive');
+  assert.equal(calm('drive', 1), 'drive');
+});
+
+test('the car radio: a song, a few words, another song; and it waits while nobody is listening', () => {
+  assert.ok(RADIO.lines.length >= 20 && RADIO.lines.every(l => l.length <= 120));
+  const played = [], spoken = [], radio = createRadio({ say: t => spoken.push(t), busy: () => false }, rng(5));
+  const start = (name, at) => (played.push([name, at]), { src: {} }), stop = () => {};
+  const listen = (seconds, on = true, low = false) => { for (let t = 0; t < seconds; t += 0.5) radio(on, 0.5, low, start, stop); };
+  listen(10); listen(500, false); listen(1);
+  assert.equal(played.length, 2);
+  assert.equal(played[0][0], played[1][0]);                // the same song, where it had got to
+  assert.ok(played[1][1] > played[0][1] + 9 && played[1][1] < played[0][1] + 11);
+  listen(400);
+  assert.ok(played.length >= 5 && played.length - spoken.length <= 2 && spoken.length >= 4, `${played.length} ${spoken.length}`);
+  assert.ok(played.slice(2).every(([name, at], i) => at === 0 && name !== played[i + 1][0]));
+  listen(200, true, true);
+  assert.equal(spoken.length, new Set(spoken).size);
+  const car = { car: { type: 'hatch' } };
+  assert.ok(tuned(car, 'game', { radio: true }) && !tuned(car, 'paused', { radio: true }) && !tuned({}, 'game', { radio: true }) && !tuned(car, 'game', { radio: false }));
 });
 
 test('the siren has a switch, in a parked police car and in one taken from the police, and friends hear of it', () => {

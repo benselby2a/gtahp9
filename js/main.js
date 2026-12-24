@@ -1,13 +1,15 @@
 // Start-up and the fixed 60-steps-a-second loop.
 import { watchHeight } from './screen.js';
-import { NAME, UI, LOADING, LOAD_STEPS } from './text.js';
+import { UI, LOADING, LOAD_STEPS } from './text.js';
 import { createGame, stepGame, getInOrOut, startTraffic, spillLoad, honked } from './game.js';
 import { createRenderer, LEVELS } from './render.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { createQuality } from './quality.js';
 import { unlock, hush } from './audio.js';
-import { quiet, wakeVoices, holdTongues } from './voices.js';
+import { quiet, wakeVoices, holdTongues, talking, speak } from './voices.js';
+import { createMusic } from './music.js';
+import { RADIO } from './radiotext.js';
 import { createHearing } from './heard.js';
 import { createEngines } from './engines.js';
 import { createSettingsView } from './settingsview.js';
@@ -64,7 +66,7 @@ function broke(e) {
 addEventListener('error', e => broke(e.error || e.message));
 addEventListener('unhandledrejection', e => broke(e.reason));
 
-for (const el of document.querySelectorAll('[data-text]')) el.textContent = el.dataset.text === 'name' ? NAME : UI[el.dataset.text];
+for (const el of document.querySelectorAll('[data-text]')) el.textContent = UI[el.dataset.text];
 $('version').textContent = `v${VERSION} · ${new Date(BUILD).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
 $('loadline').textContent = LOADING[Math.floor(Math.random() * LOADING.length)];
 
@@ -196,6 +198,7 @@ async function start() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) keepPlace(); });
   addEventListener('pagehide', keepPlace);
   // The pause card stops the game. In a room the others carry on, so only your own hands come off.
+  const music = createMusic(game, { say: text => { if (settings.speech) speak(text, 'radio', { sort: 'm' }); }, busy: talking });
   let paused = false, atMenu = false;
   function pause() {
     hush(); quiet();
@@ -296,7 +299,11 @@ async function start() {
     else if (action === 'weapon') trouble.menu();
     else if (action === 'closearms') trouble.menu(false);
     else if (action.startsWith('pick')) trouble.pick(+action.slice(4) - 1);
-    else if (action === 'siren' && game.car) setSiren(game.car, !sirenOn(game.car));
+    else if (action === 'radio' && (game.car || game.ride)) {
+      settings.radio = !settings.radio;
+      keep();
+      trouble.say(settings.radio ? RADIO.on : RADIO.off, 3);
+    } else if (action === 'siren' && game.car) setSiren(game.car, !sirenOn(game.car));
     else if (action === 'horn' && game.car) { hearing.horn(); game.share.horn(); honked(game, game.car.x, game.car.y); }
   }
 
@@ -311,6 +318,7 @@ async function start() {
     hearing.listen(view.view.yaw);
     engines(hushed, dt);
     holdTongues(hushed);
+    music(!playing || atMenu ? 'title' : paused && !prefs.isOpen ? 'paused' : 'game', dt, talking());
     view.view.idle = hushed;
     if (paused || welcome.open) {
       view.draw(owed / STEP, 0);

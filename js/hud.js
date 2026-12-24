@@ -82,7 +82,7 @@ export function createHud(game, guide = () => null) {
     }
   }
   const picture = drawMap(game.world.map);
-  const mini = $('mini'), big = $('bigmap'), bigCanvas = $('bigcanvas'), street = $('street'), button = $('getin'), hooter = $('horn'), siren = $('siren');
+  const mini = $('mini'), big = $('bigmap'), bigCanvas = $('bigcanvas'), street = $('street'), button = $('getin'), hooter = $('horn'), siren = $('siren'), radio = $('radio');
   const dash = $('dash'), mph = $('mph'), carState = $('carstate'), chunks = [...$('carhp').children], fix = $('repair');
   let dashed = '';
   /** Speed and damage, and the garage's offer when you have stopped there with something to mend. */
@@ -319,6 +319,8 @@ export function createHud(game, guide = () => null) {
       const inside = game.car || game.ride, own = !inside && !talk && !shop && carInReach(game), can = inside ? !game.modes.fixed : talk || shop || own || rideInReach(game);
       button.hidden = !can;
       hooter.hidden = !game.car;
+      radio.hidden = !inside;
+      if (inside) radio.setAttribute('aria-pressed', settings.radio);
       siren.hidden = !hasSiren(game.car);
       if (!siren.hidden) siren.setAttribute('aria-pressed', sirenOn(game.car));
       if (can) button.textContent = inside ? UI.getOut : talk ? STORY_UI.talk : shop ? SHOP_UI.button : own ? UI.getIn : UI.rideAlong;

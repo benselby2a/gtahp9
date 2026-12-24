@@ -1,5 +1,6 @@
 // Walking and running. No drawing here.
 import { clamp, wrap, nearSeg } from './util.js';
+import { clutterNear } from './clutter.js';
 import { levelFor, buildingAt, insideMap } from './world.js';
 
 export const WALK = {
@@ -40,7 +41,7 @@ export function stepPerson(world, p, control, cars, dt) {
 
 export function pushOut(world, p, cars) {
   const R = WALK.radius;
-  for (const s of world.solids.near(p.x, p.y, R + 0.5)) {
+  for (const list of [world.solids.near(p.x, p.y, R + 0.5), clutterNear(world, p.x, p.y, R + 0.5)]) for (const s of list) {
     if (s.lv !== null && s.lv !== p.lv) continue;
     if (s.kind === 'hedge' || (s.id !== undefined && world.broken.has(s.id))) continue;
     if (s.r !== undefined) {

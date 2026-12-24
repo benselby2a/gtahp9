@@ -2,7 +2,7 @@
 
 export const SETTINGS_UI = {
   title: 'Settings', done: 'Done', back: 'Back', on: 'On', off: 'Off',
-  sound: 'Sound', speech: 'Voices', voices: { f: 'Female characters', m: 'Male characters' }, mix: 'A mixture', hear: 'Hear them', noVoices: 'This device has no English voices for the game to use.',
+  sound: 'Sound', music: 'Music', tune: 'Music volume', musicBy: 'Music by Kevin MacLeod (incompetech.com), CC BY 4.0', speech: 'Voices', voices: { f: 'Female characters', m: 'Male characters' }, mix: 'A mixture', hear: 'Hear them', noVoices: 'This device has no English voices for the game to use.',
   steering: 'Touch driving', steerings: { thumb: 'One thumb', wheel: 'Wheel and pedals', buttons: 'Buttons and pedals' }, easy: 'Easy controls',
   sky: 'Sky', skies: { clock: 'Clock', day: 'Day', night: 'Night' },
   season: 'Trees', seasons: { date: 'By the date', spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' },
@@ -11,7 +11,7 @@ export const SETTINGS_UI = {
   keys: 'Keys', keysAbout: 'Tap one, then press the new key. Arrows, Enter and Escape always work.', press: 'Press a key…', resetKeys: 'Put the keys back',
   actions: {
     up: 'Forward', down: 'Back', left: 'Left', right: 'Right', handbrake: 'Handbrake, or hit on foot', sprint: 'Run', getin: 'Get in or out',
-    hit: 'Hit or throw', weapon: 'Choose weapon', horn: 'Horn', siren: 'Siren', map: 'Map', job: 'Talk or start a job', games: 'Races and games', repair: 'Repair at a garage', camera: 'Change camera', lock: 'Aim at somebody else',
+    hit: 'Hit or throw', weapon: 'Choose weapon', horn: 'Horn', siren: 'Siren', map: 'Map', job: 'Talk or start a job', games: 'Races and games', repair: 'Repair at a garage', camera: 'Change camera', lock: 'Aim at somebody else', radio: 'Car radio',
   },
 };
 
