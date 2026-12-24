@@ -7,10 +7,11 @@ import { KIND } from './surfaces.js';
 import { wrap, clamp, lerp } from './util.js';
 import { isBig, bigGeometry } from './bigcars.js';
 import { LIVERIES } from './text.js';
-import { policeLettering } from './policestyle.js';
+import { THE_POLICE } from './units.js';
+import { policeMarkings, policeVan } from './policestyle.js';
 
 export const PAINT = [0xd8433b, 0x2f6fd0, 0xf2c13c, 0x39a06a, 0xf3f1ea, 0x8a52b8];
-const GLASS = 0x2d4256, SHINE = 0x7fa6c4, TYRE = 0x1d1b22, HUB = 0xb9bcc4, TRIM = 0x2a2830, BLUE = 0x2457d6;
+const GLASS = 0x2d4256, SHINE = 0x7fa6c4, TYRE = 0x1d1b22, HUB = 0xb9bcc4, TRIM = 0x2a2830, BLUE = 0x1f4fc4, YELLOW = 0xe2f02c;
 /** What shines, and how. */
 const madeOf = c => c === GLASS ? KIND.glass : c === TYRE || c === TRIM ? KIND.plain : KIND.paint;
 const WHEEL = { r: 0.36, wide: 0.36, out: 0.03 };      // out: how far the tyre stands proud of the car's side
@@ -30,7 +31,7 @@ BODY.delivery = BODY.van;
 BODY.police = BODY.watch = BODY.suv;
 BODY.ambulance = BODY.van;
 BODY.fire = BODY.bus;
-const LIVERY = { police: 0xfbf8f0, watch: 0xd8f23c, ambulance: 0xf2d22c };
+const LIVERY = { police: 0xf3f1ea, watch: 0xd8f23c, ambulance: 0xf2d22c };
 export const LIVERY_PAINT = [0x3f7a4a, 0xf08a28, 0x8fbf3c, 0x1f4f86, 0xf3f1ea, 0x1f5a41];   // in the order of the businesses
 // cab: [rear, front] at the waist and at the roof, as shares of the length; h: its height
 const CAB = {
@@ -85,13 +86,13 @@ function dodgemGeometry(spec, colour) {
 
 /** Doors, arches, bumpers, grille, lights and the exhaust: what you see from behind and beside. */
 function fittings(s, type, l, w, base, top, dark) {
-  const van = isVan(type), police = type === 'police', sport = type === 'sport', side = w * 0.492;
+  const van = isVan(type), sport = type === 'sport', side = w * 0.492;
   for (const z of [1, -1]) {
     for (const q of [0.31, -0.31]) s.wheel(l * q, WHEEL.r + 0.02, z * (w / 2 - 0.13), WHEEL.r + 0.1, 0.24, 0x17151b, 0x17151b);      // arches
-    const doors = van ? [0.33, 0.13] : sport ? [0.13, -0.17] : police ? [0.16, -0.13] : [0.16, -0.06, -0.26];
+    const doors = van ? [0.33, 0.13] : sport ? [0.13, -0.17] : [0.16, -0.06, -0.26];
     for (const x of doors) s.box(l * x, (base + top) / 2 + 0.06, z * side, 0.025, top - base - 0.3, 0.03, dark);
-    if (!police) for (let i = 1; i < doors.length; i++) s.box(l * doors[i] + 0.16, top - 0.2, z * (side + 0.02), 0.2, 0.045, 0.05, sport ? TRIM : 0xc9ccd4);      // handles
-    if (!police) s.box(0, base + 0.2, z * (side + 0.01), l * 0.42, 0.07, 0.04, TRIM);                    // rubbing strip
+    for (let i = 1; i < doors.length; i++) s.box(l * doors[i] + 0.16, top - 0.2, z * (side + 0.02), 0.2, 0.045, 0.05, sport ? TRIM : 0xc9ccd4);      // handles
+    s.box(0, base + 0.2, z * (side + 0.01), l * 0.42, 0.07, 0.04, TRIM);                    // rubbing strip
     s.box(l * 0.44, top - 0.1, z * w * (sport ? 0.33 : 0.42), 0.16, 0.13, 0.12, 0xf08a28);  // indicators
     s.box(-l * 0.49, top - 0.24, z * w * 0.33, 0.1, 0.08, 0.34, 0xf08a28);
     s.box(l * 0.5, base + 0.1, z * w * 0.26, 0.05, 0.1, 0.16, 0xf6f2d8);                     // fog lamps
@@ -124,7 +125,8 @@ function bodyGeometry(type, spec, colour, wheels) {
   if (spec.toy) return dodgemGeometry(spec, colour);
   if (isBig(type)) return bigGeometry(type, spec);
   const l = spec.len, w = spec.wid, s = shapes(1, madeOf);
-  const paint = LIVERY[type] ?? (type === 'delivery' ? LIVERY_PAINT[colour % LIVERY_PAINT.length] : type === 'taxi' ? 0x2e2b36 : PAINT[colour % PAINT.length]);
+  const theirs = type === 'van' && colour === THE_POLICE;
+  const paint = theirs ? 0xfbf8f0 : LIVERY[type] ?? (type === 'delivery' ? LIVERY_PAINT[colour % LIVERY_PAINT.length] : type === 'taxi' ? 0x2e2b36 : PAINT[colour % PAINT.length]);
   const dark = new THREE.Color(paint).multiplyScalar(0.78).getHex();
   if (wheels) for (const q of wheelSpots(l, w)) s.wheel(q.x, WHEEL.r, q.z, WHEEL.r, WHEEL.wide, TYRE, HUB);
   const half = BODY[type], body = isVan(type) ? 0.75 : CAB[type].body, base = 0.3, top = base + body;
@@ -143,6 +145,7 @@ function bodyGeometry(type, spec, colour, wheels) {
     s.loft(back, outline([[-0.48, 0.41], [-0.46, 0.44], [0.13, 0.44]], l, w), top, top + 1.15, paint);
     s.loft(cabRing(l * 0.15, l * 0.36, w * 0.45), cabRing(l * 0.15, l * 0.24, w * 0.4), top, top + 0.72, GLASS, paint);
     for (const x of [-0.36, -0.22, -0.08]) s.box(l * x, top + 1.17, 0, 0.14, 0.04, w * 0.74, 0xffffff);
+    if (theirs) s.soft(l * 0.09, top + 1.27, 0, 0.32, 0.18, w * 0.62, 0.05, 0x2457d6);
     s.box(-l * 0.482, top + 0.58, 0, 0.05, 1.05, 0.05, TRIM);                   // the back doors
     for (const z of [w * 0.3, -w * 0.3]) s.box(l * 0.04, top + 1.19, z, 0.5, 0.06, 0.1, TRIM);
   } else {
@@ -159,7 +162,7 @@ function bodyGeometry(type, spec, colour, wheels) {
     const roof = k => { const mid = l * (cab.high[0] + cab.high[1]) / 2, long = l * (cab.high[1] - cab.high[0]) / 2 * k, wide = w * 0.385 * (0.35 + 0.65 * k);
       return Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), f = 1 / Math.pow(c ** 6 + q ** 6, 1 / 6); return [mid + c * f * long, q * f * wide]; }); };
     [[1, 0], [0.985, 0.035], [0.94, 0.065], [0.84, 0.085], [0.6, 0.097]].forEach(([k, up], i, all) => { if (i) s.loft(roof(all[i - 1][0]), roof(k), y + all[i - 1][1], y + up, paint); });
-    if (type !== 'sport' && type !== 'police') for (const z of [w * 0.25, -w * 0.25]) s.box(l * 0.33, top + 0.012, z, l * 0.2, 0.025, 0.05, dark);      // bonnet creases
+    if (type !== 'sport') for (const z of [w * 0.25, -w * 0.25]) s.box(l * 0.33, top + 0.012, z, l * 0.2, 0.025, 0.05, dark);      // bonnet creases
     if (type === 'sport') {
       for (const z of [0.2, -0.2]) {
         s.box(l * 0.3, top + 0.015, z, l * 0.34, 0.03, 0.2, 0xffffff);
@@ -174,24 +177,22 @@ function bodyGeometry(type, spec, colour, wheels) {
       s.box(l * (cab.high[0] + cab.high[1]) / 2, y + 0.24, 0, 0.45, 0.26, 0.9, 0xf2c13c, 0xffe27a);
     }
     if (type === 'police') {
-      // the back is closed in, to make room for the lettering, with a window in the tail
-      const closed = (at, h) => { const x = [at[0] - 0.012, at[0] * 0.5 + at[1] * 0.5 + 0.02]; return [[l * x[0], h * 0.91], [l * x[1], h * 1.01], [l * x[1], -h * 1.01], [l * x[0], -h * 0.91]]; };
-      s.loft(closed(cab.low, w * 0.45), closed(cab.high, w * 0.37), top, y, paint);
-      const tail = (x, h) => [[l * x - 0.08, h], [l * x, h], [l * x, -h], [l * x - 0.08, -h]];
-      s.loft(tail(cab.low[0] + 0.004, w * 0.33), tail(cab.high[0] - 0.006, w * 0.28), top + 0.14, y - 0.06, GLASS);
       // the light bar, under where js/troubleview.js flashes it
       const bar = l * 0.05;
       for (const z of [w * 0.24, -w * 0.24]) s.box(bar, y + 0.12, z, 0.16, 0.16, 0.08, TRIM);
-      s.soft(bar, y + 0.25, 0, 0.34, 0.16, w * 0.68, 0.05, BLUE);
+      s.soft(bar, y + 0.25, 0, 0.34, 0.16, w * 0.68, 0.05, 0x2457d6);
       s.box(bar, y + 0.26, 0, 0.36, 0.17, 0.16, 0xf3f1ea);
-    }
-    if (type === 'suv' || type === 'police' || type === 'watch') {
-      if (type !== 'police') for (const z of [w * 0.29, -w * 0.29]) s.box(l * (cab.high[0] + cab.high[1]) / 2, y + 0.17, z, l * 0.44, 0.08, 0.09, TRIM);
-      if (type !== 'police') for (const x of [-0.3, -0.16, -0.02]) s.box(l * x, y + 0.17, 0, 0.09, 0.06, w * 0.6, TRIM);
+    } else if (type === 'suv' || type === 'watch') {
+      for (const z of [w * 0.29, -w * 0.29]) s.box(l * (cab.high[0] + cab.high[1]) / 2, y + 0.17, z, l * 0.44, 0.08, 0.09, TRIM);
+      for (const x of [-0.3, -0.16, -0.02]) s.box(l * x, y + 0.17, 0, 0.09, 0.06, w * 0.6, TRIM);
       s.wheel(-l / 2 - 0.05, top - 0.15, 0, 0.3, 0.2, TYRE, HUB);
     }
   }
   // the markings, so that you know who is coming
+  if (type === 'police') {      // two rows of checks along each side, and bars across the tail
+    for (let i = 0; i < 9; i++) for (const row of [0, 1]) for (const z of [w / 2 + 0.02, -w / 2 - 0.02]) s.box(l * (i - 4) * 0.1, top - 0.17 - row * 0.17, z, l * 0.1, 0.17, 0.04, (i + row) % 2 ? YELLOW : BLUE);
+    for (let i = 0; i < 4; i++) s.box(-l / 2 - 0.02, top - 0.42, (i - 1.5) * w * 0.2, 0.04, 0.16, w * 0.2, i % 2 ? YELLOW : 0xd8332b);
+  }
   const band = { watch: [0x2f6a3c, 0x2f6a3c], ambulance: [0x2f8f55, 0x2f8f55] }[type];
   if (band) {
     for (let i = 0; i < 6; i++) for (const z of [w / 2 + 0.01, -w / 2 - 0.01]) s.box(-l * 0.36 + i * l * 0.14, top - 0.26, z, l * 0.14, 0.24, 0.04, band[i % 2]);
@@ -264,7 +265,8 @@ export function carModel(type, spec, colour) {
   const body = new THREE.Mesh(cached(key, () => bodyGeometry(type, spec, colour, true)), material);
   body.layers.enable(CASTS.moving);
   if (type === 'delivery') group.add(roofSign(spec, colour % LIVERIES.length));
-  if (type === 'police') { const top = 0.3 + CAB.police.body; group.add(policeLettering(spec, { waist: top - 0.16, roof: top + CAB.police.h, bonnet: top + 0.02 })); }
+  if (type === 'police') { const top = 0.3 + CAB.police.body; group.add(policeMarkings(spec, { roof: top + CAB.police.h + 0.11, bonnet: top + 0.03 })); }
+  if (type === 'van' && colour === THE_POLICE) group.add(policeVan(spec, 1.05));
   group.add(shadowOf(type, spec), body);
   group.userData = { type, spec, colour, body, wheels: null, lamps: null, roll: 0, steer: 0, speed: 0, braking: 0, live: false };
   return group;

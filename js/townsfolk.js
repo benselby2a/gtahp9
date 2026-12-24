@@ -23,7 +23,7 @@ export const FOLK = {
   talk: 2.5, leave: 4.5,   // metres to start a chat, and to give it up
   hold: 2.5,               // seconds you must stay with someone before they chat
   remark: 0.1, between: 20,   // share who say something in passing, and seconds between those
-  law: 16,                 // metres at which a police car is remarked on
+  law: 16, copter: 30,                 // metres at which a police car is remarked on
   say: 3,                  // seconds a line stays up
   dodge: 11,               // m/s: faster than this and most people can't get out of the way
 };
@@ -251,6 +251,10 @@ export function createFolk(world, seed = SEED + 13) {
     if (w.shoutCool <= 0 && w.state === IDLE && w.sayT <= 0 && ctx.law.some(c => Math.hypot(c.x - w.x, c.y - w.y) < FOLK.law)) {
       w.shoutCool = 25;
       if (random() < 0.4 && ctx.quiet <= 0) { ctx.quiet = 8; say(w, SET.rozzers, decks.draw(SET.rozzers)); }
+    }
+    if (w.shoutCool <= 0 && w.state === IDLE && w.sayT <= 0 && ctx.heli && Math.hypot(ctx.heli.x - w.x, ctx.heli.y - w.y) < FOLK.copter) {
+      w.shoutCool = 25;
+      if (random() < 0.4 && ctx.quiet <= 0) { ctx.quiet = 6; say(w, SET.copter, decks.draw(SET.copter)); }
     }
     for (const h of honks) if (Math.hypot(h.x - w.x, h.y - w.y) < HONK.far) hears(w, h);
     for (const p of onFoot) if (p.speed > 1 && Math.hypot(p.x - w.x, p.y - w.y) < 0.7 && w.ghost <= 0) provoke(w, 'bumped', p);

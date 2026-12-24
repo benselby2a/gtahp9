@@ -83,7 +83,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/landmarks.js` | Town Hall, Bekonscot, film school, Vinny & Ted |
 | `js/roads.js`, `js/traffic.js`, `js/drivers.js` | traffic lanes; driving, queuing, giving way; tempers and delivery drops |
 | `js/trouble.js`, `js/wanted.js` | health, arrest, hospital, money, tickets; the wanted level |
-| `js/policestyle.js` | the beach-patrol look of the police station and its cars: pink lettering, tower, palms, cones |
+| `js/policestyle.js` | the beach-patrol look of the police station (pink lettering, tower, palms, cones); its cars are normal British ones (the user asked) |
 | `js/police.js`, `js/rescue.js`, `js/units.js`, `js/pilot.js` | wardens to helicopter; ambulance and fire engine; their slots and crews; driving them |
 | `js/weapons.js`, `js/reactions.js`, `js/damage.js` | fists and weapons; how people take being hit; dents to bang |
 | `js/lockon.js`, `js/lockview.js` | who you are aiming at, by itself or tapped; the marker round them |

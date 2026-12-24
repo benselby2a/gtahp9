@@ -224,9 +224,16 @@ const ROZZERS = [
   'Smile. The rozzers are watching.', 'Is it the rozzers? Is it about the hot tub?', 'Rozzers! Hide the hosepipe!', 'Never see a rozzer when you want one.',
 ];
 
+/** Their helicopter, overhead. */
+const COPTER = [
+  'Oh look, the rozzer copter.', 'That’ll be the rozzer copter. I just did my hair.', 'The rozzer copter’s out. Somebody’s for it.',
+  'Rozzer copter! Wave, Gillian!', 'I pay for that rozzer copter, you know.', 'Is that the rozzer copter? It’s over my extension.',
+  'Can’t hear The Archers over that rozzer copter.', 'The rozzer copter. Must be about the bins.',
+];
+
 /** Indexed by the set numbers in chatter.js. */
 export const LINES = {
   1: { list: PASSING }, 2: { list: CHATS }, 3: { list: DOGGY }, 4: { list: EXCUSES },
   5: { list: BLOCKED, grouped: true }, 6: { list: PROVOKED, grouped: true }, 7: { list: GOOSE }, 8: { list: SPLASHED }, 9: { list: REMARKS },
-  10: { list: ATTACKED, grouped: true }, 11: { list: WITNESS, grouped: true }, 12: { list: HELPED }, 13: { list: ROZZERS },
+  10: { list: ATTACKED, grouped: true }, 11: { list: WITNESS, grouped: true }, 12: { list: HELPED }, 13: { list: ROZZERS }, 14: { list: COPTER },
 };

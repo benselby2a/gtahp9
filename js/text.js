@@ -178,8 +178,8 @@ export const UNIT_LINES = {
 /** From drivers pulling over for a siren. */
 export const YIELD = ['After you! No, after you!', 'I’m pulling over! I’m pulling over!', 'Off you pop! Mind how you go!', 'I’m on the verge! In both senses!', 'It’s all right, we pay our council tax!', 'Look sharp, it’s the rozzers!'];
 
-/** On the police station and its cars. */
-export const POLICE_SIGN = { the: 'The', name: 'Police', call: 'Call 999 for details' };
+/** On the police station, and its cars. */
+export const POLICE_SIGN = { the: 'The', name: 'Police', call: 'Call 999 for details', cars: 'ROZZERS' };
 export const WANTED_NAMES = ['', 'Tutting', 'Strongly Worded Letter', 'Neighbourhood Watch', 'Actual Police', 'Front Page of the Local Paper'];
 export const WANTED_GONE = ['The rozzers have stopped for a cup of tea.', 'Everyone has lost interest. It’s lunch.', 'It was all a storm in a teacup.', 'Somebody’s asked for planning permission. You’re old news.', 'It’s been forgiven, but it will be mentioned at Christmas.'];
 export const ARRESTED = [

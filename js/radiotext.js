@@ -2,7 +2,8 @@
 export const STATION = 'Middling FM';
 export const RADIO = {
   button: 'Radio', on: 'Middling FM. Not bad, considering.', off: 'Radio off.',
-  // each up to 120 letters, so nobody is kept from the music for long
+  // each up to 120 letters, so nobody is kept from the music for long. Between songs you get one of
+  // these or a headline, and then an advert
   lines: [
     'You’re listening to Middling FM. Not bad, considering.',
     'Middling FM. All the hits, at a sensible volume.',
@@ -14,15 +15,48 @@ export const RADIO = {
     'The weather. Grey, then a different grey. Take a coat.',
     'The weather. Dry until you hang the washing out.',
     'The weather. It’s nice out. Say so to at least three people.',
-    'Local news. The potholes have been inspected, and are doing very well.',
-    'Local news. A man has returned a trolley that wasn’t his. More on this all day.',
-    'Local news. The rozzers are after a stolen car. The owner would mainly like the umbrella back.',
-    'Local news. A leaf blower was used before eight o’clock. That takes the biscuit.',
+    'Traffic now. The rozzer copter is over the Old Town. Do wave.',
     'A listener has written in. She isn’t happy, but she did enclose a stamp.',
     'It’s your chance to win a pen. Not a new pen. Lines are now closed.',
     'That one’s for Keith, who asked us to turn it down.',
     'If you’ve just joined us, you’ve missed nothing. If you’re leaving, drive carefully.',
     'Coming up, the one you like. First, the one you don’t mind.',
     'We’ve had a complaint about the last song. So here’s another.',
+  ],  news: [
+    'The headlines. The potholes have been inspected, and are doing very well.',
+    'The headlines. A man has returned a trolley that wasn’t his. More on this all day.',
+    'The headlines. The rozzers are after a stolen car. The owner would mainly like the umbrella back.',
+    'The headlines. The rozzer copter has been told it can’t land on the cricket pitch. Again.',
+    'The headlines. A leaf blower was used before eight o’clock. That takes the biscuit.',
+    'The headlines. House prices are up. So is Colin, on his roof, looking at next door’s extension.',
+    'The headlines. A queue formed on Station Road this morning. Nobody knows what for. It was very orderly.',
+    'The headlines. A goose is helping the rozzers with their enquiries. The goose denies everything.',
+    'The headlines. A neighbour’s hedge has crossed the boundary. Talks have broken down.',
+    'The headlines. Someone has said good morning on the London train. Passengers are being offered support.',
+    'The headlines. The wrong bin was put out on Tuesday. The whole street followed. An inquiry begins.',
+    'The headlines. A man asked to speak to the manager. He was the manager. We’ll have more at six.',
+    'The headlines. A cyclist and a driver have both admitted fault. Experts are baffled.',
+    'The headlines. Garden gnomes are still going missing. Residents are urged to count theirs.',
+    'The headlines. A dinner party has ended early, after somebody mentioned the bypass.',
+    'And finally. A dog called Kevin has been elected treasurer. He’s expected to do rather well.',
+  ],
+  // every one of these is made up
+  adverts: [
+    'Bodge and Daughter, motor repairs. We’ll look at it Tuesday.',
+    'Passive and Aggressive, solicitors. No, no. You go ahead and sue.',
+    'Tepid Tubs. The hot tub your neighbours will write in about. Tepid Tubs.',
+    'Beige and Sons, decorators. Forty shades of magnolia. We can tell them apart.',
+    'Is your conservatory too hot? Is it too cold? It’s a conservatory. Glasshouse Regrets, for blinds.',
+    'Sorry Not Sorry, the greetings card for people who parked across your drive.',
+    'Smug Electric Cars. Zero to sixty in three seconds. Zero to telling everyone in two.',
+    'Mustn’t Grumble Insurance. You’re probably covered. We’d rather you didn’t check.',
+    'Tuttington’s Tutting School. Learn to disapprove without saying a word. Evening classes available.',
+    'Labradoodle Doodles. We’ll paint your dog. We don’t mean a portrait. Read the small print.',
+    'Kitchen Island Discs. Is your island big enough? It isn’t. Come and see a bigger one.',
+    'Half Term Hall. It’s indoors, it’s loud, and the coffee is four pounds eighty. Half Term Hall.',
+    'Dave’s Drones. See what next door are up to. For wildlife purposes only.',
+    'The Old Barn, The Barn, and Barn. Three barns, converted. Nobody’s sure which is which.',
+    'Gravel. It’s crunchy, it’s noisy, and it says you’ve arrived. This advert was paid for by gravel.',
+    'Quietly Furious, the scented candle. Notes of cedar, lavender and somebody else’s bonfire.',
   ],
 };

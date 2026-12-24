@@ -198,7 +198,7 @@ async function start() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) keepPlace(); });
   addEventListener('pagehide', keepPlace);
   // The pause card stops the game. In a room the others carry on, so only your own hands come off.
-  const music = createMusic(game, { say: text => { if (settings.speech) speak(text, 'radio', { sort: 'm' }); }, busy: talking });
+  const music = createMusic(game, { say: (text, who) => { if (settings.speech) speak(text, who, { sort: who === 'advert' ? 'f' : 'm' }); }, busy: talking });
   let paused = false, atMenu = false;
   function pause() {
     hush(); quiet();

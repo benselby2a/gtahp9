@@ -68,8 +68,9 @@ h1 { margin: 0; font-size: clamp(36px, 12vw, 58px); line-height: 1.05; color: #f
 
 .card button.second { margin-top: 10px; background: #4a3d5c; font-size: 16px; }
 #rejoin { margin-top: 16px; font-size: 20px; padding: 8px 28px; background: #2f8f55; }
-#pair { display: flex; gap: 10px; justify-content: center; }      /* new game and friends, side by side */
-#pair button { flex: 0 1 50%; padding-inline: 8px; }
+/* every button on a menu is the same size: the title, paused, and new game cards */
+#title .card > button, #paused button, #sure button { display: block; box-sizing: border-box; width: min(250px, 100%); height: 52px; margin: 10px auto 0; padding: 4px 12px; font-size: 18px; white-space: nowrap; }
+#title .card > button[hidden] { display: none; }
 #sure { width: min(340px, calc(100% - 32px)); padding: 0; border: 0; background: none; color: inherit; font: inherit; }
 #sure::backdrop { background: #2b2233cc; }
 #sure h2 { margin: 0; font-size: 26px; color: #ffd45c; }

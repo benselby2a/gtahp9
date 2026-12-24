@@ -187,7 +187,9 @@ try {
   // a getaway: everybody in the one car, and nobody else's stars
   await propose(c, () => window.bucks.game.modes.party('getaway'));
   await Promise.all(everybody.map(p => wait(p, () => window.bucks.game.modes.on && window.bucks.game.modes.state.kind === 'getaway' && (window.bucks.game.modes.state.driver === window.bucks.game.share.id ? window.bucks.game.car : window.bucks.game.ride?.owner))));
-  const riding = await Promise.all(everybody.map(p => p.evaluate(() => window.bucks.game.ride?.owner || 0)));
+  // looked at together: a late word from the driver can put somebody out for a frame before they are back in
+  let riding = [];
+  for (let n = 0; n < 40 && riding.filter(Boolean).length !== 3; n++) riding = await Promise.all(everybody.map(p => p.evaluate(() => window.bucks.game.ride?.owner || 0)));
   assert.equal(riding.filter(Boolean).length, 3, `three along for the ride: ${riding}`);
   await shoot(everybody[riding.findIndex(Boolean)], 'getaway.png');
   // the rest start, and the first two to finish are chalked up in the room's list

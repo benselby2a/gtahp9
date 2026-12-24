@@ -1,7 +1,7 @@
 // Everything that goes wrong for you: fighting, health, the wanted level, arrests, hospital,
 // money and parking tickets. Ties together the police, the rescue services and the damage.
 import { createWanted, inSight } from './wanted.js';
-import { createUnits, FOOT_KINDS } from './units.js';
+import { createUnits, FOOT_KINDS, isPoliceVan } from './units.js';
 import { createPolice } from './police.js';
 import { createRescue } from './rescue.js';
 import { createLock } from './lockon.js';
@@ -345,7 +345,7 @@ export function createTrouble(game) {
     if (car && car !== t.was) {
       if (t.was) wanted.changedCar();
       // a parked ambulance or fire engine is the volunteers', and there are jobs to do in it
-      if (car.type === 'police' || car.type === 'watch' || (car.slot !== undefined && (car.type === 'ambulance' || car.type === 'fire'))) wanted.atLeast(3);
+      if (car.type === 'police' || car.type === 'watch' || isPoliceVan(car) || (car.slot !== undefined && (car.type === 'ambulance' || car.type === 'fire'))) wanted.atLeast(3);
       else if (game.events.some(e => e.type === 'jacked' && e.car === car)) wanted.add('jack');
     }
     if (car) t.was = car;

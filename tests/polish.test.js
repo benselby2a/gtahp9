@@ -292,7 +292,7 @@ test('music: the right sort for what you are doing, a file for each song, and no
 });
 
 test('the car radio: a song, a few words, another song; and it waits while nobody is listening', () => {
-  assert.ok(RADIO.lines.length >= 20 && RADIO.lines.every(l => l.length <= 120));
+  assert.ok(RADIO.news.length >= 12 && RADIO.adverts.length >= 12 && [...RADIO.lines, ...RADIO.news, ...RADIO.adverts].every(l => l.length <= 120));
   const played = [], spoken = [], radio = createRadio({ say: t => spoken.push(t), busy: () => false }, rng(5));
   const start = (name, at) => (played.push([name, at]), { src: {} }), stop = () => {};
   const listen = (seconds, on = true, low = false) => { for (let t = 0; t < seconds; t += 0.5) radio(on, 0.5, low, start, stop); };
@@ -301,7 +301,7 @@ test('the car radio: a song, a few words, another song; and it waits while nobod
   assert.equal(played[0][0], played[1][0]);                // the same song, where it had got to
   assert.ok(played[1][1] > played[0][1] + 9 && played[1][1] < played[0][1] + 11);
   listen(400);
-  assert.ok(played.length >= 5 && played.length - spoken.length <= 2 && spoken.length >= 4, `${played.length} ${spoken.length}`);
+  assert.ok(played.length >= 5 && Math.abs((played.length - 2) * 2 - spoken.length) <= 2 && spoken.length >= 8 && RADIO.adverts.includes(spoken[1]), `${played.length} ${spoken.length}`);
   assert.ok(played.slice(2).every(([name, at], i) => at === 0 && name !== played[i + 1][0]));
   listen(200, true, true);
   assert.equal(spoken.length, new Set(spoken).size);

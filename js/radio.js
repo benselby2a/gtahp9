@@ -1,4 +1,4 @@
-// The car radio: one made-up station. A song, a few words from the presenter, and another song.
+// The car radio: one made-up station. A song, a few words from the presenter, an advert, and another song.
 // It carries on where it was each time you get in. Its words are in radiotext.js.
 import { RADIO } from './radiotext.js';
 
@@ -31,24 +31,28 @@ export function shuffled(list, random = Math.random) {
 }
 
 /**
- * presenter: say(text) and busy(). Returns a step for each frame: whether anybody is listening, the
+ * presenter: say(text, who) and busy(), who being 'radio' or 'advert'. Returns a step for each frame: whether anybody is listening, the
  * seconds gone, whether it is turned down (when the presenter keeps quiet), and how to start and stop a song.
  */
 export function createRadio(presenter, random) {
-  const nextSong = shuffled(RADIO_MIX.plays, random), nextLine = shuffled(RADIO.lines, random);
-  let name = nextSong(), at = SONGS[name] * RADIO_MIX.first, song = null, rest = 0, said = true;
+  const nextSong = shuffled(RADIO_MIX.plays, random), nextLine = shuffled(RADIO.lines, random), nextNews = shuffled(RADIO.news, random), nextAdvert = shuffled(RADIO.adverts, random);
+  let name = nextSong(), at = SONGS[name] * RADIO_MIX.first, song = null, rest = 0, breaks = 0;
+  const script = [];                                  // still to be said, as [words, who]
   return function step(listening, dt, low, start, stop) {
     if (!listening) { if (song) { stop(song); song = null; } return; }
     if (rest > 0) {                                   // between songs
-      if (!said && !presenter.busy()) { said = true; if (!low) presenter.say(nextLine()); }
-      if (said && !presenter.busy() && (rest -= dt) <= 0) { name = nextSong(); at = 0; }
+      if (presenter.busy()) return;
+      if (low) script.length = 0;
+      if (script.length) presenter.say(...script.shift());
+      else if ((rest -= dt) <= 0) { name = nextSong(); at = 0; }
       return;
     }
     song ||= start(name, at);
-    if (song.failed) { song = null; rest = RADIO_MIX.lost; said = true; return; }
+    if (song.failed) { song = null; rest = RADIO_MIX.lost; return; }
     if (song.src) at += dt;                           // not until it has come
     if (at < SONGS[name] - 2) return;                 // and faded out before it would begin again
     stop(song);
-    song = null; rest = RADIO_MIX.gap * 3; said = false;
+    song = null; rest = RADIO_MIX.gap * 3;
+    script.push([breaks++ % 2 ? nextLine() : nextNews(), 'radio'], [nextAdvert(), 'advert']);
   };
 }

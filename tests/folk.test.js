@@ -1,3 +1,4 @@
+import { isPoliceVan } from '../js/units.js';
 import { clutterNear } from '../js/clutter.js';
 import { createPerson, stepPerson } from '../js/people.js';
 import { react, behave, FIGHT } from '../js/reactions.js';
@@ -247,6 +248,26 @@ test('a police car turning up gets a remark about the rozzers', () => {
     for (const o of folk.active()) Object.assign(o, { state: 0, set: 0, sayT: 0 });
   }
   assert.ok(said > 0, 'nobody noticed');
+});
+
+test('people remark on the rozzer copter overhead', () => {
+  const game = quietGame(), folk = game.folk, id = 1;
+  let said = 0;
+  for (let n = 0; n < 60; n++) {
+    const w = folk.active().filter(o => !o.dog && o.slot !== GOOSE)[0];
+    if (!w) break;
+    Object.assign(w, { state: 0, cool: 9, shoutCool: 0, sayT: 0, set: 0, fly: null, leap: null });
+    folk.step({ id, me: w, players: [{ id, x: w.x + 9, y: w.y, lv: 0, foot: false, speed: 0 }], cars: [], loose: { list: [] }, heli: { x: w.x + 5, y: w.y }, want: 0, spawning: false }, DT);
+    said += folk.active().some(o => o.set === SET.copter && o.sayT > 0);
+    for (const o of folk.active()) Object.assign(o, { state: 0, set: 0, sayT: 0 });
+  }
+  assert.ok(said > 0, 'nobody noticed');
+});
+
+test('there is one van outside the police station, with a siren', () => {
+  const game = createGame(MAP), vans = game.cars.filter(isPoliceVan), { police } = game.world.map.pois;
+  assert.equal(vans.length, 1);
+  assert.ok(Math.hypot(vans[0].x - police.x, vans[0].y - police.y) < 60);
 });
 
 test('somebody set off by a horn thumps the car, and gives up when you drive away', () => {

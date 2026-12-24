@@ -7,6 +7,7 @@ import { createPerson, stepPerson } from './people.js';
 import { keepApart } from './crowd.js';
 import { createTraffic, SHOPS } from './traffic.js';
 import { addFurniture } from './furniture.js';
+import { THE_POLICE } from './units.js';
 import { addClutter } from './clutter.js';
 import { createTrains } from './trains.js';
 import { createLoose } from './loose.js';
@@ -43,6 +44,7 @@ export function createGame(map, save = fresh()) {
   parkServices(world, cars);
   fillBays(world, cars);
   const dodgems = createFair(world, cars);
+  parkServices(world, cars, [['van', 'police', THE_POLICE]]);      // last, so that the others keep their numbers
   const game = { world, start, person, cars, car: null, ride: null, time: 0, repairs: [], events: [], all: cars,
     traffic: createTraffic(world), trains: createTrains(map), carriages: [], queue: [], loose: createLoose(), clock: SOLO_START, clockOffset: null, want: undefined, wantFolk: undefined };
   game.folk = createFolk(world);
@@ -81,7 +83,7 @@ function folkContext(game, now) {
     const car = !q.foot && game.all.find(c => c.owner === q.id && c.driver === 'peer');
     players.push(who(q.id, car || q.person, !!q.foot));
   }
-  return { id, me: players[0], players, cars: game.all, loose: game.loose, want: game.wantFolk, spawning: !game.share?.settling(now) };
+  return { id, me: players[0], players, cars: game.all, loose: game.loose, heli: game.trouble?.police.state.heli, want: game.wantFolk, spawning: !game.share?.settling(now) };
 }
 
 // whatever might frighten a pigeon: they are used to the traffic, but not to you
@@ -210,9 +212,10 @@ function parkCars(world, cars, start) {
 }
 
 // A police car at the police station, an ambulance at the medical centre and a fire engine at Holtspur.
-function parkServices(world, cars) {
-  // the last two are more patrol cars for cops and robbers: after the others, so their numbers stay put
-  for (const [type, place] of [['police', 'police'], ['ambulance', 'medical'], ['fire', 'holtspur'], ['police', 'police'], ['police', 'police']]) {
+// the last two are more patrol cars for cops and robbers: after the others, so their numbers stay put
+const SERVICES = [['police', 'police'], ['ambulance', 'medical'], ['fire', 'holtspur'], ['police', 'police'], ['police', 'police']];
+function parkServices(world, cars, list = SERVICES) {
+  for (const [type, place, colour = 0] of list) {
     const poi = world.map.pois[place];
     const spots = [];
     for (const s of world.roads.near(poi.x, poi.y, 90)) {
@@ -228,7 +231,7 @@ function parkServices(world, cars) {
     }
     spots.sort((a, b) => a.d - b.d);
     for (const p of spots) {
-      const car = createCar(type, p.x, p.y, p.a, 0);
+      const car = createCar(type, p.x, p.y, p.a, colour);
       if (cars.some(c => Math.hypot(c.x - p.x, c.y - p.y) < 9)) continue;
       if ([...world.solids.near(p.x, p.y, 7)].some(s => s.r === undefined && s.lv === 0 && segmentContact(car, s))) continue;
       cars.push(car);

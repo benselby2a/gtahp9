@@ -1,5 +1,5 @@
-// The Police: a beach patrol a long way from any beach. Their swoopy pink lettering, on the
-// patrol cars, the station's roof and its signs; and what stands outside the station.
+// The Police: a beach patrol a long way from any beach. The swoopy pink lettering on the station's
+// roof and signs, and what stands outside it. Its cars are normal British ones: their lettering is here too.
 import { POLICE_SIGN as WORDS } from './text.js';
 import * as THREE from '../lib/three.module.min.js';
 import { quad, tri, disc, box, block, fill, wallAt, above, level, light } from './mesh.js';
@@ -66,7 +66,7 @@ export function policeBoard(W, H) {
   drawPolice(c, W * 0.04, H * 0.075, W * 0.92, H * 0.85, css(PINK));
   return canvas;
 }
-/** The lettering alone, to go on anything white. One for every car and the roof. */
+/** The lettering alone, to go on anything white: the station's roof. */
 let paint = null;
 function lettering() {
   if (paint) return paint;
@@ -82,40 +82,47 @@ function lettering() {
 
 // ---------------------------------------------------------------- on the cars
 let decal = null;
-/**
- * On both sides, the roof and the bonnet of a patrol car, in one piece. On the sides it folds
- * in over the shoulder and up the back window, which on these cars is white.
- */
-export function policeLettering({ len, wid }, { waist, roof, bonnet }) {
+/** Plain lettering on the roof and bonnet of a patrol car, which is otherwise a normal British one. Read from behind. */
+export function policeMarkings({ len, wid }, { roof, bonnet }) {
   if (!decal) {
-    const pos = [], uv = [];
-    const face = (a, b, c, d, v0, v1) => {      // corners as you read it: bottom left, bottom right, top right, top left
-      pos.push(...a, ...b, ...c, ...a, ...c, ...d);
-      uv.push(0, v0, 1, v0, 1, v1, 0, v0, 1, v1, 0, v1);
-    };
-    const side = [[0.56, wid / 2 + 0.012], [waist - 0.1, wid / 2 + 0.012], [waist, wid * 0.497], [waist + 0.06, wid * 0.491], [waist + 0.11, wid * 0.48], [waist + 0.15, wid * 0.464], [waist + 0.18, wid * 0.457], [roof - 0.1, wid * 0.385]];
-    const far = side.map((p, i) => i ? Math.hypot(p[0] - side[i - 1][0], p[1] - side[i - 1][1]) : 0).map((_, i, all) => all.slice(0, i + 1).reduce((a, b) => a + b));
-    const high = far.at(-1), long = high * SHAPE, back = -len * 0.42;
-    for (const z of [1, -1]) {
-      // it starts at the tail on one side and ends there on the other, so that it always reads forwards
-      const l = z > 0 ? back : back + long, r = z > 0 ? back + long : back;
-      for (let i = 0; i + 1 < side.length; i++) {
-        const [y0, z0] = side[i], [y1, z1] = side[i + 1];
-        face([l, y0, z0 * z], [r, y0, z0 * z], [r, y1, z1 * z], [l, y1, z1 * z], far[i] / high, far[i + 1] / high);
-      }
+    const canvas = document.createElement('canvas'), c = canvas.getContext('2d'), pos = [], uv = [];
+    canvas.width = 512; canvas.height = 128;
+    c.fillStyle = '#000'; c.fillRect(0, 0, 512, 128);
+    c.fillStyle = '#fff'; c.font = '800 118px Arial, Helvetica, sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(WORDS.cars, 256, 68, 496);
+    for (const [x, y, w] of [[-len * 0.21, roof, wid * 0.36], [len * 0.33, bonnet, wid * 0.36]]) {
+      const h = w / 4 * 1.3;
+      pos.push(x - h, y, -w, x - h, y, w, x + h, y, w, x - h, y, -w, x + h, y, w, x + h, y, -w);
+      uv.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
     }
-    // read from behind, as the driver sees it from above
-    for (const { x, y, wide } of [{ x: -len * 0.23, y: roof + 0.11, wide: wid * 0.74 }, { x: len * 0.33, y: bonnet, wide: wid * 0.72 }]) {
-      const h = wide / SHAPE / 2 * 1.25, w = wide / 2;
-      face([x - h, y, -w], [x - h, y, w], [x + h, y, w], [x + h, y, -w], 0, 1);
-    }
-    decal = new THREE.BufferGeometry();
-    decal.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    decal.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    decal.computeBoundingSphere();
-    decal.boundingSphere.radius += 12;      // hills lift things
+    const shape = new THREE.BufferGeometry(), alphaMap = new THREE.CanvasTexture(canvas);
+    alphaMap.anisotropy = 4;
+    shape.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    shape.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    shape.computeBoundingSphere();
+    shape.boundingSphere.radius += 12;      // hills lift things
+    decal = [shape, new THREE.MeshBasicMaterial({ color: 0x1b3f9c, alphaMap, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })];
   }
-  return new THREE.Mesh(decal, lettering());
+  return new THREE.Mesh(...decal);
+}
+
+/** Their van, parked outside: the pink lettering along both sides and across the roof. top: where its box begins. */
+export function policeVan({ len, wid }, top) {
+  const pos = [], uv = [], high = 1.06, long = Math.min(high * SHAPE, len * 0.58), mid = -len * 0.17;
+  const face = (a, b, c, d) => { pos.push(...a, ...b, ...c, ...a, ...c, ...d); uv.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1); };
+  for (const z of [1, -1]) {      // so that it always reads forwards
+    const l = mid - z * long / 2, r = mid + z * long / 2, low = z * (wid * 0.48 + 0.02), up = z * (wid * 0.443 + 0.02);
+    face([l, top + 0.05, low], [r, top + 0.05, low], [r, top + 0.05 + high, up], [l, top + 0.05 + high, up]);
+  }
+  const w = wid * 0.4, h = w / SHAPE * 1.5;
+  face([mid - h, top + 1.21, -w], [mid - h, top + 1.21, w], [mid + h, top + 1.21, w], [mid + h, top + 1.21, -w]);
+  const shape = new THREE.BufferGeometry();
+  shape.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  shape.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  shape.computeBoundingSphere();
+  shape.boundingSphere.radius += 12;
+  return new THREE.Mesh(shape, lettering());
 }
 
 // ---------------------------------------------------------------- on the station

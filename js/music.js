@@ -1,6 +1,7 @@
 // The music: which song goes with what you are doing, and playing it. A song is fetched only when
 // it is first wanted (sw.js then keeps it on the device), and one fades into the next. The files
 // are cut by tools/build_music.py; who wrote them is in music/CREDITS.md.
+import { isPoliceVan } from './units.js';
 import { settings } from './settings.js';
 import { createRadio, tuned, RADIO_MIX, SONGS } from './radio.js';
 
@@ -25,7 +26,7 @@ export function moodOf(game, where) {
   if (game.modes?.on) return MODE[game.modes.state?.kind] || null;
   const car = game.car || game.ride;
   if (game.trouble?.wanted.stars >= MUSIC.chased) return 'chase';
-  return !car ? null : car.type === 'police' ? 'patrol' : 'drive';
+  return !car ? null : car.type === 'police' || isPoliceVan(car) ? 'patrol' : 'drive';
 }
 
 /** Holds on to a mood until another has lasted. Returns a function of (mood, seconds). */
