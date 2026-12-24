@@ -145,7 +145,7 @@ async function start() {
 
   showKeys();
   const welcome = createWelcome();
-  let hush = 0;
+  let stationTimer = 0;
   const station = document.querySelector('#station');
   let roaming = false;      // whether the traffic and people have gone with the camera behind the menus
   let playing = false, last = performance.now(), owed = 0;
@@ -351,8 +351,8 @@ async function start() {
       keep();
       station.textContent = settings.radio ? RADIO.on : RADIO.off;
       station.hidden = false;
-      clearTimeout(hush);
-      hush = setTimeout(() => { station.hidden = true; }, 2500);
+      clearTimeout(stationTimer);
+      stationTimer = setTimeout(() => { station.hidden = true; }, 2500);
     } else if (action === 'siren' && game.car) setSiren(game.car, !sirenOn(game.car));
     else if (action === 'horn' && game.car) { hearing.horn(); game.share.horn(); honked(game, game.car.x, game.car.y); }
   }
