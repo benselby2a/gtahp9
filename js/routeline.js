@@ -1,10 +1,10 @@
-// The blue line along the left-hand lane to your waypoint, or to where the race or job in hand wants you,
+// The blue line along the left-hand lane, or the pavement when you are on foot, to your waypoint, or to where the race or job in hand wants you,
 // with a fainter one on to the place after that. None is under you or behind: it fades in a little way ahead.
 import * as THREE from '../lib/three.module.min.js';
 import { heightAt } from './deckheight.js';
 import { meOf } from './passengers.js';
 import { levelFor } from './world.js';
-import { aheadFrom, inLane } from './roadline.js';
+import { aheadFrom } from './roadline.js';
 
 const WIDE = 1.3, STEP = 3;      // metres
 // metres left clear in front of you, and then how many it takes to fade in
@@ -29,7 +29,7 @@ function trimmed(material, cut) {
 
 export function createRouteLine(scene, game) {
   const you = { value: new THREE.Vector3() }, from = { value: 0 }, fade = { value: 1 };
-  let ahead = null;      // the line to the next place, in its lane
+  let ahead = null;      // the line to the next place
   const meshes = LEGS.map((look, i) => {
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), trimmed(new THREE.MeshBasicMaterial({ ...look, transparent: true,
       depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), { you, fade, from: i ? { value: 0 } : from }));
@@ -40,8 +40,7 @@ export function createRouteLine(scene, game) {
   });
   let drawn = null;
 
-  function lay(mesh, middle) {
-    const path = middle && inLane(game.world, middle);
+  function lay(mesh, path) {
     mesh.visible = !!path && path.length > 1;
     if (!mesh.visible) return null;
     const at = [], along = [];

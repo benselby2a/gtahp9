@@ -1,4 +1,4 @@
-// The settings card, opened from the title screen or the big map.
+// The settings: a menu leading to a page each for visuals, sounds, gameplay and so on.
 import { SETTINGS_UI as T } from './noticetext.js';
 import { savePanel } from './savepanel.js';
 import { STORY_UI, MISSIONS, CAST, MAKER } from './storytext.js';
@@ -22,7 +22,7 @@ export function createSettingsView(game, { lesson }) {
   const root = $('settings');
   let waiting = null;          // the action that the next key press is for
   let turn = 0;                // whose voice to try next
-  let sub = null;              // on a page of its own: 'saved' or 'log'
+  let sub = 'menu';            // which of PAGES is up
 
   const row = (label, control) => {
     const r = el('label', 'set');
@@ -80,7 +80,7 @@ export function createSettingsView(game, { lesson }) {
     }
     let gnomes = 0;
     for (let i = 0; i < story.gnomeCount; i++) if (story.save.gnomes & (1 << i)) gnomes++;
-    return [el('h2', '', L.title), list, el('p', '', L.extra.replace('{jobs}', story.save.jobs).replace('{gnomes}', gnomes).replace('{of}', story.gnomeCount))];
+    return [list, el('p', '', L.extra.replace('{jobs}', story.save.jobs).replace('{gnomes}', gnomes).replace('{of}', story.gnomeCount))];
   }
 
   /** Everything on or off: here, and on the title and pause cards. */
@@ -93,7 +93,7 @@ export function createSettingsView(game, { lesson }) {
   }
   for (const b of document.querySelectorAll('.mute')) {
     b.addEventListener('click', flipSound);
-    watch(() => { b.textContent = soundWords(); });
+    watch(() => { b.setAttribute('aria-label', T.sounds); b.setAttribute('aria-pressed', !settings.mute); });
   }
 
   function changeLook() {
@@ -101,34 +101,7 @@ export function createSettingsView(game, { lesson }) {
     askCharacter(save, ({ hair, dye, top, legs }) => { Object.assign(save, { hair, dye, top, legs }); store(save); }, { edit: true });
   }
 
-  function draw(focus) {
-    if (sub) {
-      const page = el('div', 'card');
-      page.append(...(sub === 'log' ? missionLog() : [el('h2', '', STORY_UI.saved), savePanel(game)]),
-        button(T.back, () => { sub = null; draw(); }, 'primary'));
-      root.replaceChildren(page);
-      return;
-    }
-    const card = el('div', 'card');
-    card.append(el('h2', '', T.title),
-      soundButton(),
-      slider(T.sound, 'sound'),
-      toggle(T.music, settings.music, () => { settings.music = !settings.music; }),
-      ...(settings.music ? [slider(T.tune, 'tune')] : []),
-      ...(canSpeak ? speech() : []),
-      cycle(T.steering, T.steerings, settings.steering, next => { settings.steering = next; }),
-      choice(T.side, T.left, T.right, !settings.lefty, left => { settings.lefty = !left; }),
-      toggle(T.easy, settings.easy, () => { settings.easy = !settings.easy; }),
-      choice(T.view, T.above, T.chase, settings.view === 'above', above => { settings.view = above ? 'above' : 'chase'; }),
-      toggle(T.still, settings.still, () => { settings.still = !settings.still; }),
-      toggle(T.safe, settings.safe, () => { settings.safe = !settings.safe; }),
-      toggle(T.fps, settings.fps, () => { settings.fps = !settings.fps; }),
-      cycle(T.sky, T.skies, settings.sky, next => { settings.sky = next; }),
-      cycle(T.season, T.seasons, settings.season, next => { settings.season = next; }),
-      ...(game.story.save.made ? [button(MAKER.edit, changeLook, 'wide')] : []),
-      ...(playing() && !game.share?.id && !game.story.step && !game.modes.on ? [button(STORY_UI.lesson, () => { open(false); lesson(); }, 'wide')] : []),
-      button(STORY_UI.log.title, () => { sub = 'log'; draw(); }, 'wide'),
-      button(STORY_UI.saved, () => { sub = 'saved'; draw(); }, 'wide'));
+  function keyList() {
     const keys = el('div', 'keylist');
     keys.append(el('h3', '', T.keys), el('p', '', T.keysAbout));
     for (const action of Object.keys(KEY_ACTIONS)) {
@@ -137,11 +110,56 @@ export function createSettingsView(game, { lesson }) {
       keys.append(row(T.actions[action], b));
     }
     keys.append(button(T.resetKeys, () => { settings.keys = fresh().keys; keep(); draw(); }, 'second'));
-    card.append(keys, el('small', '', T.musicBy), button(T.done, () => open(false), 'primary'));
-    const scroll = root.scrollTop;
+    return keys;
+  }
+
+  /** Each page's contents. The first is the menu that leads to the rest. */
+  const PAGES = {
+    menu: () => [
+      ...Object.keys(T.pages).map(id => turnTo(id, T.pages[id])),
+      ...(game.story.save.made ? [button(MAKER.edit, changeLook, 'wide')] : []),
+      ...(playing() && !game.share?.id && !game.story.step && !game.modes.on ? [button(STORY_UI.lesson, () => { open(false); lesson(); }, 'wide')] : []),
+      turnTo('log', STORY_UI.log.title), turnTo('saved', STORY_UI.saved)],
+    visuals: () => [
+      choice(T.view, T.above, T.chase, settings.view === 'above', above => { settings.view = above ? 'above' : 'chase'; }),
+      cycle(T.sky, T.skies, settings.sky, next => { settings.sky = next; }),
+      cycle(T.season, T.seasons, settings.season, next => { settings.season = next; }),
+      toggle(T.still, settings.still, () => { settings.still = !settings.still; }),
+      toggle(T.safe, settings.safe, () => { settings.safe = !settings.safe; }),
+      toggle(T.fps, settings.fps, () => { settings.fps = !settings.fps; })],
+    sounds: () => [
+      soundButton(),
+      slider(T.sound, 'sound'),
+      toggle(T.music, settings.music, () => { settings.music = !settings.music; }),
+      ...(settings.music ? [slider(T.tune, 'tune')] : []),
+      ...(canSpeak ? speech() : []),
+      el('small', '', T.musicBy)],
+    gameplay: () => [
+      cycle(T.steering, T.steerings, settings.steering, next => { settings.steering = next; }),
+      choice(T.side, T.left, T.right, !settings.lefty, left => { settings.lefty = !left; }),
+      toggle(T.easy, settings.easy, () => { settings.easy = !settings.easy; }),
+      keyList()],
+    log: missionLog,
+    saved: () => [savePanel(game)],
+  };
+  const TITLES = { menu: T.title, ...T.pages, log: STORY_UI.log.title, saved: STORY_UI.saved };
+  function turnTo(id, words) {
+    const b = button(words, () => { sub = id; draw(); }, 'wide');
+    b.dataset.name = id;
+    return b;
+  }
+  /** Back to the menu, on the button you came by. */
+  function goBack() { const from = sub; waiting = null; sub = 'menu'; quiet(); draw(from); }
+
+  let drawn = '';
+  function draw(focus) {
+    const card = el('div', 'card'), body = el('div', 'body'), scroll = drawn === sub ? root.querySelector('.body')?.scrollTop || 0 : 0;
+    body.append(...PAGES[sub]());
+    card.append(el('h2', '', TITLES[sub]), body, sub === 'menu' ? button(T.done, () => open(false), 'primary') : button(T.back, goBack, 'primary'));
     root.replaceChildren(card);
-    root.scrollTop = scroll;
-    if (focus) root.querySelector(`[data-name="${focus}"]`)?.focus();
+    body.scrollTop = scroll;
+    drawn = sub;
+    (focus ? root.querySelector(`[data-name="${focus}"]`) : root.querySelector('.primary'))?.focus({ preventScroll: true });
   }
 
   // ahead of the game's own handler, so that the key being chosen doesn't also do something
@@ -153,12 +171,13 @@ export function createSettingsView(game, { lesson }) {
       if (e.code === 'Escape') waiting = null;
       else if (rebind(settings, action, e.code)) { waiting = null; keep(); }
       draw(action);
-    } else if (e.code === 'Escape') { e.stopImmediatePropagation(); open(false); }
+    } else if (e.code === 'Escape') { e.stopImmediatePropagation(); if (sub === 'menu') open(false); else goBack(); }
   }, true);
 
   function open(on = root.hidden) {
     waiting = null;
-    sub = null;
+    sub = 'menu';
+    drawn = '';
     root.hidden = !on;
     if (on) draw(); else quiet();
   }
@@ -168,7 +187,7 @@ export function createSettingsView(game, { lesson }) {
   }
 
   // some browsers only know their voices a moment after they are asked
-  globalThis.speechSynthesis?.addEventListener?.('voiceschanged', () => { if (!root.hidden && !sub && !waiting && document.activeElement?.tagName !== 'SELECT') draw(); });
+  globalThis.speechSynthesis?.addEventListener?.('voiceschanged', () => { if (!root.hidden && sub === 'sounds' && !waiting && document.activeElement?.tagName !== 'SELECT') draw(); });
   voices();
   return { open, get isOpen() { return !root.hidden; } };
 }

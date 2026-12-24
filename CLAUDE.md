@@ -38,7 +38,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/world.js` | map loading, collision grid, road network, routes, levels |
 | `js/vehicles.js`, `js/people.js` | handling and crashes; walking (fighting later) |
 | `js/render.js` | moving things on screen |
-| `js/camera.js` | the camera from above and from behind; sky and haze |
+| `js/camera.js` | the camera from above, from behind, and going round the town behind the menus (`TOUR`); sky and haze |
 | `js/treedata.js`, `js/treekinds.js` | where the real trees are, how tall and what kind (from `tools/build_trees.py`; never open); the kinds, and the seasons by date |
 | `js/trees.js` | drawing trees: six kinds, in leaf or bare, ragged close to, swaying |
 | `js/deckheight.js` | how high a bridge is at each point |
@@ -63,7 +63,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/hud.js`, `js/quality.js` | minimap, big map, buttons, frame rate; automatic detail levels, remembered on the device |
 | `js/screen.js` | the screen's true height (home-screen iPhones report it short) |
 | `js/resume.js` | where you were when you left, and carrying on from there |
-| `js/routeline.js`, `js/roadline.js` | the blue line on the road to where you go next, and a paler one to the place after; which places, and the way by road |
+| `js/routeline.js`, `js/roadline.js` | the blue line on the road to where you go next, and a paler one to the place after; which places, and the way by road, or along the pavement on foot |
 | `js/mapmarks.js` | missions, races, games, the waypoint and you on the maps |
 | `js/signs.js`, `js/shopsigns.js` | where every sign goes; shop fascias, hanging signs in each business's colours, and street name plates |
 | `js/nameplates.js` | which corner each street's name plate stands on |
@@ -74,7 +74,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/treeroom.js` | which trees there is room for, worked out beforehand (from `tools/build_treeroom.mjs`; never open) |
 | `js/text.js`, `js/util.js` | words; maths and seeded random |
 | `js/folktext.js`, `js/noticetext.js` | what people on foot say; settings, help, loading tips, car and shop words |
-| `js/settings.js`, `js/settingsview.js`, `js/savepanel.js` | settings and key bindings; their panel; its saved game page |
+| `js/settings.js`, `js/settingsview.js`, `js/savepanel.js` | settings and key bindings; their menu and its pages (`PAGES`); its saved game page |
 | `js/shop.js`, `js/shophud.js` | shops and garages: what they sell and do (the businesses are listed in `places.js`); the shop's card |
 | `js/welcome.js` | a new game's opening cards: how missions and challenges work, and who to talk to first |
 | `js/parking.js` | car parks: a space everywhere one fits along the lanes, and the cars in them |
@@ -98,7 +98,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/invite.js`, `js/myrooms.js` | the card asking who wants to play a game; rooms kept on this device, with friends and wins |
 | `js/passengers.js` | riding in a friend's car: getting in and out, seats, who is in what |
 | `js/music.js`, `music/`, `tools/build_music.py` | which song goes with what, fetching it when first needed, and fading; the loops and who wrote them (`CREDITS.md`); cutting them |
-| `js/radio.js`, `js/radiotext.js` | the car radio, one made-up station: what plays when, the length of each song; what its presenter says |
+| `js/radio.js` | the car radio, one made-up station with music only (the user asked): what plays when, the length of each song |
 | `js/voices.js` | people saying their lines aloud, with the device's own voices: who sounds like what |
 | `js/clockface.js` | the clock on the map: the time in the game |
 | `js/keyhints.js` | the key in brackets on each button, on a computer |

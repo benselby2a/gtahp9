@@ -3,6 +3,7 @@ import { createWorld, buildingAt, insideMap } from '../js/world.js';
 import { createCar, stepCars, speedOf, TYPES } from '../js/vehicles.js';
 import { createPerson, stepPerson } from '../js/people.js';
 import { createGame, stepGame, getInOrOut, carInReach } from '../js/game.js';
+import { nearSeg } from '../js/util.js';
 
 // a wall running north to south at x = 0, solid to its east
 const house = { p: [0, -40, 8, -40, 8, 40, 0, 40], h: 6 };
@@ -101,6 +102,9 @@ test('the game starts outside Vinny & Ted and you can get in and drive off', () 
   assert.ok(Math.hypot(start.car.x, start.car.y) < 30, 'start is not near Vinny & Ted');
   assert.ok(!buildingAt(world, person.x, person.y) && !buildingAt(world, cars[0].x, cars[0].y));
   assert.equal(carInReach(game), cars[0]);
+  // pointing out at the street
+  const c = start.car, ahead = d => Math.min(...[...world.roads.near(c.x, c.y, 60)].filter(s => s.e.t === 'primary').map(s => nearSeg(c.x + Math.cos(c.a) * d, c.y + Math.sin(c.a) * d, s.ax, s.ay, s.bx, s.by).d));
+  assert.ok(ahead(8) < ahead(-8), 'the car has its back to the road');
   for (const t of ['hatch', 'suv', 'sport', 'van']) assert.ok(cars.some(c => c.type === t && Math.hypot(c.x, c.y) < 260), `no ${t} nearby`);
   assert.ok(getInOrOut(game));
   const from = { x: cars[0].x, y: cars[0].y };

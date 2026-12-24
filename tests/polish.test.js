@@ -2,7 +2,6 @@ import { sortVoices, voiceOf, aloud } from '../js/voices.js';
 import { moodOf, settle, SONGS, MOODS } from '../js/music.js';
 import { rng } from '../js/util.js';
 import { createRadio, tuned } from '../js/radio.js';
-import { RADIO } from '../js/radiotext.js';
 import { sirenOn, setSiren } from '../js/units.js';
 import { pack, unpack } from '../js/protocol.js';
 import { createQuality } from '../js/quality.js';
@@ -290,22 +289,19 @@ test('music: the right sort for what you are doing, a file for each song, and no
   assert.equal(calm('drive', 1), 'drive');
   assert.equal(calm(null, 1), 'drive');
   assert.equal(calm('drive', 1), 'drive');
+  assert.equal(settle()('title', 0), 'title');      // at once
 });
 
-test('the car radio: a song, a few words, another song; and it waits while nobody is listening', () => {
-  assert.ok(RADIO.news.length >= 12 && RADIO.adverts.length >= 12 && [...RADIO.lines, ...RADIO.news, ...RADIO.adverts].every(l => l.length <= 120));
-  const played = [], spoken = [], radio = createRadio({ say: t => spoken.push(t), busy: () => false }, rng(5));
+test('the car radio: one song after another, never the same twice running; and it waits while nobody is listening', () => {
+  const played = [], radio = createRadio(rng(5));
   const start = (name, at) => (played.push([name, at]), { src: {} }), stop = () => {};
-  const listen = (seconds, on = true, low = false) => { for (let t = 0; t < seconds; t += 0.5) radio(on, 0.5, low, start, stop); };
+  const listen = (seconds, on = true) => { for (let t = 0; t < seconds; t += 0.5) radio(on, 0.5, start, stop); };
   listen(10); listen(500, false); listen(1);
   assert.equal(played.length, 2);
   assert.equal(played[0][0], played[1][0]);                // the same song, where it had got to
   assert.ok(played[1][1] > played[0][1] + 9 && played[1][1] < played[0][1] + 11);
   listen(400);
-  assert.ok(played.length >= 5 && Math.abs((played.length - 2) * 2 - spoken.length) <= 2 && spoken.length >= 8 && RADIO.adverts.includes(spoken[1]), `${played.length} ${spoken.length}`);
-  assert.ok(played.slice(2).every(([name, at], i) => at === 0 && name !== played[i + 1][0]));
-  listen(200, true, true);
-  assert.equal(spoken.length, new Set(spoken).size);
+  assert.ok(played.length >= 5 && played.slice(2).every(([name, at], i) => at === 0 && name !== played[i + 1][0]));
   const car = { car: { type: 'hatch' } };
   assert.ok(tuned(car, 'game', { radio: true }) && !tuned(car, 'paused', { radio: true }) && !tuned({}, 'game', { radio: true }) && !tuned(car, 'game', { radio: false }));
 });

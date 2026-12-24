@@ -325,16 +325,18 @@ function addTrees(world, treesKnown) {
 
 // ---------------------------------------------------------------- road network and routes
 function buildGraph(world) {
-  const out = world.map.nodes.map(() => []), back = world.map.nodes.map(() => []);
+  const out = world.map.nodes.map(() => []), walks = world.map.nodes.map(() => []), back = world.map.nodes.map(() => []);
   for (const e of world.map.edges) {
     if (!DRIVE.has(e.t)) continue;
     let len = 0;
     for (let i = 0; i + 3 < e.p.length; i += 2) len += Math.hypot(e.p[i + 2] - e.p[i], e.p[i + 3] - e.p[i + 1]);
     const link = { e, len };
     out[e.a].push({ ...link, to: e.b, forward: true }); back[e.b].push(e.a);
+    walks[e.a].push({ ...link, to: e.b, forward: true }); walks[e.b].push({ ...link, to: e.a, forward: false });
     if (!e.o) { out[e.b].push({ ...link, to: e.a, forward: false }); back[e.a].push(e.b); }
   }
   world.graph = out;
+  world.walks = walks;      // the same on foot, when one-way streets don't matter
   // the biggest set of nodes that can all reach each other
   const flood = (start, next) => {
     const seen = new Set([start]), todo = [start];
@@ -354,7 +356,7 @@ function buildGraph(world) {
 }
 
 /** Shortest drive between two road nodes, as a flat point list, or null. */
-export function route(world, from, to) {
+export function route(world, from, to, foot = false) {
   const nodes = world.map.nodes, dist = new Map([[from, 0]]), came = new Map(), open = [[0, from]];
   const h = n => Math.hypot(nodes[n][0] - nodes[to][0], nodes[n][1] - nodes[to][1]);
   while (open.length) {
@@ -362,7 +364,7 @@ export function route(world, from, to) {
     for (let i = 1; i < open.length; i++) if (open[i][0] < open[k][0]) k = i;
     const [, n] = open.splice(k, 1)[0];
     if (n === to) break;
-    for (const l of world.graph[n]) {
+    for (const l of foot ? world.walks[n] : world.graph[n]) {
       const cost = dist.get(n) + l.len * (l.e.d || l.e.t === 'service' || l.e.t === 'track' ? 4 : 1);
       if (cost < (dist.get(l.to) ?? Infinity)) { dist.set(l.to, cost); came.set(l.to, [n, l]); open.push([cost + h(l.to), l.to]); }
     }

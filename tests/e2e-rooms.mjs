@@ -47,7 +47,7 @@ async function choose(page, name) {
   await page.click('#select .traits button:nth-child(2)');
   await page.click('#select .go');
 }
-const ready = page => page.waitForSelector('#play:not([hidden])', { timeout: 60000 });
+const ready = async page => { await page.click('#tap', { timeout: 60000 }); await page.waitForSelector('#play:not([hidden])'); };
 async function shoot(page, file) {
   if (!shots) return;
   await page.evaluate(() => { window.draw = true; });
@@ -246,6 +246,11 @@ try {
   // a new game offers the character you had last time
   await solo.click('#pause');
   await solo.click('#mainmenu');
+  await solo.click('#title .mute');
+  assert.ok(await solo.evaluate(() => JSON.parse(localStorage.getItem('bucks.settings')).mute));
+  await solo.click('#titlesettings');
+  for (const page of ['visuals', 'sounds', 'gameplay']) { await solo.click(`#settings [data-name=${page}]`); await solo.click('#settings .primary'); }
+  await solo.click('#settings .primary');
   await solo.click('#newgame');
   await solo.click('#sure .second');      // it asks whether you are sure: no, and then yes
   await solo.click('#newgame');

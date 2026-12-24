@@ -1,6 +1,5 @@
-// The car radio: one made-up station. A song, a few words from the presenter, an advert, and another song.
-// It carries on where it was each time you get in. Its words are in radiotext.js.
-import { RADIO } from './radiotext.js';
+// The car radio: one made-up station that plays one song after another, and nobody talks (the user asked).
+// It carries on where it was each time you get in.
 
 /** Seconds in one turn of each loop. The file runs on a little after it. */
 export const SONGS = {
@@ -8,10 +7,10 @@ export const SONGS = {
   amok: 88.3477, chase: 75.2411, getaway: 61.2772, hyperfun: 71.9799, weasel: 74.2854,
 };
 export const RADIO_MIX = {
-  loud: 1.4, voice: 1.25,         // against the game's own music; and the presenter, against people talking
+  loud: 1.4,                      // against the game's own music
   chased: 0.25,                   // how loud it is left on in a police chase
   first: 0.55,                    // switched on this far through a song, as if it had been on all along
-  gap: 0.6, lost: 8,              // seconds before and after the presenter; and before trying again with no signal
+  gap: 1, lost: 8,                // seconds between songs; and before trying again with no signal
   plays: ['bossa', 'surf', 'riley', 'elevator', 'sunny', 'hyperfun', 'weasel', 'getaway'],
 };
 
@@ -31,21 +30,14 @@ export function shuffled(list, random = Math.random) {
   };
 }
 
-/**
- * presenter: say(text, who) and busy(), who being 'radio' or 'advert'. Returns a step for each frame: whether anybody is listening, the
- * seconds gone, whether it is turned down (when the presenter keeps quiet), and how to start and stop a song.
- */
-export function createRadio(presenter, random) {
-  const nextSong = shuffled(RADIO_MIX.plays, random), nextLine = shuffled(RADIO.lines, random), nextNews = shuffled(RADIO.news, random), nextAdvert = shuffled(RADIO.adverts, random);
-  let name = nextSong(), at = SONGS[name] * RADIO_MIX.first, song = null, rest = 0, breaks = 0;
-  const script = [];                                  // still to be said, as [words, who]
-  return function step(listening, dt, low, start, stop) {
+/** Returns a step for each frame: whether anybody is listening, the seconds gone, and how to start and stop a song. */
+export function createRadio(random) {
+  const nextSong = shuffled(RADIO_MIX.plays, random);
+  let name = nextSong(), at = SONGS[name] * RADIO_MIX.first, song = null, rest = 0;
+  return function step(listening, dt, start, stop) {
     if (!listening) { if (song) { stop(song); song = null; } return; }
     if (rest > 0) {                                   // between songs
-      if (presenter.busy()) return;
-      if (low) script.length = 0;
-      if (script.length) presenter.say(...script.shift());
-      else if ((rest -= dt) <= 0) { name = nextSong(); at = 0; }
+      if ((rest -= dt) <= 0) { name = nextSong(); at = 0; }
       return;
     }
     song ||= start(name, at);
@@ -53,7 +45,6 @@ export function createRadio(presenter, random) {
     if (song.src) at += dt;                           // not until it has come
     if (at < SONGS[name] - 2) return;                 // and faded out before it would begin again
     stop(song);
-    song = null; rest = RADIO_MIX.gap * 3;
-    script.push([breaks++ % 2 ? nextLine() : nextNews(), 'radio'], [nextAdvert(), 'advert']);
+    song = null; rest = RADIO_MIX.gap;
   };
 }

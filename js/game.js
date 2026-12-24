@@ -164,8 +164,10 @@ export function findStart(world) {
   const carOff = s.w / 2 - TYPES.hatch.wid / 2 - 0.1;
   let personOff = s.w / 2 + 1.2;
   while (personOff > s.w / 2 + 0.2 && buildingAt(world, px + nx * (personOff + 0.5), py + ny * (personOff + 0.5))) personOff -= 0.2;
-  // keep left: nearside to the pub
-  const a = Math.atan2(uy, ux) + (side > 0 ? Math.PI : 0);
+  // on a lane, pointing towards the street it comes off; on a street, keeping left
+  const lane = t => t === 'service' || t === 'track', street = n => world.graph[n].some(l => !lane(l.e.t));
+  const out = lane(s.e.t) && street(s.e.a) !== street(s.e.b);
+  const a = Math.atan2(uy, ux) + ((out ? street(s.e.a) : side > 0) ? Math.PI : 0);
   return {
     car: { x: px + nx * carOff, y: py + ny * carOff, a: Math.atan2(Math.sin(a), Math.cos(a)) },
     person: { x: px + nx * personOff, y: py + ny * personOff, a: Math.atan2(-ny, -nx) },

@@ -20,7 +20,7 @@ const TRIM = ['drive', 'kerb', 'apron', 'paint', 'trim'], FINE = ['tuft', 'slab'
 
 // how far from the start the town is built before you play, and how near it must never be missing
 // (metres); milliseconds of building in each frame, playing and not
-const RISE = { first: 330, must: 130, play: 4, idle: 20 };
+const RISE = { first: 330, must: 130, play: 4, idle: 20, view: 240 };
 
 /** Metres from x, y to a tile. */
 function tileAway(key, x, y) {
@@ -163,6 +163,16 @@ function createRising(map, later, add) {
     get left() { return waiting.size + (now ? 1 : 0); },
     /** Milliseconds it took from the last frame. */
     get spent() { return spent; },
+    /** Whether anything was finished by the last prepare(). */
+    grown: false,
+    /** Once a frame instead of update(), behind the menus: has a place built before it is shown, and then the rest. Returns whether it is. */
+    prepare(x, y) {
+      const before = waiting.size, from = performance.now(), more = work(x, y, RISE.idle, RISE.view);
+      if (!more && (waiting.size || now)) work(x, y, RISE.idle);
+      this.grown = waiting.size !== before;
+      spent = performance.now() - from;
+      return !more;
+    },
     /** Once a frame. idle: nobody is playing. Returns whether something new is standing. */
     update(x, y, idle) {
       spent = 0;

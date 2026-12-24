@@ -44,14 +44,14 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
   const goal = $('goal'), arrow = $('pointer'), far = $('far'), words = $('goaltext'), clock = $('timer'), quit = $('quit'), job = $('job'), talk = $('talk');
   quit.textContent = STORY_UI.quit;
   quit.addEventListener('click', () => questOf(game) === story ? story.quit() : game.modes.stop());
-  let shown = '', kept = '', since = 0, offering = null;
+  let shown = '', kept = '', since = 0, offering = null, choices = [];      // choices: the buttons that take a job, on the card that is up
 
   const close = () => { if (!talk.hidden) quiet(); talk.hidden = true; };
 
   /** The card from one of the cast. */
   function meet(who) {
     const offers = story.offers(who);
-    const card = el('div', 'card');
+    const card = el('div', 'card'), takes = [];
     card.append(el('h2', '', CAST[who].name));
     const line = offers.length ? offers[0].kind === 'adopt' ? ADOPT.brief : MISSIONS[offers[0].id].brief : CAST[who].lines[Math.floor(Math.random() * CAST[who].lines.length)];
     if (!offers.length) card.append(el('p', '', line));
@@ -63,18 +63,24 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
         const m = MISSIONS[o.id];
         block.append(el('h3', '', m.title), el('p', '', m.brief), button(o.again ? STORY_UI.again : STORY_UI.take, () => { story.accept(o); close(); }));
       }
+      // the first by the same key as any other job, the rest by number
+      const take = block.querySelector('button');
+      take.dataset.key = takes.length ? takes.length + 1 : keyName(settings.keys.job);
+      takes.push(take);
       card.append(block);
     }
     if (who === 'walter' && save.dog) card.append(el('p', '', ADOPT.have));
     const no = button(STORY_UI.notNow, close, 'second');
     no.dataset.key = 'Esc';
     card.append(no);
+    choices = takes;
     talk.replaceChildren(card);
     talk.hidden = false;
   }
 
   job.addEventListener('pointerdown', e => { e.preventDefault(); startJob(); });
   function startJob() {
+    if (!talk.hidden) return choices[0]?.click();
     const near = story.nearCast();
     if (near) meet(near);
     else if (race) { if (race === 'pubs') game.modes.pubs(); else game.modes.race(race); }
@@ -170,7 +176,7 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
   }
   addEventListener('pagehide', () => store(save));
 
-  return { update, event, meet, startJob, close, get open() { return !talk.hidden; },
+  return { update, event, meet, startJob, close, choose: n => choices[n]?.click(), get open() { return !talk.hidden; },
     /** Where the first-time help is pointing, for the maps to draw a route to. */
     get guide() { return guide; } };
 }

@@ -1,6 +1,6 @@
 // Where a line on the road should run: exactly along the road from you to the next place you have
 // to be, and on to the one after that. No drawing here.
-import { route } from './world.js';
+import { route, buildingAt } from './world.js';
 import { nearSeg } from './util.js';
 import { questOf } from './modes.js';
 
@@ -35,20 +35,20 @@ function toEnd(o, far) {
   return out;
 }
 
-/** The shortest way by road between two spots, as [x, y] pairs that begin and end at the spots themselves. */
-export function roadLine(world, from, to) {
+/** The shortest way by road between two spots, as [x, y] pairs that begin and end at the spots themselves. foot: one-way streets don't matter. */
+export function roadLine(world, from, to, foot = false) {
   const a = onRoad(world, from), b = onRoad(world, to);
   if (!a || !b) return [];
   let best = null, least = Infinity;
   const offer = path => { const n = lengthOf(path); if (n < least) { least = n; best = path; } };
-  if (a.e === b.e && (!a.e.o || a.s <= b.s)) {
+  if (a.e === b.e && (foot || !a.e.o || a.s <= b.s)) {
     const p = a.e.p, mid = [], up = a.s <= b.s;
     for (let i = Math.min(a.i, b.i) + 1; i <= Math.max(a.i, b.i); i++) mid.push([p[i * 2], p[i * 2 + 1]]);
     return [[a.x, a.y], ...(up ? mid : mid.reverse()), [b.x, b.y]];
   }
   // out by either end of your road and in by either end of theirs; a one-way street has only one of each
-  for (const out of a.e.o ? [true] : [true, false]) for (const back of b.e.o ? [false] : [false, true]) {
-    const way = route(world, out ? a.e.b : a.e.a, back ? b.e.b : b.e.a);
+  for (const out of a.e.o && !foot ? [true] : [true, false]) for (const back of b.e.o && !foot ? [false] : [false, true]) {
+    const way = route(world, out ? a.e.b : a.e.a, back ? b.e.b : b.e.a, foot);
     if (!way) continue;
     const mid = [];
     for (let i = 0; i < way.length; i += 2) mid.push([way[i], way[i + 1]]);
@@ -89,8 +89,8 @@ function cut(course, from, to) {
 export function legsTo(game, me, stops) {
   const course = questOf(game).step?.route, from = { x: me.x, y: me.y, lv: me.lv }, [next, after] = stops;
   const gates = course && stops.every(p => p.s != null), mine = gates && along(course, me, Math.max(0, next.s - GATE), next.s);
-  const legs = [mine && mine.d < STRAY ? cut(course, mine.s, next.s) : roadLine(game.world, from, next)];
-  if (after) legs.push(gates ? cut(course, next.s, after.s) : roadLine(game.world, next, after));
+  const foot = !me.spec, legs = [mine && mine.d < STRAY ? cut(course, mine.s, next.s) : roadLine(game.world, from, next, foot)];
+  if (after) legs.push(gates ? cut(course, next.s, after.s) : roadLine(game.world, next, after, foot));
   return legs;
 }
 
@@ -134,7 +134,27 @@ export function aheadFrom(line, at, clear) {
 }
 
 /** A line down the middle of the roads, moved over into the left-hand lane where the traffic drives. One-way streets have only the middle. */
-export function inLane(world, path) {
+export const inLane = (world, path) => beside(world, path, e => e.o ? 0 : Math.max(e.w / 4, 1.3), 6);
+
+const KERB = 1.2;        // metres from the edge of the road to the middle of the pavement
+/** The same line moved on to the pavement, on whichever side is less far to walk between the two spots. */
+export function onPavement(world, path, from, to) {
+  if (path.length < 2) return path;
+  const [a, b] = [1, -1].map(side => {
+    const line = beside(world, path, e => side * (e.w / 2 + KERB), 14).map(p => {
+      // squeezed between a building and the road
+      if (!buildingAt(world, ...p)) return p;
+      const near = path.reduce((m, q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < Math.hypot(m[0] - p[0], m[1] - p[1]) ? q : m);
+      for (const k of [0.9, 0.8, 0.7]) { const q = [near[0] + (p[0] - near[0]) * k, near[1] + (p[1] - near[1]) * k]; if (!buildingAt(world, ...q)) return q; }
+      return p;
+    });
+    return { line, far: lengthOf([[from.x, from.y], ...line, [to.x, to.y]]) };
+  });
+  return a.far <= b.far ? a.line : b.line;
+}
+
+/** A line down the middle of the roads moved to its left by off(road) metres. reach: how far from a corner the two sides may meet. */
+function beside(world, path, off, reach) {
   const segs = [];
   for (let i = 1; i < path.length; i++) {
     const [ax, ay] = path[i - 1], [bx, by] = path[i], len = Math.hypot(bx - ax, by - ay);
@@ -145,10 +165,10 @@ export function inLane(world, path) {
       const l = Math.hypot(s.bx - s.ax, s.by - s.ay) || 1, d = nearSeg(mx, my, s.ax, s.ay, s.bx, s.by).d + (1 - Math.abs((s.bx - s.ax) * ux + (s.by - s.ay) * uy) / l) * 4;
       if (d < least) { least = d; best = s.e; }
     }
-    segs.push({ a: [ax, ay], b: [bx, by], ux, uy, len, off: !best || best.o ? 0 : Math.max(best.w / 4, 1.3) });
+    segs.push({ a: [ax, ay], b: [bx, by], ux, uy, len, off: best ? off(best) : 0 });
   }
   if (!segs.length) return path;
-  const out = [], over = ([x, y], s, off = s.off) => [x + s.uy * off, y - s.ux * off];
+  const out = [], over = ([x, y], s, by = s.off) => [x + s.uy * by, y - s.ux * by];
   out.push(over(segs[0].a, segs[0]));
   for (let i = 1; i < segs.length; i++) {
     const s = segs[i - 1], t = segs[i], cross = s.ux * t.uy - s.uy * t.ux, dot = s.ux * t.ux + s.uy * t.uy;
@@ -156,7 +176,7 @@ export function inLane(world, path) {
     // where the two lanes cross, unless that is miles off or back past the end of either
     const p = over(t.a, s), q = over(t.a, t), k = Math.abs(cross) > 0.2 ? ((q[0] - p[0]) * t.uy - (q[1] - p[1]) * t.ux) / cross : NaN;
     const met = [p[0] + s.ux * k, p[1] + s.uy * k], from = (met[0] - q[0]) * t.ux + (met[1] - q[1]) * t.uy;
-    if (Math.abs(k) < 6 && -k < s.len && from < t.len) out.push(met); else out.push(p, q);
+    if (Math.abs(k) < reach && -k < s.len && from < t.len) out.push(met); else out.push(p, q);
   }
   const last = segs.at(-1);
   out.push(over(last.b, last));

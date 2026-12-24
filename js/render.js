@@ -101,6 +101,7 @@ export async function createRenderer(canvas, game, stage) {
   }
 
   /** blend: how far we are between the last two fixed steps. */
+  let faded = 1;
   function draw(blend, dt) {
     const place = (m, o) => {
       const x = lerp(o.px, o.x, blend), y = lerp(o.py, o.y, blend), a = o.pa + wrap(o.a - o.pa) * blend;
@@ -147,17 +148,19 @@ export async function createRenderer(canvas, game, stage) {
     // the ring finds you under a tree, or behind a house between you and the camera
     ring.visible = !view.chase && hidden(x, y);
 
-    rig.update(x, y, me, car, me.pa + wrap(me.a - me.pa) * blend, dt);
+    if (view.touring) rig.tour(view.tick || 0, town.rising.prepare(rig.next.x, rig.next.y));
+    else rig.update(x, y, me, car, me.pa + wrap(me.a - me.pa) * blend, dt);
+    if (faded !== view.fade) canvas.style.opacity = faded = view.fade;
 
     wind.value.set(settings.still ? 0 : wind.value.x + dt, settings.still ? 0 : 1);
-    if (town.trees.near(x, y, LEVELS[view.level].leaves, view.chase)) sun.changed();
+    if (town.trees.near(view.touring ? view.x : x, view.touring ? view.y : y, LEVELS[view.level].leaves, view.chase)) sun.changed();
     for (const d of town.decks) {
       const under = !view.chase && !me.lv && underDeck(d, x, y);
       d.mesh.material.opacity = lerp(d.mesh.material.opacity, under ? 0.35 : 1, Math.min(1, dt * 8));
     }
     signs(view);
     town.detail.update(view.x, view.y);
-    if (town.rising.update(view.x, view.y, view.idle)) sun.changed();
+    if (view.touring ? town.rising.grown : town.rising.update(view.x, view.y, view.idle)) sun.changed();
     if (town.windows.length + town.shadows.length > dressed) dress();
     bits.update(dt);
     traffic.draw(blend, dt, view, LEVELS[view.level].wheels);

@@ -15,7 +15,7 @@ export const MUSIC = {
   loud: 0.7,                      // at full volume, against the rest of the sounds
   chased: 2,                      // wanted stars that make it a chase
   steady: 1.5, after: 6,          // seconds before a change of mood counts; and before a chase is over
-  in: 2.5, out: 1.8,              // seconds to fade
+  open: 0.3, in: 2.5, out: 1.8,   // seconds to fade
   talk: 0.45,                     // how far it drops while somebody is speaking
 };
 const MODE = { race: 'race', pubs: 'race', trifle: 'race', gnome: 'gnome', parking: 'gnome', getaway: 'getaway', cops: 'chase' };
@@ -34,6 +34,7 @@ export function settle() {
   let mood = null, next = null, held = 0;
   return (want, dt) => {
     if (want === mood) { next = mood; held = 0; return mood; }
+    if (want === 'title') { next = mood = want; held = 0; return mood; }      // as soon as the game opens
     if (want !== next) { next = want; held = 0; }
     held += dt;
     if (held >= (mood === 'chase' ? MUSIC.after : MUSIC.steady)) { mood = want; held = 0; }
@@ -41,8 +42,8 @@ export function settle() {
   };
 }
 
-export function createMusic(game, presenter) {
-  const calm = settle(), turns = {}, radio = createRadio(presenter);
+export function createMusic() {
+  const calm = settle(), turns = {}, radio = createRadio(), files = new Map();
   let ctx = null, out = null, set = null, now = null, mood = null;
 
   // browsers only allow sound after a tap or key press; and none of it from behind another window
@@ -58,17 +59,26 @@ export function createMusic(game, presenter) {
     } catch { ctx = null; }
   };
   const sleep = () => { ctx?.suspend().catch(() => {}); };
-  for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(type, wake, true);
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, wake, true);
   document.addEventListener('visibilitychange', () => (document.hidden ? sleep() : ctx && wake()));
   addEventListener('blur', sleep);
   addEventListener('focus', () => ctx && wake());
+
+  const fetched = name => files.get(name) || files.set(name, fetch(new URL(`../music/${name}.mp3`, import.meta.url)).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))).get(name);
+  /** The next song for a mood: a different one each time. */
+  const turn = mood => { turns[mood] = (turns[mood] ?? Math.floor(Math.random() * MOODS[mood].length)) + 1; return MOODS[mood][turns[mood] % MOODS[mood].length]; };
+  // the title song comes with the page, and plays at once where the browser allows that, or else at the first tap
+  let opening = settings.music ? turn('title') : null;
+  if (opening) { fetched(opening).catch(() => {}); if (!document.hidden && document.hasFocus()) wake(); }
 
   /** Fades a song in, from so many seconds into it, as soon as it has come. */
   function start(name, into = out, at = 0) {
     const song = { gain: ctx.createGain(), src: null, over: false, failed: false };
     song.gain.gain.value = 0;
     song.gain.connect(into);
-    fetch(new URL(`../music/${name}.mp3`, import.meta.url)).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+    const coming = fetched(name);
+    files.delete(name);      // decoding empties it, and the browser keeps its own copy
+    coming
       .then(bytes => (song.over ? null : new Promise((yes, no) => ctx.decodeAudioData(bytes, yes, no))))
       .then(buffer => {
         if (!buffer || song.over) return;
@@ -78,7 +88,7 @@ export function createMusic(game, presenter) {
         song.src.connect(song.gain);
         song.src.start(0, 0.2 + at);
         song.gain.gain.setValueAtTime(0, ctx.currentTime);
-        song.gain.gain.linearRampToValueAtTime(1, ctx.currentTime + MUSIC.in);
+        song.gain.gain.linearRampToValueAtTime(1, ctx.currentTime + (into === out && mood === 'title' ? MUSIC.open : MUSIC.in));
       }).catch(() => { song.over = song.failed = true; });      // no signal: no music, until the mood next changes
     return song;
   }
@@ -93,22 +103,21 @@ export function createMusic(game, presenter) {
     song.src.onended = () => { song.gain.disconnect(); song.src.buffer = null; };
   }
 
-  /** Once a frame. where: as for moodOf; talking: whether to keep it down. */
-  return function step(where, dt, talking) {
+  /** Once a frame, and while loading. where: as for moodOf; talking: whether to keep it down. */
+  return function step(game, where, dt, talking) {
     if (!ctx || ctx.state !== 'running') return;
     out.gain.setTargetAtTime((settings.mute ? 0 : settings.tune) * MUSIC.loud * (talking ? MUSIC.talk : 1), ctx.currentTime, 0.25);
     const is = calm(settings.music ? moodOf(game, where) : null, dt), chased = is === 'chase';
     const listening = tuned(game, where, settings);
     // the radio has the car to itself, except in a chase, when it is turned down
     set.gain.setTargetAtTime(chased ? RADIO_MIX.chased : RADIO_MIX.loud, ctx.currentTime, 0.4);
-    radio(listening, dt, chased, (name, at) => start(name, set, at), stop);
+    radio(listening, dt, (name, at) => start(name, set, at), stop);
     const want = listening && !chased ? null : is;
     if (want === mood) return;
     mood = want;
     if (now) { stop(now); now = null; }
     if (!mood) return;
-    const list = MOODS[mood];
-    turns[mood] = (turns[mood] ?? Math.floor(Math.random() * list.length)) + 1;
-    now = start(list[turns[mood] % list.length]);
+    now = start(mood === 'title' && opening || turn(mood));
+    if (mood === 'title') opening = null;
   };
 }

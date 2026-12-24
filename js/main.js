@@ -7,15 +7,13 @@ import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { createQuality } from './quality.js';
 import { unlock, hush } from './audio.js';
-import { quiet, wakeVoices, holdTongues, talking, speak } from './voices.js';
+import { quiet, wakeVoices, holdTongues, talking } from './voices.js';
 import { createMusic } from './music.js';
-import { RADIO } from './radiotext.js';
-import { RADIO_MIX } from './radio.js';
 import { createHearing } from './heard.js';
 import { createEngines } from './engines.js';
 import { createSettingsView } from './settingsview.js';
 import { settings, keep, keyName } from './settings.js';
-import { TIPS } from './noticetext.js';
+import { TIPS, RADIO, FIRST } from './noticetext.js';
 import { createShopHud } from './shophud.js';
 import { askCharacter } from './charscreen.js';
 import { atShop, repairCar, repairCost } from './shop.js';
@@ -49,6 +47,7 @@ const params = new URLSearchParams(location.search);
 
 watchHeight();
 let ready = false, broken = false;
+const music = createMusic();
 function broke(e) {
   // never got going: stay on the loading screen and offer another go
   if (!ready) {
@@ -64,6 +63,7 @@ function broke(e) {
     for (const id of ['newgame', 'friends', 'lobby', 'rejoin']) $(id).hidden = true;
   }
   $('title').hidden = false;
+  $('tap').hidden = true;
   $('loading').textContent = `${UI.broke} (${e?.message || e})`;
 }
 addEventListener('error', e => broke(e.error || e.message));
@@ -107,6 +107,7 @@ function reach(stage, { n = 0, done = 0 } = {}) {
   loader.at(STAGES[stage] + (n ? done / n : 0) * ((at[i + 1] || 1) - STAGES[stage]));
   loader.say(what, count.replace('{n}', number(n)).replace('{done}', number(done)));
   newTip();
+  music(null, 'title', 0, false);
   if (times.at(-1)?.[0] !== stage) times.push([stage, Math.round(performance.now())]);
   return new Promise(go => requestAnimationFrame(() => setTimeout(go)));
 }
@@ -146,7 +147,7 @@ async function start() {
   const welcome = createWelcome();
   let playing = false, last = performance.now(), owed = 0;
   // an iPhone leaves sound stopped after you switch away: the next touch brings it back
-  for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(type, () => { wakeVoices(); if (playing && !atMenu) unlock(); }, true);
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(type, () => { wakeVoices(); unlock(); }, true);
   addEventListener('resize', () => { view.resize(); hud.resize(); });
 
   // you make a character once, the first time you play, and are offered the same one again when you start a new game
@@ -212,7 +213,6 @@ async function start() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) keepPlace(); });
   addEventListener('pagehide', keepPlace);
   // The pause card stops the game. In a room the others carry on, so only your own hands come off.
-  const music = createMusic(game, { say: (text, who) => { if (settings.speech) speak(text, who, { loud: RADIO_MIX.voice, sort: who === 'advert' ? 'f' : 'm' }); }, busy: talking });
   let paused = false, atMenu = false;
   function pause() {
     hush(); quiet();
@@ -248,12 +248,13 @@ async function start() {
   }
   // Hidden, minimised or behind another window, the game stops and so does all sound. In a room
   // there is no card, and the sound comes back when you do.
+  let behind = false;
   const away = () => {
-    if (!playing || atMenu) return;
+    behind = true;
     hush(); quiet();
-    if (!game.share.id && !paused) pause();
+    if (playing && !atMenu && !game.share.id && !paused) pause();
   };
-  const back = () => { if (playing && !atMenu && $('paused').hidden && !document.hidden) unlock(); };
+  const back = () => { behind = document.hidden; if (playing && !atMenu && $('paused').hidden && !document.hidden) unlock(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else back(); });
   addEventListener('blur', away);
   addEventListener('focus', back);
@@ -285,6 +286,24 @@ async function start() {
   sure.addEventListener('click', e => { if (e.target === sure) sure.close(); });      // outside the card
   sure.addEventListener('keydown', e => e.stopPropagation());      // the game's own keys would swallow Enter
 
+  /** Before the menu, one tap: until there has been one, browsers allow no sound. */
+  function first() {
+    const cover = $('tap'), button = cover.querySelector('button');
+    button.textContent = FIRST[matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'];
+    const on = e => {
+      if (e.type === 'keydown') { if (e.key === 'Tab' || e.metaKey || e.ctrlKey || e.altKey) return; e.preventDefault(); e.stopImmediatePropagation(); }
+      removeEventListener('keydown', on, true);
+      cover.hidden = true;
+      $('title').hidden = false;
+      (lobby.offered || play).focus();
+    };
+    cover.addEventListener('click', on, { once: true });
+    addEventListener('keydown', on, true);
+    $('title').hidden = true;
+    cover.hidden = false;
+    button.focus();
+  }
+
   let onSomebody = false;       // the mouse went down on a person, not on the ground
   let swing = false, freeze = 0;
 
@@ -312,6 +331,7 @@ async function start() {
     else if (action === 'lock') { if (!game.car) game.trouble.lock.next({ ...game.person, id: game.share?.id || 1 }, game.trouble.targets()); }
     else if (action === 'weapon') trouble.menu();
     else if (action === 'closearms') trouble.menu(false);
+    else if (action.startsWith('pick') && tales.open) tales.choose(+action.slice(4) - 1);
     else if (action.startsWith('pick')) trouble.pick(+action.slice(4) - 1);
     else if (action === 'radio' && (game.car || game.ride)) {
       settings.radio = !settings.radio;
@@ -332,9 +352,11 @@ async function start() {
     clockFace();
     hearing.listen(view.view.yaw);
     engines(hushed, dt);
-    holdTongues(hushed);
-    music(!playing || atMenu ? 'title' : paused && !prefs.isOpen ? 'paused' : 'game', dt, talking());
+    holdTongues(hushed || behind);
+    music(game, !playing || atMenu ? 'title' : paused && !prefs.isOpen ? 'paused' : 'game', dt, talking());
     view.view.idle = hushed;
+    // behind the menus, a look round the town
+    Object.assign(view.view, { touring: !playing || atMenu, tick: dt });
     if (paused || welcome.open) {
       view.draw(owed / STEP, 0);
       requestAnimationFrame(frame);
@@ -413,18 +435,21 @@ async function start() {
     shop.update();
     hud.update(dt);
     hud.frame(ms, view.view.level, LEVELS.length, settings.fps || params.has('fps'));
-    quality.frame(ms - view.town.rising.spent);      // building the town is no reason to lower the detail
+    if (playing) quality.frame(ms - view.town.rising.spent);      // building the town is no reason to lower the detail
     requestAnimationFrame(frame);
   }
   // the first picture is the slowest: keep the screen up until it is done
   await reach('light');
+  view.view.touring = true;
   view.draw(0, 0);
   loader.at(1);
   times.push(['done', Math.round(performance.now())]);
   ready = true;
+  let straightIn = false;
+  try { straightIn = !!sessionStorage.getItem(NEW_GAME); sessionStorage.removeItem(NEW_GAME); } catch { /* private browsing */ }
+  if (straightIn) enter(); else first();
   loader.done();
   last = performance.now();
   requestAnimationFrame(frame);
-  try { if (sessionStorage.getItem(NEW_GAME)) { sessionStorage.removeItem(NEW_GAME); enter(); } } catch { /* private browsing */ }
   window.bucks = { game, view, times };      // handy when testing
 }

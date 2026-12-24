@@ -1,8 +1,12 @@
 // Words for stage 6: settings, first-time help, the car and the shop.
 
+export const RADIO = { on: 'Middling FM. Not bad, considering.', off: 'Radio off.' };
+/** The first button, once the game has loaded. */
+export const FIRST = { touch: 'Tap to play', keys: 'Click to play' };
+
 export const SETTINGS_UI = {
-  title: 'Settings', done: 'Done', back: 'Back', on: 'On', off: 'Off',
-  muted: 'Sound: off 🔇', unmuted: 'Sound: on 🔊',
+  title: 'Settings', pages: { visuals: 'Visuals', sounds: 'Sounds', gameplay: 'Gameplay' }, done: 'Done', back: 'Back', on: 'On', off: 'Off',
+  sounds: 'Sound', muted: 'Sound: off 🔇', unmuted: 'Sound: on 🔊',
   sound: 'Volume', music: 'Music', tune: 'Music volume', musicBy: 'Music by Kevin MacLeod (incompetech.com), CC BY 4.0', speech: 'Voices', voices: { f: 'Female characters', m: 'Male characters' }, mix: 'A mixture', hear: 'Hear them', noVoices: 'This device has no English voices for the game to use.',
   steering: 'Touch driving', steerings: { thumb: 'One thumb', wheel: 'Wheel and pedals', buttons: 'Buttons and pedals' }, easy: 'Easy controls',
   sky: 'Sky', skies: { clock: 'Clock', day: 'Day', night: 'Night' },

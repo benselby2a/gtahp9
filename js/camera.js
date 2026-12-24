@@ -28,6 +28,9 @@ const BEHIND = {
 /** How far you can see from behind, by detail level: [where the haze starts, where it ends]. */
 const SIGHT = [[110, 300], [100, 270], [80, 210], [55, 150]];
 
+// behind the menus: how far round and above each place, how fast (radians a second), and seconds at each and to fade
+const TOUR = { out: 62, up: 30, look: 5, turn: 0.045, stay: 16, fade: 1.2, stops: ['church', 'station', 'saracens', 'waitrose', 'townhall', 'bekonscot'] };
+
 export function createCamera(scene, game) {
   const camera = new THREE.PerspectiveCamera(FOV, 1, 5, 800);
   camera.rotation.order = 'YXZ';      // turn first, then tilt
@@ -137,13 +140,40 @@ export function createCamera(scene, game) {
     sky.position.copy(camera.position);
   }
 
+  let stop = 0, shown = 0, turned = 0, toured = false;
+  const stopAt = n => game.world.map.pois[TOUR.stops[n % TOUR.stops.length]];
+  /** Behind the menus: slowly round one place after another. ready: whether the next has been built yet. */
+  function tour(dt, ready) {
+    if (!view.chase) swap(true);
+    if (!toured) shown = 0;
+    toured = true;
+    if (!settings.still) shown += dt;
+    if (shown > TOUR.stay) { if (ready) { stop++; shown = 0; } else shown = TOUR.stay / 2 + (shown - TOUR.stay); }
+    const { x, y } = stopAt(stop), a = stop * 2.1 + (turned += settings.still ? 0 : dt * TOUR.turn);
+    // it only fades away once there is somewhere to go
+    view.fade = Math.min(1, settings.still ? 1 : shown / TOUR.fade, ready ? (TOUR.stay - shown) / TOUR.fade : 1);
+    standAt(x, y);
+    const cx = x + Math.cos(a) * TOUR.out, cy = y + Math.sin(a) * TOUR.out, up = Math.max(TOUR.up, rise(cx, cy) + TOUR.up / 2);
+    camera.position.set(cx, up, cy);
+    view.yaw = wrap(Math.atan2(cx - x, cy - y));
+    camera.rotation.y = view.yaw;
+    camera.rotation.x = -Math.atan2(up - TOUR.look, TOUR.out);
+    view.tilt = Math.PI / 2 + camera.rotation.x;
+    Object.assign(view, { x, y, span: BEHIND.span, shake: 0, lx: 0, ly: 0 });
+    sky.position.copy(camera.position);
+  }
+
   swap(false);
   return {
-    camera, view,
+    camera, view, tour,
+    /** The place after this one, to have it built in time. */
+    get next() { return stopAt(stop + 1); },
     /** x, y: where you are drawn; heading: which way you are drawn facing. */
     update(x, y, me, car, heading, dt) {
-      const chase = settings.view === 'chase', fresh = chase !== view.chase;
-      if (fresh) { swap(chase); if (!chase) view.span = 24; }
+      const chase = settings.view === 'chase', fresh = chase !== view.chase || toured;
+      if (fresh) { swap(chase); if (!chase) { view.span = 24; if (toured) { view.tilt = 0; view.yaw = 0; } } }
+      toured = false;
+      view.fade = 1;
       standAt(x, y);
       view.shake = settings.still ? 0 : view.shake * Math.exp(-dt * 6);
       if (chase) behind(x, y, me, car, heading, dt, fresh || Math.hypot(x - (view.wasX ?? x), y - (view.wasY ?? y)) > 20);

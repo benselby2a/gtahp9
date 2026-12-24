@@ -3,7 +3,7 @@ import { stepGame } from '../js/game.js';
 import { game, steps, put, room, agree } from './roomkit.js';
 import { course, starts, raceHere, patch, crawl, ROUTES, COPS, RACE, PUBS } from '../js/modedata.js';
 import { roadAt } from '../js/world.js';
-import { nextStops, legsTo, roadLine, inLane, aheadFrom } from '../js/roadline.js';
+import { nextStops, legsTo, roadLine, inLane, onPavement, aheadFrom } from '../js/roadline.js';
 
 const patchOf = g => patch(g.modes.state.seed, g.story.places, MAP.pois);
 const since = g => g.clock - g.modes.state.t0;
@@ -82,6 +82,20 @@ test('the line keeps to the left-hand lane, whichever way you are going', () => 
   const { church, station } = MAP.pois, middle = roadLine(world, church, station), line = inLane(world, middle);
   assert.ok(line.every(p => p.every(Number.isFinite)) && Math.abs(long(line) - long(middle)) < long(middle) * 0.1, `${long(line)} of ${long(middle)}`);
   for (const [x, y] of line) assert.ok(roadAt(world, x, y, 0, 1) || roadAt(world, x, y, 1, 1), `off the road at ${x},${y}`);
+});
+
+test('on foot the line keeps to the pavement, and only crosses side roads', () => {
+  const { world } = game(), { church, station, townhall } = MAP.pois;
+  for (const [from, to] of [[church, station], [station, church], [townhall, station]]) {
+    const middle = roadLine(world, from, to, true), line = onPavement(world, middle, from, to);
+    let on = 0, all = 0;
+    for (let i = 1; i < line.length; i++) {
+      const [ax, ay] = line[i - 1], [bx, by] = line[i], n = Math.ceil(Math.hypot(bx - ax, by - ay));
+      for (let k = 0; k < n; k++) { all++; if (roadAt(world, ax + (bx - ax) * k / n, ay + (by - ay) * k / n, 0, -0.2)) on++; }
+    }
+    assert.ok(on < all * 0.2, `${on} of ${all} m in the road`);
+    assert.ok(long(line) < long(middle) * 1.15, `${long(line)} of ${long(middle)}`);
+  }
 });
 
 test('the blue line begins in front of the car, never under or behind it', () => {

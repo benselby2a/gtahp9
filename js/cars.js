@@ -108,7 +108,10 @@ function fittings(s, type, l, w, base, top, dark) {
   s.box(l / 2 + 0.02, top - 0.1, 0, 0.03, 0.09, 0.09, 0xd9dde4);
   s.box(-l / 2 + 0.02, top - 0.1, 0, 0.05, 0.04, w * 0.22, 0xc9ccd4);                        // boot handle
   s.box(-l / 2 + 0.02, top - 0.03, 0, 0.05, 0.02, w * 0.62, dark);
-  for (const z of sport ? [w * 0.28, -w * 0.28] : [w * 0.3]) s.box(-l / 2 + 0.03, base + 0.03, z, 0.2, 0.09, 0.11, 0xa9acb4, 0x6a6872);
+  for (const z of sport ? [w * 0.28, -w * 0.28] : [w * 0.3]) {      // tucked under the bumper
+    s.box(-l / 2 + 0.02, base - 0.03, z, 0.2, 0.07, 0.09, 0x5d5b66);
+    s.box(-l / 2 - 0.083, base - 0.03, z, 0.01, 0.04, 0.055, 0x0f0e12);
+  }
   // the letters on the plates: too small to read, but they should be there
   for (const [x, y] of [[l / 2 + 0.035, base + 0.24], [-l / 2 - 0.035, base + 0.24]]) {
     for (const z of [-0.19, -0.12, -0.05, 0.06, 0.13, 0.2]) s.box(x, y, z, 0.012, 0.075, 0.04, 0x1d1b22);

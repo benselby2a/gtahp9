@@ -160,10 +160,10 @@
 
 <div id="paused" hidden>
   <div class="card">
+    <button class="mute"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 9h4l6-5v16l-6-5H3z"/><path class="on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16.5 8.5q3 3.5 0 7M19 5.5q5.5 6.5 0 13"/><path class="off" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="m17 9 5 6m0-6-5 6"/></svg></button>
     <h2 data-text="pausedTitle"></h2>
     <p id="pausedline"></p>
     <button id="resume" data-text="resume"></button>
-    <button class="second mute"></button>
     <button id="pausesettings" class="second"></button>
     <button id="mainmenu" class="second" data-text="mainMenu"></button>
   </div>
@@ -178,8 +178,14 @@
   </div>
 </dialog>
 
+<div id="tap" hidden>
+  <img src="icons/logo.svg" width="358" height="260" alt="Grand Theft Beaconsfield">
+  <button type="button"></button>
+</div>
+
 <div id="title">
   <div class="card">
+    <button class="mute"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 9h4l6-5v16l-6-5H3z"/><path class="on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16.5 8.5q3 3.5 0 7M19 5.5q5.5 6.5 0 13"/><path class="off" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="m17 9 5 6m0-6-5 6"/></svg></button>
     <h1><img src="icons/logo.svg" width="358" height="260" alt="Grand Theft Beaconsfield"></h1>
     <p id="loading"></p>
     <button id="rejoin" hidden></button>
@@ -187,7 +193,6 @@
     <button id="newgame" class="second" hidden></button>
     <button id="friends" class="second" data-text="friends" hidden></button>
     <div id="myrooms" hidden></div>
-    <button class="second mute"></button>
     <button id="titlesettings" class="second"></button>
   </div>
 </div>

@@ -4,7 +4,7 @@ import { UI, MODE_UI } from './text.js';
 import { STORY_UI } from './storytext.js';
 import { COLOURS, cleanColour } from './protocol.js';
 import { streetAt, DRIVE } from './world.js';
-import { legsTo, nextStops } from './roadline.js';
+import { legsTo, nextStops, inLane, onPavement } from './roadline.js';
 import { marks, badge, pin, youMark, LOOK, ARRIVED } from './mapmarks.js';
 import { settings } from './settings.js';
 import { atShop, atGarage, repairCost } from './shop.js';
@@ -63,14 +63,15 @@ export function createHud(game, guide = () => null) {
     if (help) stops.push(help);
     if (!stops.length) { route = []; routed = 0; line = null; leading = false; return; }
     // a new place to go is planned for at once
-    const key = stops.map(s => `${Math.round(s.x / 20)},${Math.round(s.y / 20)}`).join();
+    const foot = !me.spec, key = foot + stops.map(s => `${Math.round(s.x / 20)},${Math.round(s.y / 20)}`).join();
     if (key !== aim) { aim = key; routed = 0; }
     if ((routed -= dt) > 0) return;
     routed = 1;
     const legs = legsTo(game, me, stops);
     route = [[[me.x, me.y], ...legs[0], [stops[0].x, stops[0].y]], ...(legs[1] ? [legs[1]] : [])];
     leading = !help;
-    line = leading ? legs : null;
+    // on foot it runs along the pavement, in a car along the left-hand lane
+    line = leading ? legs.map((leg, i) => foot ? onPavement(game.world, leg, i ? stops[0] : me, stops[i]) : inLane(game.world, leg)) : null;
   }
   /** In the maps' own picture pixels: the way to the next place, over a paler one to the place after. */
   function drawRoute(c, width) {
