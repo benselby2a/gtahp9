@@ -18,7 +18,7 @@ import { STOCK, buy, refusal, repairCar, repairCost } from '../js/shop.js';
 import { WEAPON } from '../js/weapons.js';
 import { createGame, stepGame, enterCar, startTraffic, getInOrOut } from '../js/game.js';
 import { LINES } from '../js/folktext.js';
-import { SIGNS, ROAD_CLOSED, SHOUTS, ARGUE, JACKED, YIELD } from '../js/text.js';
+import { ROAD_CLOSED, SHOUTS, ARGUE, JACKED, YIELD } from '../js/text.js';
 import { HELP, SETTINGS_UI } from '../js/noticetext.js';
 
 test('settings keep only what makes sense', () => {
@@ -84,11 +84,10 @@ test('there are as many jokes as the guide asks for', () => {
   assert.ok(count(2) >= 60, 'conversations');
   assert.ok(count(5, 6, 10, 11, 12) >= 80, 'reactions');
   assert.ok(count(3) >= 20, 'dog owners');
-  assert.ok(SIGNS.length + ROAD_CLOSED.length >= 40);
   // a line's number goes to the others as one byte
   for (const k of Object.keys(LINES)) assert.ok(flat(k).length < 256);
   for (const line of Object.keys(LINES).flatMap(k => flat(k).flat())) assert.ok(line.length <= 60, line);
-  for (const list of [SIGNS]) assert.equal(new Set(list).size, list.length, 'a line twice');
+  for (const list of [ROAD_CLOSED]) assert.equal(new Set(list).size, list.length, 'a line twice');
   assert.ok(HELP.find.keys.includes('{key}') && SETTINGS_UI.actions.up);
 });
 

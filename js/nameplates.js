@@ -1,7 +1,10 @@
 // Street name plates: one at each end of a road, where it meets another. No drawing here.
+import { nearSeg } from './util.js';
 import { DRIVE, PAVEMENT, roadAt, buildingAt, insideMap } from './world.js';
 
-/** [{ text, x, y, a }]: a is the way the plate faces: across its own road, which it stands along. */
+const DRAWN = 1.8, APART = 0.9;      // how much bigger than life they are from above, and metres between two of them
+
+/** [{ text, x, y, a, half }]: a is the way the plate faces: across its own road, which it stands along. */
 export function namePlates(world) {
   const nodes = new Map(), out = [];
   for (const e of world.map.edges) {
@@ -23,11 +26,17 @@ export function namePlates(world) {
         const off = side * (arm.e.w / 2 + PAVEMENT - 0.15), x = arm.x + arm.ux * back + arm.uy * off, y = arm.y + arm.uy * back - arm.ux * off;
         const ends = [-half, 0, half].map(k => [x + arm.ux * k, y + arm.uy * k]);
         if (ends.some(q => roadAt(world, ...q, 0, 0.3) || buildingAt(world, ...q) || !insideMap(world, ...q))) continue;
-        if (out.some(o => Math.hypot(o.x - x, o.y - y) < (o.text === name ? 14 : 2.4))) continue;
-        out.push({ text: name, x, y, a: Math.atan2(arm.ux * side, -arm.uy * side) });
+        if (out.some(o => Math.hypot(o.x - x, o.y - y) < (o.text === name ? 14 : 2.4) || crosses(o, x, y, arm, half))) continue;
+        out.push({ text: name, x, y, a: Math.atan2(arm.ux * side, -arm.uy * side), half });
         break spot;
       }
     }
   }
   return out;
+}
+
+/** Would a plate here, along this road, lie across that one? */
+function crosses(o, x, y, along, half) {
+  const ux = Math.sin(o.a) * o.half * DRAWN, uy = -Math.cos(o.a) * o.half * DRAWN;
+  return [-1, -0.5, 0, 0.5, 1].some(k => nearSeg(x + along.ux * half * DRAWN * k, y + along.uy * half * DRAWN * k, o.x - ux, o.y - uy, o.x + ux, o.y + uy).d < APART);
 }

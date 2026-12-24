@@ -60,7 +60,9 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
       card.append(block);
     }
     if (who === 'walter' && save.dog) card.append(el('p', '', ADOPT.have));
-    card.append(button(STORY_UI.notNow, close, 'second'));
+    const no = button(STORY_UI.notNow, close, 'second');
+    no.dataset.key = 'Esc';
+    card.append(no);
     talk.replaceChildren(card);
     talk.hidden = false;
   }

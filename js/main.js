@@ -24,6 +24,7 @@ import { createWake } from './wake.js';
 import { DAY } from './daynight.js';
 import { createStoryHud } from './storyhud.js';
 import { createModeHud } from './modehud.js';
+import { showKeys } from './keyhints.js';
 import { helpText } from './storyhud.js';
 import { LESSON } from './lesson.js';
 import { createWelcome } from './welcome.js';
@@ -100,7 +101,7 @@ async function start() {
   const hud = createHud(game, params.has('fps') ? {} : null, () => tales.guide);
   const trouble = createTroubleHud(game);
   const tales = createStoryHud(game, view, { say: trouble.say, caught: trouble.caught, open: () => trouble.open, offer: trouble.offer });
-  const sport = createModeHud(game, { caught: trouble.caught, closeMap: () => hud.toggleMap(false) });
+  const sport = createModeHud(game, { caught: trouble.caught, closeMap: () => hud.toggleMap(false), scored: () => lobby.refresh() });
   const quality = createQuality(LEVELS.length, view.setQuality);
   if (params.has('fps')) $('fps').hidden = false;
   const prefs = createSettingsView(game, { lesson: () => { hud.toggleMap(false); unpause(); teach(null); } }), shop = createShopHud(game);
@@ -120,13 +121,14 @@ async function start() {
     if (d < 50 && performance.now() - beeped > 700) { beeped = performance.now(); beep(1 - d / 60); }
   }
 
+  showKeys();
   const welcome = createWelcome();
   let playing = false, last = performance.now(), owed = 0;
   // an iPhone leaves sound stopped after you switch away: the next touch brings it back
   for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(type, () => playing && !atMenu && unlock(), true);
   addEventListener('resize', () => { view.resize(); hud.resize(); });
 
-  // you make a character once, the first time you play, and keep it until you start a new game
+  // you make a character once, the first time you play, and are offered the same one again when you start a new game
   const save = game.story.save;
   const make = (then, from) => askCharacter(from, made => { Object.assign(save, made, { made: 1 }); store(save); then(); });
   const withYou = then => save.made ? then() : make(then, { ...save, name: save.name || lobby.before });
@@ -144,7 +146,7 @@ async function start() {
       playing = false;
       try { sessionStorage.setItem(NEW_GAME, '1'); } catch { /* private browsing */ }
       location.reload();
-    }, fresh());
+    }, save);      // as you were last time, to keep or to change
   }
   function enter() {
     unlock();
@@ -233,7 +235,7 @@ async function start() {
   game.share = createShare(game, data => lobby.send(data));
   const drawFriends = createFriends(view, game);
   let spread = false;
-  lobby = createLobby(game.share, () => { spread = false; go(); }, { ready: withYou, get name() { return save.name; } });
+  lobby = createLobby(game.share, () => { spread = false; go(); }, { ready: withYou, get name() { return save.name; }, wins: id => ({ n: game.modes.winsOf(id), crown: game.modes.leads(id) }) });
 
   const play = $('play');
   if (save.made && !lobby.offered) play.textContent = UI.carryOnGame;      // a game is under way
@@ -306,8 +308,8 @@ async function start() {
     if (!playing || !$('paused').hidden || hud.mapOpen || trouble.open || tales.open || sport.open || prefs.isOpen || shop.isOpen) { controls = {}; swing = false; }
     // on the grid: no jumping the start
     if (game.modes.held) controls = {};
-    // seen from behind, the stick means "that way on the screen"
-    if (view.view.chase && !game.car && controls.mx !== undefined) {
+    // seen from behind, or from a car that the town turns round, the stick means "that way on the screen"
+    if ((view.view.chase || game.ride) && !game.car && controls.mx !== undefined) {
       const { mx, my } = controls, cos = Math.cos(view.view.yaw), sin = Math.sin(view.view.yaw);
       controls.mx = mx * cos + my * sin; controls.my = my * cos - mx * sin;
     }

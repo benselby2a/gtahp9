@@ -12,7 +12,7 @@ export const PAINT = [0xd8433b, 0x2f6fd0, 0xf2c13c, 0x39a06a, 0xf3f1ea, 0x8a52b8
 const GLASS = 0x2d4256, SHINE = 0x7fa6c4, TYRE = 0x1d1b22, HUB = 0xb9bcc4, TRIM = 0x2a2830;
 /** What shines, and how. */
 const madeOf = c => c === GLASS ? KIND.glass : c === TYRE || c === TRIM ? KIND.plain : KIND.paint;
-const WHEEL = { r: 0.36, wide: 0.36 };
+const WHEEL = { r: 0.36, wide: 0.36, out: 0.03 };      // out: how far the tyre stands proud of the car's side
 
 /** Half outlines from the back to the front: [share of the length, share of the width]. */
 const BODY = {
@@ -64,7 +64,7 @@ function cabRing(back, front, half) {
   const mid = (back + front) / 2;
   return [[back, half * 0.9], [mid, half], [front, half * 0.86], [front, -half * 0.86], [mid, -half], [back, -half * 0.9]];
 }
-const wheelSpots = (len, wid) => [1, -1].flatMap(end => [1, -1].map(side => ({ x: end * len * 0.31, z: side * (wid / 2 - 0.09), front: end > 0 })));
+const wheelSpots = (len, wid) => [1, -1].flatMap(end => [1, -1].map(side => ({ x: end * len * 0.31, z: side * (wid / 2 + WHEEL.out - WHEEL.wide / 2), front: end > 0 })));
 
 BODY.dodgem = BODY.float;
 const DODGEMS = [0xd8433b, 0x2f6fd0, 0xf2c13c, 0x39a06a];
@@ -158,10 +158,6 @@ function bodyGeometry(type, spec, colour, wheels) {
     const roof = k => { const mid = l * (cab.high[0] + cab.high[1]) / 2, long = l * (cab.high[1] - cab.high[0]) / 2 * k, wide = w * 0.385 * (0.35 + 0.65 * k);
       return Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), f = 1 / Math.pow(c ** 6 + q ** 6, 1 / 6); return [mid + c * f * long, q * f * wide]; }); };
     [[1, 0], [0.985, 0.035], [0.94, 0.065], [0.84, 0.085], [0.6, 0.097]].forEach(([k, up], i, all) => { if (i) s.loft(roof(all[i - 1][0]), roof(k), y + all[i - 1][1], y + up, paint); });
-    // a streak of light across the windscreen
-    const glint = t => [lerp(l * cab.low[1], l * cab.high[1], t) + 0.02, lerp(top, y, t) + 0.015];
-    const [ax, ay] = glint(0.25), [bx, by] = glint(0.62);
-    s.loft([[ax, w * 0.3], [ax + 0.02, w * 0.02], [ax + 0.02, w * 0.02], [ax, w * 0.3]], [[bx, w * 0.3], [bx + 0.02, w * 0.14], [bx + 0.02, w * 0.14], [bx, w * 0.3]], ay, by, SHINE);
     if (type !== 'sport') for (const z of [w * 0.25, -w * 0.25]) s.box(l * 0.33, top + 0.012, z, l * 0.2, 0.025, 0.05, dark);      // bonnet creases
     if (type === 'sport') {
       for (const z of [0.2, -0.2]) {
@@ -263,10 +259,10 @@ export function carModel(type, spec, colour) {
 function tyreGeometry() {
   const s = shapes();
   s.wheel(0, 0, 0, WHEEL.r, WHEEL.wide, TYRE, HUB);
-  // tread bars, which are what you see going round from above
+  // tread bars, which are what you see going round from above: all but flush, or they cut through the bodywork
   for (let i = 0; i < 6; i++) {
-    const a = i / 6 * Math.PI * 2, x = Math.cos(a) * WHEEL.r, y = Math.sin(a) * WHEEL.r;
-    s.box(x, y, 0, 0.09, 0.09, WHEEL.wide + 0.02, 0x6a6872);
+    const a = i / 6 * Math.PI * 2, x = Math.cos(a) * (WHEEL.r - 0.035), y = Math.sin(a) * (WHEEL.r - 0.035);
+    s.box(x, y, 0, 0.08, 0.08, WHEEL.wide * 0.78, 0x4a4852);
   }
   return s.geometry();
 }

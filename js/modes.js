@@ -1,9 +1,11 @@
-// Races, the pub crawl, and cops and robbers. As with the story, the player who has been in the room longest
-// keeps the score and runs the rounds; the state is small and plain, so whoever takes over carries
+// Races, the pub crawl, cops and robbers, the games in partygames.js, and who has won most. As with
+// the story, the player who has been in the room longest keeps the score and runs the rounds; the state is small and plain, so whoever takes over carries
 // on from it. Each device counts its own checkpoints and lines itself up. No drawing, no words.
 import { RACE, COPS, PUBS, ROUTES, course, crawl, patch, gridSpot } from './modedata.js';
 import { enterCar } from './game.js';
-import { speedOf } from './vehicles.js';
+import { drivenBy, hopIn, meOf } from './passengers.js';
+import { PARTY, createParty } from './partygames.js';
+import { WEAPON } from './weapons.js';
 
 /** What there is to do just now, for the markers, the maps and the goal bar. */
 export const questOf = game => game.modes.on ? game.modes : game.story;
@@ -14,7 +16,7 @@ const fresh = () => ({ cp: 0, t: 0, out: false, got: 0, last: null });
 export function createModes(game) {
   const story = game.story, places = story.places, pois = game.world.map.pois;
   let g = null, ask = null, asked = 0, me = 1, hosting = true;
-  let lined = '', tried = 0, mine = fresh();
+  let lined = '', tried = 0, mine = fresh(), room = game.share?.id || 0, kit = null, loaded = null;
   const handled = new Map(), patches = new Map();
 
   const myId = () => game.share?.id || 1;
@@ -25,7 +27,9 @@ export function createModes(game) {
   const playing = () => live() && g.ids.includes(myId());
   const key = () => `${g.n}:${g.round}`;
   const since = () => game.clock - g.t0;
-  const role = id => g?.kind !== 'cops' || !g.ids.includes(id) ? '' : g.robbers.includes(id) ? 'robber' : 'police';
+  /** The rules of Pass the Gnome and the like, or nothing for the older three. */
+  const party = () => g && games[g.kind];
+  const role = id => g && g.ids.includes(id) && party()?.role ? party().role(g, id) : g?.kind !== 'cops' || !g.ids.includes(id) ? '' : g.robbers.includes(id) ? 'robber' : 'police';
   const nrob = count => count >= 4 ? 2 : 1;
   const change = () => { g.v++; };
 
@@ -33,25 +37,45 @@ export function createModes(game) {
 
   function round(n) {
     const size = g.each;
-    Object.assign(g, { round: n, ph: 'go', t0: game.clock, bits: 0, held: {}, caught: [], wrecked: [], done: [], tally: {}, ping: -99, win: '', why: '',
-      robbers: g.order.slice(n * size, n * size + size).filter(present) });
+    Object.assign(g, { round: n, ph: 'go', t0: game.clock, bits: 0, held: {}, caught: [], wrecked: [], done: [], tally: {}, ping: -99, win: '', why: '', ...(g.kind === 'cops' && {
+      robbers: g.order.slice(n * size, n * size + size).filter(present) }) });
+    party()?.begin(g, n);
     change();
   }
 
   function begin(q) {
     const ids = [myId(), ...[...peers().values()].filter(p => p.shown).map(p => p.id)].sort((a, b) => a - b);
-    if (q.kind === 'cops' ? ids.length < 2 : q.kind !== 'pubs' && !ROUTES.includes(q.route)) return;
+    if (games[q.kind] || q.kind === 'cops' ? ids.length < 2 : q.kind !== 'pubs' && !ROUTES.includes(q.route)) return;
     story.quit();
     const each = nrob(ids.length);
-    g = { n: (g?.n || 0) + 1, v: 0, kind: q.kind, route: q.kind === 'race' ? q.route : '', ids, order: ids.slice(), each,
-      rounds: q.kind === 'cops' ? Math.ceil(ids.length / each) : 1, seed: q.seed, scores: Object.fromEntries(ids.map(id => [id, 0])) };
+    const board = g?.board || {};
+    g = { n: (g?.n || 0) + 1, v: 0, board, kind: q.kind, route: q.kind === 'race' ? q.route : '', ids, order: ids.slice(), each,
+      rounds: q.kind === 'cops' ? Math.ceil(ids.length / each) : games[q.kind]?.rounds?.() || 1, seed: q.seed, scores: Object.fromEntries(ids.map(id => [id, 0])) };
     round(0);
   }
   function halt(why) {
     if (!live()) return;
     Object.assign(g, { ph: 'end', why });
+    if (why !== 'stopped' && why !== 'left' && g.order.length > 1) for (const id of winners()) chalk(id);
     change();
   }
+
+  // ---- wins across the evening -------------------------------------------------------------
+
+  /** Whoever has just won: more than one if it was a draw, or if you were all on the same side. */
+  function winners() {
+    if (party()) return party().winners(g);
+    if (g.kind !== 'cops') { const [first] = g.done; return first && (g.kind === 'race' || first[1] > 0) ? [first[0]] : []; }
+    const top = Math.max(...g.ids.map(id => g.scores[id]));
+    return top > 0 ? g.ids.filter(id => g.scores[id] === top) : [];
+  }
+  const nameOf = id => id === myId() ? story.save.name : peers().get(id)?.name || '';
+  /** By name, so that somebody who drops out and comes back still has theirs. */
+  const slate = id => '@' + (nameOf(id) || id);
+  const winsOf = id => present(id) && Number(g?.board?.[slate(id)]) || 0;
+  function chalk(id) { g.board = { ...g.board, [slate(id)]: winsOf(id) + 1 }; }
+  /** Out in front, on their own or level. */
+  const leads = id => { const n = winsOf(id); return n > 0 && [myId(), ...peers().keys()].every(o => winsOf(o) <= n); };
   const handle = q => { if (q.stop) halt('stopped'); else begin(q); };
   function request(q) {
     if (hosting) handle(q);
@@ -98,6 +122,7 @@ export function createModes(game) {
     halt('finished');
   }
 
+  const over = why => { Object.assign(g, { ph: 'over', why, t0: game.clock }); change(); };
   function score(win, why) {
     Object.assign(g, { ph: 'over', win, why, t0: game.clock });
     for (const id of g.ids) if ((role(id) === 'robber') === (win === 'robbers')) g.scores[id]++;
@@ -137,20 +162,25 @@ export function createModes(game) {
   function judge(dt) {
     const staying = g.ids.filter(present);
     if (staying.length !== g.ids.length) { g.ids = staying; change(); }
-    if (g.kind !== 'cops') return (g.kind === 'race' ? judgeRace : judgePubs)(id => id === myId() ? report() : peers().get(id)?.note?.gm);
-    if (g.ph === 'go') judgeCops(story.players(), dt);
-    else if (since() > COPS.show) {
+    if (party() && g.ids.length < 2) return halt('left');
+    if (g.kind === 'race' || g.kind === 'pubs') return (g.kind === 'race' ? judgeRace : judgePubs)(noted);
+    if (g.ph === 'go') { if (party()) party().judge(g, story.players(), dt); else judgeCops(story.players(), dt); }
+    else if (since() > (party() ? PARTY.parking.show : COPS.show)) {
       if (g.round + 1 < g.rounds && g.ids.length > 1) round(g.round + 1);
       else halt('finished');
     }
   }
 
+  const noted = id => id === myId() ? report() : peers().get(id)?.note?.gm;
+  const games = createParty(game, { change, halt, over, noted, myId, clock: () => since() - PARTY.count });
+
   // ---- this device ----------------------------------------------------------------------
 
-  const report = () => playing() && g.kind !== 'cops' ? { n: g.n, cp: mine.cp, ...(mine.t && { t: mine.t }), ...(mine.out && { out: 1 }) } : null;
+  const report = () => playing() && g.kind !== 'cops' ? { n: g.n, cp: mine.cp, ...(mine.t && { t: mine.t }), ...(mine.out && { out: mine.out }), ...(mine.left !== undefined && { left: mine.left }) } : null;
 
   /** Where I line up this round. */
   function mySpot() {
+    if (party()) return party().spot(g, myId());
     if (g.kind === 'race') {
       const { route } = course(g.route, places, pois), [[ax, ay], [bx, by]] = route;
       return gridSpot({ x: ax, y: ay }, Math.atan2(by - ay, bx - ax), g.order.indexOf(myId()));
@@ -161,7 +191,7 @@ export function createModes(game) {
     return gridSpot(at, Math.atan2(to.y - at.y, to.x - at.x), team.indexOf(myId()));
   }
 
-  const fits = c => role(myId()) === 'police' ? c.type === 'police' : c.type !== 'police';
+  const fits = c => party()?.strict ? party().types(g, myId()).includes(c.type) : role(myId()) === 'police' ? c.type === 'police' : c.type !== 'police';
   function move(c, at) {
     Object.assign(c, { x: at.x, y: at.y, a: at.a, px: at.x, py: at.y, pa: at.a, vx: 0, vy: 0, w: 0, lv: 0, hp: 100, burning: 0, wreck: false });
     c.safe = { x: at.x, y: at.y, a: at.a };
@@ -177,6 +207,7 @@ export function createModes(game) {
   function lineUp() {
     if (lined !== key()) {
       lined = key();
+      game.ride = null;
       mine = fresh();
       tried = -99;
       game.trouble.wanted.clear();
@@ -185,9 +216,16 @@ export function createModes(game) {
       if (game.car && !fits(game.car)) drop();
       if (game.car) move(game.car, mySpot());
     }
+    const lift = party()?.with?.(g, myId());
+    if (lift) {
+      if (game.car) drop();
+      const c = !game.ride && drivenBy(game, lift);
+      if (c && !c.wreck && !c.burning) hopIn(game, c);
+      return;
+    }
     if (game.car || since() > (g.kind === 'cops' ? COPS.count : RACE.count) + 4 || game.time - tried < 1) return;
     tried = game.time;
-    const types = role(myId()) === 'police' ? ['police'] : ['sport', 'hatch'];
+    const types = party()?.types ? party().types(g, myId()) : role(myId()) === 'police' ? ['police'] : ['sport', 'hatch'];
     const spare = game.cars.filter(c => types.includes(c.type) && !c.driver && !c.wreck && !c.burning);
     if (!spare.length) return;
     const c = spare[g.order.indexOf(myId()) % spare.length], at = mySpot(), out = c.spec.wid / 2 + 0.9;
@@ -218,7 +256,8 @@ export function createModes(game) {
     });
   }
 
-  function checkpoints() {
+  function checkpoints(dt) {
+    if (party()) { party().mine?.(g, mine, dt); if (g.driver) games.wrecked(g, mine); return; }
     if (g.kind === 'cops' || mine.out || since() < RACE.count || !game.car) return;
     if (game.car.wreck || game.car.burning) { mine.out = true; return; }
     if (g.kind === 'pubs') return visit(game.car);
@@ -229,7 +268,7 @@ export function createModes(game) {
 
   function update(dt) {
     // joining or leaving a room starts the score sheet afresh
-    if (me !== myId()) { me = myId(); g = null; ask = null; lined = ''; }
+    if (me !== myId() || room !== (game.share?.id || 0)) { me = myId(); room = game.share?.id || 0; g = null; ask = null; lined = ''; }
     hosting = story.hosting;
     for (const p of peers().values()) {
       const theirs = p.note?.g;
@@ -244,18 +283,31 @@ export function createModes(game) {
     for (const id of handled.keys()) if (!peers().has(id)) handled.delete(id);
     if (hosting) ask = null;
     if (hosting && live()) judge(dt);
-    if (playing() && g.ph === 'go') { lineUp(); checkpoints(); }
+    pack();
+    if (playing() && g.ph === 'go') { lineUp(); checkpoints(dt); }
+  }
+
+  /** Eggs for whoever is throwing, and a gnome is heavier than it looks. What you had before comes back afterwards. */
+  function pack() {
+    const w = game.trouble.weapons.state, throwing = playing() && g.ph === 'go' && role(myId()) === 'thrower';
+    if (throwing && !kit) { kit = { have: { ...w.have }, choice: w.choice }; w.have = { [WEAPON.fist]: Infinity, [WEAPON.egg]: Infinity, [WEAPON.scone]: Infinity }; w.choice = WEAPON.egg; }
+    else if (!throwing && kit) { Object.assign(w, kit); kit = null; }
+    const load = playing() && g.ph === 'go' && party()?.burden ? party().burden(g, myId()) : 1;
+    if (loaded && loaded !== game.car) loaded.burden = 1;
+    loaded = game.car;
+    if (loaded) loaded.burden = load;
   }
 
   /** Can the police see this robber just now? */
   function spotted(p) {
-    const R = COPS.radar, here = game.car || game.person;
+    const R = COPS.radar, here = meOf(game);
     return Math.hypot(p.x - here.x, p.y - here.y) < R.near || game.clock - g.ping < R.alarm || (since() % R.every) < R.for;
   }
 
   /** The spots to make for, for this player. */
   function targets() {
     if (!playing() || g.ph !== 'go') return [];
+    if (party()) return party().targets(g, myId(), id => drivenBy(game, id) || peers().get(id)?.person);
     if (g.kind === 'race') return course(g.route, places, pois).points.slice(mine.cp, mine.cp + 1);
     if (g.kind === 'pubs') return crawl(game.world).pubs.filter((_, i) => !(mine.got & (1 << i))).map(p => ({ ...p, prop: 'pint' }));
     const spots = patchOf(g.seed), r = role(myId());
@@ -274,7 +326,7 @@ export function createModes(game) {
     /** The course as a mission step, for drawing its gates and rivals. */
     get step() {
       if (!playing() || g.ph !== 'go') return null;
-      if (g.kind !== 'race') return { kind: 'collect', r: g.kind === 'cops' ? 4 : PUBS.r, points: true };
+      if (g.kind !== 'race') return { kind: 'collect', r: party()?.r || (g.kind === 'cops' ? 4 : PUBS.r), points: true };
       const { route, points, rivals } = course(g.route, places, pois);
       return { kind: 'path', r: RACE.r, prop: 'gate', points, route, rivals: g.order.length === 1 ? rivals : null };
     },
@@ -285,6 +337,13 @@ export function createModes(game) {
     get progress() { return mine; },
     get took() { return g ? took() : 0; },
     get hosting() { return hosting; },
+    /** Stars the police go by for you in this game, or none. */
+    get law() { return playing() && g.ph === 'go' && !mine.out && party()?.law?.(g, myId()) || 0; },
+    /** You stay in the car you are in. */
+    get fixed() { return playing() && g.ph === 'go' && !!party()?.fixed?.(g, myId()); },
+    /** They have you: what that means here. */
+    nabbed() { if (playing()) party()?.nabbed?.(g, mine); },
+    winsOf, leads,
     targets, role,
     /** A robber the police have lost sight of: no dot on their map. */
     secret: (id, person) => playing() && g.ph === 'go' && role(myId()) === 'police' && g.robbers.includes(id) && !spotted(person),
@@ -293,6 +352,7 @@ export function createModes(game) {
     race: route => request({ kind: 'race', route, seed: 0 }),
     pubs: () => request({ kind: 'pubs', seed: 0 }),
     cops: () => request({ kind: 'cops', seed: 1 + Math.floor((game.clock * 997) % 60000) }),
+    party: kind => request({ kind, seed: 1 + Math.floor((game.clock * 997) % 60000) }),
     stop: () => request({ stop: true }),
   };
 }

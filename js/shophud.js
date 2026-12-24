@@ -31,6 +31,7 @@ export function createShopHud(game) {
       card.append(b);
     }
     const shut = el('button', 'second', T.leave);
+    shut.dataset.key = 'Esc';
     shut.type = 'button';
     shut.addEventListener('click', () => open(false));
     card.append(shut);

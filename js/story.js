@@ -8,6 +8,7 @@ import { speedOf } from './vehicles.js';
 import { healthOf } from './damage.js';
 import { createLesson, LESSON } from './lesson.js';
 import { perkOf, partsOf } from './characters.js';
+import { drivenBy, rideOf, meOf } from './passengers.js';
 import { rng, SEED } from './util.js';
 import { pushOut } from './people.js';
 
@@ -45,14 +46,14 @@ export function createStory(game, save) {
 
   function status() {
     const c = game.car, p = game.person;
-    return { car: c?.type || null, wrecked: !!c && !!(c.wreck || c.burning), hp: c ? Math.round(healthOf(c)) : 100, speed: c ? Math.round(speedOf(c) * 10) / 10 : Math.round(Math.hypot(p.vx, p.vy) * 10) / 10,
+    return { car: c?.type || null, in: game.ride?.owner || 0, wrecked: !!c && !!(c.wreck || c.burning), hp: c ? Math.round(healthOf(c)) : 100, speed: c ? Math.round(speedOf(c) * 10) / 10 : Math.round(Math.hypot(p.vx, p.vy) * 10) / 10,
       out: !!state && outRun === state.n, knocks, seen, beat: lesson.beaten, look: partsOf(save), dog: save.dog };
   }
 
   function players() {
     const p = game.car || game.person;
-    const out = [{ id: myId(), x: p.x, y: p.y, foot: !game.car, stars: game.trouble.wanted.stars, ...status() }];
-    for (const q of peers()) if (q.shown && q.note?.me) out.push({ ...q.note.me, id: q.id, x: q.person.x, y: q.person.y, foot: !!q.foot, stars: q.stars });
+    const out = [{ id: myId(), x: p.x, y: p.y, a: p.a, foot: !game.car && !game.ride, stars: game.trouble.wanted.stars, ...status() }];
+    for (const q of peers()) if (q.shown && q.note?.me) out.push({ ...q.note.me, id: q.id, x: q.person.x, y: q.person.y, a: q.person.a, foot: !!q.foot, stars: q.stars });
     return out;
   }
 
@@ -114,11 +115,14 @@ export function createStory(game, save) {
     }
     d.kept = true;
   }
-  const carOf = id => id === myId() ? game.car : game.all.find(c => !c.off && c.owner === id && c.driver === 'peer') || null;
+  const carOf = id => {
+    const q = id === myId() ? null : game.share?.peers.get(id);
+    return q ? drivenBy(game, id) || rideOf(game, q) : game.car || game.ride;
+  };
 
   function dogs(dt) {
     for (const d of pets.values()) d.kept = false;
-    if (save.dog) heel('mine', game.car || game.person, game.car, dt);
+    if (save.dog) heel('mine', meOf(game), carOf(myId()), dt);
     for (const q of peers()) if (q.shown && q.note?.me?.dog) heel('p' + q.id, carOf(q.id) || q.person, carOf(q.id), dt);
     if (running(state) && state.id === 'lostdog' && state.by) {
       const q = state.by === myId() ? null : peers().find(o => o.id === state.by);
@@ -129,7 +133,7 @@ export function createStory(game, save) {
   }
 
   function gnomes() {
-    if (game.car) return;
+    if (game.car || game.ride) return;
     const p = game.person;
     places.gnomes.forEach((g, i) => {
       if (save.gnomes & (1 << i) || Math.abs(g.x - p.x) > REACH.gnome || Math.abs(g.y - p.y) > REACH.gnome || Math.hypot(g.x - p.x, g.y - p.y) > REACH.gnome) return;
@@ -207,7 +211,7 @@ export function createStory(game, save) {
 
   /** The cast member close enough to speak to, or null. */
   function nearCast() {
-    if (game.car || game.modes?.on) return null;
+    if (game.car || game.ride || game.modes?.on) return null;
     const p = game.person;
     return Object.keys(places.haunts).find(k => Math.hypot(places.haunts[k].x - p.x, places.haunts[k].y - p.y) < REACH.cast) || null;
   }
@@ -227,6 +231,7 @@ export function createStory(game, save) {
 
   /** Back beside whoever gives a mission, on foot, nobody after you. */
   function visit(id) {
+    game.ride = null;
     const at = places.haunts[GIVER[id]], p = game.person, c = game.car;
     if (c) {
       c.driver = null;

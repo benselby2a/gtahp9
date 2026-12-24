@@ -97,7 +97,13 @@ export function namePlate(text) {
     posts.add(post);
   }
   mesh.add(posts);
-  return { mesh, posts, dispose() { map.dispose(); white.dispose(); dark.dispose(); board.dispose(); leg.dispose(); } };
+  /** The legs stay upright however far back the board leans; then they are at its ends, where they can be seen. */
+  const legs = lean => {
+    posts.rotation.x = lean;
+    posts.position.set(0, lean ? 0.22 * Math.cos(lean) : 0, lean ? 0.22 * Math.sin(lean) : 0);
+    posts.children.forEach((post, i) => { post.position.x = (i * 2 - 1) * (wide / 2 + (lean ? 0.05 : -0.15)); });
+  };
+  return { mesh, legs, dispose() { map.dispose(); white.dispose(); dark.dispose(); board.dispose(); leg.dispose(); } };
 }
 
 const SLOPE = 0.6, DEEP = 2, DOTS = 56;      // radians from flat; metres down the slope; canvas dots a metre

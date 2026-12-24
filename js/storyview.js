@@ -92,7 +92,8 @@ export function createStoryView(scene, game) {
 
   // markers on the ground where the step wants you
   const ringGeometry = new THREE.RingGeometry(0.82, 1, 28).rotateX(-Math.PI / 2);
-  const ringLook = new THREE.MeshBasicMaterial({ color: 0xffd45c, transparent: true, opacity: 0.8, depthTest: false });
+  // hidden by buildings, but never lost in the ground it lies on
+  const ringLook = new THREE.MeshBasicMaterial({ color: 0xffd45c, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const marks = Array.from({ length: 14 }, () => {
     const ring = new THREE.Mesh(ringGeometry, ringLook);
     ring.renderOrder = 60; ring.visible = false;

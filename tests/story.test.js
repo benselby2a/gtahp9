@@ -1,6 +1,7 @@
 import { test, run, assert, DT, MAP } from './helpers.js';
 import { createGame, stepGame, startTraffic } from '../js/game.js';
 import { createShare } from '../js/share.js';
+import { nextStops } from '../js/roadline.js';
 import { build, STORY, PAY, VEHICLE_JOBS } from '../js/missiondata.js';
 import { startRun, judge, stamp, targets } from '../js/missions.js';
 import { encode, decode, fresh, clean } from '../js/save.js';
@@ -187,6 +188,9 @@ test('the first job: Marjorie, the car park behind GAIL’s, a mugging, and a cr
   tick(g, 1);
   assert.deepEqual([says(), story.lesson.thug, story.targets()[0]], ['shop', null, door], 'nobody about');
   at(g, park.x + 6, park.y + 12);
+  stepGame(g, {}, DT);
+  const first = story.lesson.thug, off = Math.atan2(first.y - g.person.y, first.x - g.person.x) - g.person.a;
+  assert.ok(Math.cos(off) > 0.5, `ahead of you, where you can see him: ${off}`);
   tick(g, 12);
   const thug = story.lesson.thug;
   assert.ok(Math.hypot(thug.x - g.person.x, thug.y - g.person.y) < 2, 'he comes for you');
@@ -203,8 +207,10 @@ test('the first job: Marjorie, the car park behind GAIL’s, a mugging, and a cr
   assert.deepEqual([story.state.step, story.state.result, says(), story.lesson.thug], [4, '', 'back', null], 'and back with it');
   const her = story.places.haunts.marjorie;
   assert.deepEqual(story.targets(), [her]);
+  assert.deepEqual(nextStops(g, g.person), [{ x: car.x, y: car.y }, her], 'the line goes to your own car, then to her');
   car.driver = 'player'; g.car = car;
   tick(g, 0.1);
+  assert.deepEqual(nextStops(g, car), [her]);
   assert.equal(says(), 'home');
   Object.assign(car, { x: her.x, y: her.y - 6, px: her.x, py: her.y - 6, vx: 0, vy: 0 });
   tick(g, 0.1);

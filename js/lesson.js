@@ -19,18 +19,19 @@ export const LESSON = {
 };
 
 export function createLesson(game) {
+  let mine = null;      // the car you came in
   let thug = null, from = null, wheel = 0, still = 0, slow = 0;
   const on = () => { const s = game.story?.state; return running(s) && s.id === LESSON.id ? s : null; };
 
-  /** He turns up from behind you, where there is nothing between you and him. */
+  /** He turns up ahead of you, so that you see him coming, where there is nothing between you and him. */
   function summon() {
     const p = game.person;
     let at = null;
     for (let i = 0; !at && i < 14; i++) {
-      const a = p.a + Math.PI + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.45, x = p.x + Math.cos(a) * LESSON.from, y = p.y + Math.sin(a) * LESSON.from;
+      const a = p.a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.45, x = p.x + Math.cos(a) * LESSON.from, y = p.y + Math.sin(a) * LESSON.from;
       if (game.story.places.open(x, y) && inSight(game.world, x, y, p.x, p.y, LESSON.from + 1)) at = { x, y };
     }
-    at ||= { x: p.x - Math.cos(p.a) * 6, y: p.y - Math.sin(p.a) * 6 };
+    at ||= { x: p.x + Math.cos(p.a) * 6, y: p.y + Math.sin(p.a) * 6 };
     thug = game.folk.villain(game.share?.id || 1, at.x, at.y, LESSON.tough);
     slow = 0;
   }
@@ -38,6 +39,7 @@ export function createLesson(game) {
   /** One fixed step of the man, while he is wanted. */
   function step(dt) {
     const s = on(), p = game.person;
+    if (!s) mine = null; else if (game.car) mine = game.car;
     if (!s || s.step > 2) {
       // over: he goes about his business like anybody else
       if (thug) { thug.thug = false; if (thug.state === FIGHT) thug.state = 0; thug = null; }
@@ -69,6 +71,15 @@ export function createLesson(game) {
     return best && { x: best.x, y: best.y };
   }
 
+  /** On foot with the croissant: the car you came in, or another if that has gone. Null once you are in one, or as good as there. */
+  function wayBack() {
+    const s = on();
+    if (!s || s.step !== 4 || game.car) return null;
+    const p = game.person, at = game.story.targets()[0];
+    if (!at || Math.hypot(at.x - p.x, at.y - p.y) < LESSON.home) return null;
+    return mine && !mine.off && !mine.wreck && !mine.burning && !mine.driver ? { x: mine.x, y: mine.y } : nearestCar();
+  }
+
   /** { say: a key of HELP, at: where to head, or null }. */
   function next(dt) {
     const s = on(), car = game.car, at = game.story.targets()[0] || null;
@@ -86,7 +97,7 @@ export function createLesson(game) {
     }
     if (s.step === 4) {
       const me = car || game.person, near = Math.hypot(at.x - me.x, at.y - me.y) < LESSON.home;
-      if (!car) return near ? { say: 'give', at } : { say: 'back', at: nearestCar() };
+      if (!car) return near ? { say: 'give', at } : { say: 'back', at: wayBack() };
       still = Math.hypot(car.vx, car.vy) < 0.8 ? still + dt : 0;
       return near ? { say: 'getout', at } : { say: still > LESSON.stuck ? 'stuck' : 'home', at };
     }
@@ -96,5 +107,5 @@ export function createLesson(game) {
     return { say: 'pastry', at };
   }
 
-  return { step, next, nearestCar, get thug() { return thug && !thug.off && thug.thug ? thug : null; }, get beaten() { return !!thug && thug.state === DOWN; } };
+  return { step, next, nearestCar, wayBack, get thug() { return thug && !thug.off && thug.thug ? thug : null; }, get beaten() { return !!thug && thug.state === DOWN; } };
 }

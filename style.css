@@ -323,3 +323,10 @@ body:not(.touch) #repair { bottom: 100px; }
 #pause { left: calc(64px + env(safe-area-inset-left)); }
 /* on a narrow screen a notice goes under the camera and pause buttons, not over them */
 @media (max-width: 620px) { #notice { top: calc(clamp(104px, 24vmin, 180px) + 104px + env(safe-area-inset-top)); } }
+
+/* the key for each button, on a computer (js/keyhints.js) */
+body:not(.touch) [data-key]::after { content: ' (' attr(data-key) ')'; font-size: 0.8em; opacity: 0.85; }
+body:not(.touch) :is(#camera, #pause)::after { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); font: 700 12px/1.4 system-ui, sans-serif; color: #fff; opacity: 1; text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: nowrap; pointer-events: none; }
+#mapkey { position: absolute; left: calc(clamp(104px, 24vmin, 180px) - 8px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); font: 700 13px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; }
+body:not(.touch) #room { margin-top: 16px; }      /* clear of the keys under the camera and pause buttons */
+#room button { white-space: nowrap; }

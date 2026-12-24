@@ -1,14 +1,17 @@
 // The blue line along the left-hand lane to your waypoint, or to where the race or job in hand wants you,
-// with a fainter one on to the place after that. It goes as you drive over it: none is under you or behind.
+// with a fainter one on to the place after that. None is under you or behind: it fades in a little way ahead.
 import * as THREE from '../lib/three.module.min.js';
 import { heightAt } from './deckheight.js';
+import { meOf } from './passengers.js';
 import { levelFor } from './world.js';
 import { aheadFrom, inLane } from './roadline.js';
 
-const WIDE = 1.3, STEP = 3, GAP = 0.8;      // metres; the last is left clear in front of you
+const WIDE = 1.3, STEP = 3;      // metres
+// metres left clear in front of you, and then how many it takes to fade in
+const CLEAR = { car: { gap: 3.5, fade: 10 }, foot: { gap: 0.8, fade: 1.5 } };
 const LEGS = [{ color: 0x3aa0ff, opacity: 0.6 }, { color: 0x9fd2ff, opacity: 0.35 }];
 
-/** Leaves out what comes before `from` metres along the line, and anything within `you.z` metres of you. */
+/** Leaves out what comes before `from` metres along the line, and anything within `you.z` metres of you, and fades in over the next `fade`. */
 function trimmed(material, cut) {
   const lift = material.onBeforeCompile;
   material.onBeforeCompile = shader => {
@@ -16,7 +19,8 @@ function trimmed(material, cut) {
     Object.assign(shader.uniforms, cut);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float along;\nvarying highp vec3 vOn;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOn = vec3(position.xz, along);');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying highp vec3 vOn;\nuniform highp float from;\nuniform highp vec3 you;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying highp vec3 vOn;\nuniform highp float from;\nuniform highp vec3 you;\nuniform highp float fade;')
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= smoothstep(you.z, you.z + fade, distance(vOn.xy, you.xy));')
       .replace('void main() {', 'void main() {\nif (vOn.z < from || distance(vOn.xy, you.xy) < you.z) discard;');
   };
   material.customProgramCacheKey = () => 'routeline';
@@ -24,11 +28,11 @@ function trimmed(material, cut) {
 }
 
 export function createRouteLine(scene, game) {
-  const you = { value: new THREE.Vector3() }, from = { value: 0 };
+  const you = { value: new THREE.Vector3() }, from = { value: 0 }, fade = { value: 1 };
   let ahead = null;      // the line to the next place, in its lane
   const meshes = LEGS.map((look, i) => {
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), trimmed(new THREE.MeshBasicMaterial({ ...look, transparent: true,
-      depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), { you, from: i ? { value: 0 } : from }));
+      depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), { you, fade, from: i ? { value: 0 } : from }));
     mesh.frustumCulled = false;
     mesh.visible = false;
     scene.add(mesh);
@@ -69,7 +73,8 @@ export function createRouteLine(scene, game) {
       [ahead] = meshes.map((mesh, i) => lay(mesh, legs?.[i]));
     }
     if (!ahead) return;
-    const me = game.car || game.person, clear = (game.car ? game.car.spec.len / 2 : 0.4) + GAP;
+    const me = meOf(game), room = me.spec ? CLEAR.car : CLEAR.foot, clear = (me.spec ? me.spec.len / 2 : 0.4) + room.gap;
+    fade.value = room.fade;
     you.value.set(me.x, me.y, clear);
     from.value = aheadFrom(ahead, me, clear);
   };

@@ -103,6 +103,9 @@ export function nextStops(game, me) {
     const at = game.modes.on ? game.modes.run.bits : game.story.state.bits;
     return step.points.slice(at, at + 2);
   }
+  // with the croissant: back to your car, and then on
+  const car = !game.modes.on && game.story.lesson.wayBack();
+  if (car) return [car, left[0]];
   // in any order: the nearest, then the nearest to that
   const out = [];
   for (let at = me; left.length && out.length < 2; at = out.at(-1)) {

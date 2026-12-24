@@ -24,6 +24,7 @@ export const TROUBLE = {
   money: 200, fine: 40, minFine: 80, bill: 60, ticket: 30,
   parked: 30,                // seconds left on the road before the warden's sticker
   safe: 6,                   // seconds of peace after a restart
+  dazed: 4,                  // seconds a patrol car stops for when something hits its windscreen
   slowed: 0.3,               // how much of your pace is left with a police dog on your ankle
 };
 const RESTART = { arrest: 'police', hospital: 'medical' };
@@ -55,7 +56,7 @@ export function createTrouble(game) {
       for (const f of p.feet || []) if (!(f.down > 0)) out.push({ x: f.x, y: f.y, ...(f.kind === 'dog' ? { animal: f } : { foot: f, theirs: p }) });
     }
     // vehicles last, so that a ball meant for somebody beside one finds them first
-    for (const c of game.all) if (!c.off && c !== game.car && Math.abs(c.x - me().x) < 30 && Math.abs(c.y - me().y) < 30) out.push({ x: c.x, y: c.y, lv: c.lv, car: c });
+    for (const c of game.all) if (!c.off && c !== game.car && c !== game.ride && Math.abs(c.x - me().x) < 30 && Math.abs(c.y - me().y) < 30) out.push({ x: c.x, y: c.y, lv: c.lv, car: c });
     return out;
   }
 
@@ -78,14 +79,33 @@ export function createTrouble(game) {
     else if (!c.driver) note('alarm', { car: c });
   }
 
+  let chased = false;      // by the police, because the game being played says so
+  /** Egg on the windscreen: the law has to stop and find the wipers. */
+  const daze = c => { if (c.unit && (c.type === 'police' || c.type === 'watch') && !c.ai.taken) c.dazed = TROUBLE.dazed; };
+
+  /** From a friend's window: whichever patrol car is nearest, allowing for how fast you are both going. */
+  function pursuer(w, list) {
+    const p = game.person;
+    let best = null, least = (w.range || 0) * 0.9;
+    for (const { car: c } of list) {
+      if (!c || c.wreck || c.dazed > 0 || c.lv !== p.lv || !c.unit || c.ai.taken || (c.type !== 'police' && c.type !== 'watch')) continue;
+      const d = Math.hypot(c.x - p.x, c.y - p.y);
+      if (d < least) { best = c; least = d; }
+    }
+    if (!best) return null;
+    const t = least / w.speed;
+    return Math.atan2(best.y + (best.vy - p.vy) * t - p.y, best.x + (best.vx - p.vx) * t - p.x);
+  }
+
   /** You took a swing at a vehicle. */
   function bash(c, weapon, a) {
     const w = WEAPONS[weapon];
     if (!w.car) return;
     note('thwack', { x: c.x, y: c.y, yours: true });
     if (c.wreck || c.burning) return;
+    if (w.speed) note('splat', { x: c.x, y: c.y });
     if (LAW.includes(c.type)) wanted.add('officer'); else wanted.add('vandal');
-    if (!c.remote) return dent(c, w.car);
+    if (!c.remote) { if (w.speed) daze(c); return dent(c, w.car); }
     // somebody else's to look after
     const slot = c.slot !== undefined, target = slot ? c.slot : game.cars.indexOf(c);
     if (c.owner) t.outbox.push({ to: c.owner, what: slot ? 4 : 3, target, weapon, a });
@@ -185,7 +205,7 @@ export function createTrouble(game) {
       else if (p && !p.off && !p.remote && by) game.folk.strike(p, w.power, { id: from, x: by.person.x, y: by.person.y });
     } else if (h.what === 3 || h.what === 4) {
       const c = (h.what === 3 ? game.cars : game.traffic.cars)[h.target];
-      if (c && !c.off && !c.remote) dent(c, w.car || 0);
+      if (c && !c.off && !c.remote) { if (w.speed) daze(c); dent(c, w.car || 0); }
     } else {
       const f = units.feet.find(o => o.id === h.target);
       if (f) strikeFoot(f, w.power);
@@ -196,14 +216,14 @@ export function createTrouble(game) {
     if (t.safe > 0) return;
     t.hp = Math.max(0, t.hp - amount);
     t.hurtAt = game.time;
-    if (a !== null && !game.car) { game.person.vx += Math.cos(a) * push; game.person.vy += Math.sin(a) * push; }
+    if (a !== null && !game.car && !game.ride) { game.person.vx += Math.cos(a) * push; game.person.vy += Math.sin(a) * push; }
     note('hurt', { amount });
   }
 
   /** Villagers laying into you, through the 'shove' events they send. */
   function shoves() {
     for (const e of game.events) {
-      if (e.type !== 'shove' || game.car) continue;
+      if (e.type !== 'shove' || game.car || game.ride) continue;
       // the man in the first job pulls his punches, and never finishes you off
       const amount = Math.min(e.goose ? TROUBLE.goose : e.soft ? Math.min(TROUBLE.soft, Math.max(0, t.hp - TROUBLE.spare)) : TROUBLE.punch, t.crowd);
       t.crowd -= amount;
@@ -226,11 +246,15 @@ export function createTrouble(game) {
     hurt(TROUBLE.bang);
   }
 
+  /** The car you were riding in has gone up. */
+  const blown = () => hurt(TROUBLE.bang);
+
   /** Put back on your feet somewhere sensible, with a clean slate. */
   function restart(why) {
     const poi = game.world.map.pois[RESTART[why]];
     const road = onRoadNear(game.world, poi.x, poi.y);
     const p = game.person;
+    game.ride = null;
     if (game.car) {
       const c = game.car;
       c.driver = null;
@@ -277,7 +301,7 @@ export function createTrouble(game) {
 
   /** Walk over something and it is yours. Out of a shop's doorway, somebody may mind. */
   function collect(dt) {
-    if (game.car) return;
+    if (game.car || game.ride) return;
     game.armoury.step(dt, game.person, it => {
       if (!weapons.give(it.weapon)) return false;
       note('pickup', { weapon: it.weapon, shop: it.shop });
@@ -305,7 +329,8 @@ export function createTrouble(game) {
   function context(players) {
     const who = me();
     const speed = Math.hypot(who.vx, who.vy);
-    return { me: who, foot: !game.car, speed, heading: speed > 1 ? Math.atan2(who.vy, who.vx) : who.a, wid: game.car?.spec.wid || 0,
+    const c = game.car || game.ride;
+    return { me: who, foot: !c, speed, heading: speed > 1 ? Math.atan2(who.vy, who.vx) : who.a, wid: c?.spec.wid || 0,
       stars: wanted.stars, players, safe: t.safe > 0, scones: weapons.crumbs, eat: weapons.eat };
   }
 
@@ -345,7 +370,8 @@ export function createTrouble(game) {
     // a tap that comes a moment too soon is kept, not lost
     t.wish = t.attack ? EARLY : (t.wish || 0) - dt;
     if (t.wish > 0 && !car && t.hp > 0) {
-      const w = WEAPONS[weapons.state.choice], p = game.person, on = t.aimAt === null && (lock.state.chosen || !atCar(p, w, list)) ? lock.aim(p, w) : null;
+      const w = WEAPONS[weapons.state.choice], p = game.person, foe = game.ride && t.aimAt === null && !game.pointing && w.speed ? pursuer(w, list) : null,
+        on = foe ?? (t.aimAt === null && !(game.ride && game.pointing) && (lock.state.chosen || !atCar(p, w, list)) ? lock.aim(p, w) : null);
       const shot = weapons.attack(p, on ?? t.aimAt, list, on !== null);
       if (shot) { t.wish = 0; t.shots.push(shot); note('swing', shot); }
     }
@@ -360,7 +386,11 @@ export function createTrouble(game) {
 
     // no law and no tickets while a game is on
     const sport = game.modes?.on;
-    if (sport) { wanted.clear(); t.reports.length = 0; t.park = null; }
+    if (sport) {
+      wanted.clear(); t.reports.length = 0; t.park = null;
+      if (game.modes.law) { wanted.atLeast(game.modes.law); chased = true; }      // unless being chased is the game
+    }
+    if (chased && !game.modes.law) { chased = false; wanted.clear(); police.reset(); }
 
     const ctx = context(players);
     const caught = police.step(ctx, dt);
@@ -380,9 +410,10 @@ export function createTrouble(game) {
     }
 
     if (t.hp <= 0) hospital();
+    else if (caught && sport) game.modes.nabbed();
     else if (caught) arrest();
   }
 
-  Object.assign(t, { step, targets, hit, hurt, landed, restart, kinds: FOOT_KINDS });
+  Object.assign(t, { step, targets, hit, hurt, blown, landed, restart, kinds: FOOT_KINDS });
   return t;
 }

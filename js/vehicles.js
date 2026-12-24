@@ -68,11 +68,11 @@ function drive(world, c, control, dt) {
     c.jolt = 1;                                 // over the kerb
   }
   c.surface = surface;
-  const soft = surface === 'grass', top = s.top * (soft ? s.offroad : 1);
+  const soft = surface === 'grass', load = c.burden || 1, top = s.top * load * (soft ? s.offroad : 1);
   const t = control.throttle || 0;
   if (t > 0) {
     if (f < -0.5) f = Math.min(0, f + s.brake * t * dt);
-    else if (f < top) f += s.accel * t * (1 - 0.6 * clamp(f / top, 0, 1) ** 2) * dt;
+    else if (f < top) f += s.accel * load * t * (1 - 0.6 * clamp(f / top, 0, 1) ** 2) * dt;
   } else if (t < 0) {
     if (f > 0.5) f = Math.max(0, f + s.brake * t * dt);
     else if (f > -s.reverse) f += s.accel * 0.7 * t * dt;

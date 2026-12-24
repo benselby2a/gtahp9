@@ -18,6 +18,7 @@ import { createTrouble } from './trouble.js';
 import { createArmoury } from './armoury.js';
 import { UI } from './text.js';
 import { createStory } from './story.js';
+import { beside, hopIn, hopOut, rideInReach, stepRide } from './passengers.js';
 import { createModes } from './modes.js';
 import { createFair } from './fair.js';
 import { fresh } from './save.js';
@@ -40,7 +41,7 @@ export function createGame(map, save = fresh()) {
   parkServices(world, cars);
   fillBays(world, cars);
   const dodgems = createFair(world, cars);
-  const game = { world, start, person, cars, car: null, time: 0, repairs: [], events: [], all: cars,
+  const game = { world, start, person, cars, car: null, ride: null, time: 0, repairs: [], events: [], all: cars,
     traffic: createTraffic(world), trains: createTrains(map), carriages: [], queue: [], loose: createLoose(), clock: SOLO_START, clockOffset: null, want: undefined, wantFolk: undefined };
   game.folk = createFolk(world);
   game.cats = createCats(world, cars.slice(1), game.folk.ground.quiet);
@@ -62,7 +63,7 @@ function players(game) {
 function trafficContext(game, now) {
   const where = players(game);
   const people = [...(game.share?.peers.values() || [])].filter(p => p.shown && p.foot).map(p => ({ ...p.person, person: true }));
-  if (!game.car) people.push({ x: game.person.x, y: game.person.y, lv: game.person.lv, person: true });
+  if (!game.car && !game.ride) people.push({ x: game.person.x, y: game.person.y, lv: game.person.lv, person: true });
   // drivers stop for anybody crossing
   for (const w of game.folk.list) if (!w.off && roadAt(game.world, w.x, w.y)) people.push({ x: w.x, y: w.y, lv: 0 });
   return { id: game.share?.id || 1, me: where[0], players: where, cars: game.all, people, want: game.want, open: !!game.chase, spawning: !game.share?.settling(now) };
@@ -72,7 +73,7 @@ const everything = game => [...game.cars, ...game.traffic.active()];
 function folkContext(game, now) {
   const id = game.share?.id || 1, p = game.car || game.person;
   const who = (id, o, foot) => ({ id, x: o.x, y: o.y, lv: o.lv, foot, speed: Math.hypot(o.vx, o.vy) });
-  const players = [{ ...who(id, p, !game.car), open: !!game.chase }];
+  const players = [{ ...who(id, p, !game.car && !game.ride), open: !!game.chase }];
   for (const q of game.share?.peers.values() || []) {
     if (!q.shown) continue;
     const car = !q.foot && game.all.find(c => c.owner === q.id && c.driver === 'peer');
@@ -98,6 +99,7 @@ function shoved(game) {
   for (const e of game.events) {
     if (e.type !== 'shove') continue;
     if (game.car) { game.car.jolt = 1; continue; }
+    if (game.ride) continue;
     const p = game.person, dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
     const push = e.goose ? 9 : 4;
     p.vx += dx / d * push; p.vy += dy / d * push;
@@ -235,7 +237,7 @@ function parkServices(world, cars) {
 
 /** The car you could get into from where you stand, or null. */
 export function carInReach(game) {
-  if (game.car) return null;
+  if (game.car || game.ride) return null;
   const p = game.person;
   let best = null, bestD = 1.8;
   // parked cars, and anybody else's once it is going slowly enough
@@ -249,8 +251,11 @@ export function carInReach(game) {
 }
 
 export function getInOrOut(game) {
+  if (game.modes?.fixed && (game.car || game.ride)) return false;
   if (game.car) return getOut(game);
-  const c = carInReach(game);
+  if (game.ride) return hopOut(game);
+  const c = carInReach(game), lift = !c && rideInReach(game);
+  if (lift) { hopIn(game, lift); return true; }
   if (!c) return false;
   if (c.ai) { takeTraffic(game, c); return true; }
   // in a room, ask first: two people can't have one car
@@ -264,6 +269,7 @@ export function enterCar(game, c) {
   c.owner = null;
   c.remote = false;
   game.car = c;
+  game.ride = null;
 }
 
 /** Help yourself to a car from the traffic. It stays a traffic slot, so the others still see it. */
@@ -278,21 +284,15 @@ function takeTraffic(game, c) {
 }
 
 function getOut(game) {
-  const c = game.car, p = game.person;
+  const c = game.car;
   if (speedOf(c) > 5) return false;
-  const cos = Math.cos(c.a), sin = Math.sin(c.a), out = c.spec.wid / 2 + 0.7;
-  // kerb side first, then the other side, then behind
-  for (const [f, s] of [[0, -out], [0, out], [-c.spec.len / 2 - 0.8, 0], [c.spec.len / 2 + 0.8, 0]]) {
-    const x = c.x + cos * f - sin * s, y = c.y + sin * f + cos * s;
-    if (c.lv === 0 && (buildingAt(game.world, x, y) || !insideMap(game.world, x, y))) continue;
-    if (game.all.some(o => o !== c && !o.off && o.lv === c.lv && Math.hypot(o.x - x, o.y - y) < o.spec.wid / 2 + 0.3)) continue;
-    Object.assign(p, { x, y, px: x, py: y, vx: 0, vy: 0, lv: c.lv, a: c.a, pa: c.a });
-    c.driver = null;
-    game.car = null;
-    if (game.share?.id && !c.ai) game.share.getOut(c);
-    return true;
-  }
-  return false;
+  const at = beside(game, c);
+  if (!at) return false;
+  Object.assign(game.person, { ...at, px: at.x, py: at.y, vx: 0, vy: 0, lv: c.lv, a: c.a, pa: c.a });
+  c.driver = null;
+  game.car = null;
+  if (game.share?.id && !c.ai) game.share.getOut(c);
+  return true;
 }
 
 /** One fixed step. input: { mx, my, sprint, throttle, steer, handbrake, aim } */
@@ -307,11 +307,12 @@ export function stepGame(game, input, dt) {
   game.all = game.all.filter(c => !c.off);
   stepCars(game.world, game.all, c => c.driver === 'player' ? input : c.control, dt, game.events);
   game.carriages = game.trains.carriages(game.clock);
-  game.trains.hit(game.carriages, game.all, game.car ? null : game.person, game.events);
+  game.trains.hit(game.carriages, game.all, game.car || game.ride ? null : game.person, game.events);
   if (game.car) {
     const c = game.car;
     Object.assign(game.person, { px: game.person.x, py: game.person.y, x: c.x, y: c.y, lv: c.lv, a: c.a, pa: c.pa });
-  } else stepPerson(game.world, game.person, input, game.all, dt);
+  } else if (game.ride) stepRide(game, input);
+  else stepPerson(game.world, game.person, input, game.all, dt);
   game.puddles.step(game.all, game.time, game.events);
   game.folk.step(folkContext(game, performance.now()), dt, game.events);
   game.cats.step(game.clock, game.all, game.world.broken, dt);

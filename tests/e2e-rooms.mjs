@@ -163,6 +163,28 @@ try {
   await b.evaluate(() => window.bucks.game.modes.stop());
   for (const p of [a, b, c, again]) await wait(p, () => window.bucks.game.modes.state?.why === 'stopped');
 
+  // a getaway: everybody in the one car, and nobody else's stars
+  const everybody = [a, b, c, again];
+  await c.evaluate(() => { window.bucks.game.modes.party('getaway'); });
+  await Promise.all(everybody.map(p => wait(p, () => window.bucks.game.modes.state.kind === 'getaway' && (window.bucks.game.ride || window.bucks.game.car))));
+  const riding = await Promise.all(everybody.map(p => p.evaluate(() => window.bucks.game.ride?.owner || 0)));
+  assert.equal(riding.filter(Boolean).length, 3, `three along for the ride: ${riding}`);
+  await shoot(everybody[riding.findIndex(Boolean)], 'getaway.png');
+  // the rest start, and the first two to finish are chalked up in the room's list
+  for (const kind of ['trifle', 'parking', 'gnome']) {
+    await a.evaluate(k => window.bucks.game.modes.party(k), kind);
+    await Promise.all(everybody.map(p => wait(p, k => window.bucks.game.modes.state.kind === k && window.bucks.game.car, kind)));
+    await shoot(a, `${kind}.png`);
+  }
+  const boss = everybody[(await Promise.all(everybody.map(p => p.evaluate(() => window.bucks.game.modes.hosting)))).indexOf(true)];
+  await boss.evaluate(() => { const { game } = window.bucks, g = game.modes.state, [x, y] = g.at; Object.assign(game.car, { x, y, px: x, py: y, vx: 0, vy: 0 }); });
+  await Promise.all(everybody.map(p => wait(p, () => window.bucks.game.modes.state.holder)));
+  await boss.waitForFunction(() => window.bucks.game.modes.state.tally[window.bucks.game.share.id] > 1);
+  await shoot(boss, 'holder.png');
+  await boss.evaluate(() => { window.bucks.game.modes.state.t0 -= 200; });
+  await Promise.all(everybody.map(p => wait(p, () => document.querySelector('#players').textContent.includes('👑'))));
+  await shoot(boss, 'result.png');
+
   // a phone on its side, to look at
   const phone = await player('Pat', base, { viewport: { width: 390, height: 740 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
   await shoot(phone, 'title.png');
@@ -190,6 +212,13 @@ try {
   await solo.click('#welcome .second');      // the welcome: straight past the tutorial
   await solo.keyboard.press('e');
   await wait(solo, () => !!window.bucks.game.car);
+  // a new game offers the character you had last time
+  await solo.click('#pause');
+  await solo.click('#mainmenu');
+  await solo.click('#newgame');
+  await solo.click('#newgame');      // it asks whether you are sure
+  assert.equal(await solo.inputValue('#select input'), 'Solo');
+  assert.equal(await solo.getAttribute('#select .traits button:nth-child(2)', 'aria-pressed'), 'true');
   await friends(await player('Lone', base), 'Lone');
 
   assert.deepEqual(errors, []);

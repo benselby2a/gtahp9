@@ -13,6 +13,7 @@ import { clamp } from './util.js';
 import { speedOf } from './vehicles.js';
 import { SHOP_UI, CAR_UI } from './noticetext.js';
 import { carInReach } from './game.js';
+import { meOf, rideInReach } from './passengers.js';
 import { questOf } from './modes.js';
 
 const SCALE = 0.4;      // map picture pixels per metre
@@ -53,7 +54,7 @@ export function createHud(game, fps, guide = () => null) {
   let waypoint = null;
   function setWaypoint(to) { waypoint = to; routed = 0; }
   function plan(dt) {
-    const me = game.car || game.person, racing = game.modes.on && game.modes.state.kind !== 'cops';
+    const me = meOf(game), racing = game.modes.on && game.modes.state.kind !== 'cops';
     if (waypoint && Math.hypot(waypoint.x - me.x, waypoint.y - me.y) < ARRIVED) { setWaypoint(null); route = []; }
     // a race comes before a waypoint; otherwise you choose where you are going
     const stops = waypoint && !racing ? [waypoint] : nextStops(game, me), help = !stops.length && guide();
@@ -131,13 +132,13 @@ export function createHud(game, fps, guide = () => null) {
   const others = () => [...(game.share?.peers.values() || [])].filter(p => p.shown && !game.modes.secret(p.id, p.person));
 
   function drawMini() {
-    const me = game.car || game.person, ratio = Math.min(devicePixelRatio || 1, 2), size = mini.clientWidth * ratio;
+    const me = meOf(game), ratio = Math.min(devicePixelRatio || 1, 2), size = mini.clientWidth * ratio;
     if (mini.width !== size) mini.width = mini.height = size;
     const c = mini.getContext('2d'), span = 260 * SCALE, sx = (me.x - picture.x0) * SCALE - span / 2, sy = (me.y - picture.y0) * SCALE - span / 2;
     c.fillStyle = '#5c8a46';
     c.fillRect(0, 0, size, size);
     // turns with the car, like the view; drawn oversize so the corners stay filled
-    const turn = game.facing != null ? -Math.PI / 2 - game.facing : game.car && !settings.still ? -Math.PI / 2 - me.a : 0, over = 1.5;
+    const turn = game.facing != null ? -Math.PI / 2 - game.facing : (game.car || game.ride) && !settings.still ? -Math.PI / 2 - me.a : 0, over = 1.5;
     c.save();
     c.translate(size / 2, size / 2); c.rotate(turn);
     c.drawImage(picture.canvas, sx - span * (over - 1) / 2, sy - span * (over - 1) / 2, span * over, span * over, -size * over / 2, -size * over / 2, size * over, size * over);
@@ -237,7 +238,7 @@ export function createHud(game, fps, guide = () => null) {
   function drawBig() {
     const ratio = Math.min(devicePixelRatio || 1, 2), w = innerWidth * ratio, h = tall() * ratio;
     bigCanvas.width = w; bigCanvas.height = h;
-    const c = bigCanvas.getContext('2d'), me = game.car || game.person;
+    const c = bigCanvas.getContext('2d'), me = meOf(game);
     const pw = picture.canvas.width, ph = picture.canvas.height;
     // north is always up: on a tall screen the map fills the height and drags sideways
     const s = h > w ? h * 0.7 / ph : Math.min(w / pw, h / ph) * 0.94;
@@ -311,19 +312,19 @@ export function createHud(game, fps, guide = () => null) {
     resize() { pan = null; if (!big.hidden) drawBig(); },
     update(dt) {
       document.body.classList.toggle('driving', !!game.car);
-      const talk = !game.car && game.story.nearCast();
+      const talk = game.story.nearCast();
       const shop = !talk && atShop(game);
-      const can = game.car || talk || shop || carInReach(game);
+      const inside = game.car || game.ride, own = !inside && !talk && !shop && carInReach(game), can = inside ? !game.modes.fixed : talk || shop || own || rideInReach(game);
       button.hidden = !can;
-      if (can) button.textContent = game.car ? UI.getOut : talk ? STORY_UI.talk : shop ? SHOP_UI.button : UI.getIn;
+      if (can) button.textContent = inside ? UI.getOut : talk ? STORY_UI.talk : shop ? SHOP_UI.button : own ? UI.getIn : UI.rideAlong;
       timer -= dt;
       plan(dt);
       drawDash();
-      if (game.car && (odd = !odd)) drawMini();      // half the frame rate is plenty for a map
+      if (inside && (odd = !odd)) drawMini();      // half the frame rate is plenty for a map
       if (timer <= 0) {
         timer = 0.1;
-        if (!game.car) drawMini();
-        const me = game.car || game.person;
+        if (!inside) drawMini();
+        const me = meOf(game);
         if (!big.hidden && !drag && Math.hypot(me.x - shownAt.x, me.y - shownAt.y) > 3) drawBig();      // still rolling
         const name = streetAt(game.world, me.x, me.y, me.lv);
         if (name !== lastStreet) { lastStreet = name; street.textContent = name; street.hidden = !name; }

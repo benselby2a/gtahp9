@@ -25,6 +25,8 @@ import { createFolkView } from './folkview.js';
 import { createTroubleView } from './troubleview.js';
 import { createLockView } from './lockview.js';
 import { createStoryView } from './storyview.js';
+import { createPartyView } from './partyview.js';
+import { seatAt } from './passengers.js';
 import { createRouteLine } from './routeline.js';
 import { lookOf, lookKey } from './characters.js';
 import { holdWeapon } from './weaponmodels.js';
@@ -61,7 +63,7 @@ export function createRenderer(canvas, game) {
   scene.add(person, ring);
   const signs = createSigns(scene, game.world);
   const traffic = createTrafficView(scene, game), street = createStreet(scene, town, game), drawTrains = createTrainView(scene, game);
-  const folk = createFolkView(scene, game), trouble = createTroubleView(scene, game), locked = createLockView(scene, game), story = createStoryView(scene, game);
+  const folk = createFolkView(scene, game), trouble = createTroubleView(scene, game), locked = createLockView(scene, game), story = createStoryView(scene, game), party = createPartyView(scene, game);
   const routeLine = createRouteLine(scene, game);
   const skids = createSkids(scene), fx = createEffects(scene, game);
   const scenery = createScenery(scene, game), xmas = festive(new Date()) ? createXmas(scene, game) : null;
@@ -111,13 +113,19 @@ export function createRenderer(canvas, game) {
       person = personModel(lookOf(game.story.save));
       scene.add(person);
     }
-    const car = game.car, p = game.person;
-    person.visible = !car;
+    const lift = game.ride, car = game.car || lift, p = game.person;
+    person.visible = !game.car;
     place(person, p);
+    if (lift) {
+      // up through the sunroof
+      const x = lerp(lift.px, lift.x, blend), y = lerp(lift.py, lift.y, blend), at = seatAt(game, lift, game.share.id, x, y, lift.pa + wrap(lift.a - lift.pa) * blend);
+      person.position.set(at.x, heightAt(x, y, lift.lv) + at.up, at.y);
+      person.rotation.set(0, person.rotation.y, 0);
+    }
     // a giant in the model village
     person.scale.setScalar(game.story.step?.giant && !car && Math.hypot(p.x - game.world.map.pois.bekonscot.x, p.y - game.world.map.pois.bekonscot.y) < 90 ? 3.2 : 1.25);
     holdWeapon(person, game.trouble.weapons.state.choice);
-    if (!car) gait.you(person, p, dt);
+    if (!game.car) gait.you(person, lift ? { ...p, vx: 0, vy: 0 } : p, dt);
     const me = car || p;
     const x = lerp(me.px, me.x, blend), y = lerp(me.py, me.y, blend);
     ring.position.set(x, heightAt(x, y, me.lv) + 0.1, y);
@@ -143,6 +151,7 @@ export function createRenderer(canvas, game) {
     trouble.draw(blend, dt, view);
     locked(dt);
     story.draw(dt, view);
+    party(blend, dt);
     skids.update(game.all, view, dt, LEVELS[view.level].wheels);
     fx.draw(dt, view);
     const driven = traffic.driven();
@@ -205,6 +214,7 @@ export function createRenderer(canvas, game) {
     if (e.type === 'splash' && onView(e)) { fx.splash(e); if (mine) fx.shout('splash', e.x, e.y); }
     else if (e.type === 'crash' && e.speed > 6 && onView(e)) fx.shout('crash', e.x, e.y);
     else if (e.type === 'smash' && onView(e)) fx.shout('smash', e.x, e.y);
+    else if (e.type === 'splat' && onView(e)) bits.burst(e.x, e.y, 0xffd84a, 12, 0.22);
     else if (e.type === 'thwack' && onView(e)) { fx.shout('thwack', e.x, e.y); bits.burst(e.x, e.y, 0xfff1b8, 7, 0.14); if (e.yours) view.shake = Math.max(view.shake, 0.5); }
     else if (e.type === 'bang' && onView(e)) { fx.shout('bang', e.x, e.y); bits.burst(e.x, e.y, 0xff8a2a, 22, 0.5); bits.burst(e.x, e.y, 0x555058, 14, 0.6); view.shake = Math.max(view.shake, 1.8); }
     else if (e.type === 'hurt') view.shake = Math.max(view.shake, 0.4);

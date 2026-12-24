@@ -10,6 +10,7 @@ import { corners } from './vehicles.js';
 import { shareFolk } from './sharefolk.js';
 import { damageByte, applyByte } from './damage.js';
 import { FOOT_KINDS } from './units.js';
+import { rideOf } from './passengers.js';
 
 const SEND = 100, IDLE = 1000, GONE_QUIET = 5000, CLAIM_WAIT = 2000;
 const hurtState = f => (f.down > 0 ? 2 : f.speed > 0.3 ? 1 : 0);
@@ -107,7 +108,7 @@ export function createShare(game, send) {
       if (!c || game.car === c) return;
       if (tracks.has(m.car)) settle(m.car);
       // you may have wandered off while waiting for the answer
-      if (wanted && !game.car && reach(game.person, c) < 4) enterCar(game, c);
+      if (wanted && !game.car && !game.ride && reach(game.person, c) < 4) enterCar(game, c);
       else say({ t: 'release', car: m.car });
     } else if (m.t === 'denied') {
       if (pending?.car === m.car) pending = null;
@@ -151,7 +152,8 @@ export function createShare(game, send) {
         lv: 0, down: f.state === 2 ? 1 : 0, speed: f.state === 1 ? 4 : 0 };
     });
     for (const h of m.hits) if (h.to === me) events.push({ type: 'struck', hit: h, from: m.from });
-    for (const shot of m.shots) { events.push({ type: 'shot', shot }); p.blow = { weapon: shot.weapon, n: (p.blow?.n || 0) + 1 }; }
+    const lift = rideOf(game, p);      // what is thrown from a car keeps the car's speed
+    for (const shot of m.shots) { if (lift) Object.assign(shot, { dx: lift.vx, dy: lift.vy }); events.push({ type: 'shot', shot }); p.blow = { weapon: shot.weapon, n: (p.blow?.n || 0) + 1 }; }
     for (const s of m.cars) {
       const c = game.cars[s.i];
       if (!c || c === game.car) continue;
@@ -175,7 +177,7 @@ export function createShare(game, send) {
   };
   const self = now => {
     const p = game.car || game.person;
-    return { time: now, foot: !game.car, x: p.x, y: p.y, a: p.a, lv: p.lv };
+    return { time: now, foot: !game.car && !game.ride, x: p.x, y: p.y, a: p.a, lv: p.lv };
   };
 
   const noteOf = () => game.story && { ...game.story.note(), ...game.modes?.note() };
@@ -204,7 +206,7 @@ export function createShare(game, send) {
     const hits = t?.outbox.splice(0) || [], shots = t?.shots.splice(0) || [];
     const status = { stars: t?.wanted.stars || 0, down: false };
     const note = noteOf();
-    const key = JSON.stringify([note?.q, note?.s, note?.gq, note?.gm, note?.g?.n, note?.g?.v, note?.me && [note.me.car, note.me.hp, note.me.out, note.me.knocks, note.me.seen, note.me.dog, lookKey(note.me.look), note.me.speed < 2.5], status.stars, feet.map(f => [f.id, f.x.toFixed(1), f.y.toFixed(1), f.state]), list.map(c => c.hp), s.foot, s.x.toFixed(1), s.y.toFixed(1), s.a.toFixed(2), list.map(c => [c.i, c.x.toFixed(1), c.y.toFixed(1), c.a.toFixed(2)]),
+    const key = JSON.stringify([note?.q, note?.s, note?.gq, note?.gm, note?.g?.n, note?.g?.v, note?.me && [note.me.car, note.me.in, note.me.hp, note.me.out, note.me.knocks, note.me.seen, note.me.dog, lookKey(note.me.look), note.me.speed < 2.5], status.stars, feet.map(f => [f.id, f.x.toFixed(1), f.y.toFixed(1), f.state]), list.map(c => c.hp), s.foot, s.x.toFixed(1), s.y.toFixed(1), s.a.toFixed(2), list.map(c => [c.i, c.x.toFixed(1), c.y.toFixed(1), c.a.toFixed(2)]),
       theirs.map(t => [t.slot, t.owner, t.gone, t.driven, t.mood, t.x.toFixed(1), t.y.toFixed(1)]),
       people.map(w => [w.slot, w.owner, w.gone, w.set, w.line, w.part, w.x.toFixed(1), w.y.toFixed(1)])]);
     if (key === lastKey && !horn && !smashed.length && !hits.length && !shots.length && now - sent < IDLE) return;

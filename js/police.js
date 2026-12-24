@@ -39,6 +39,7 @@ export function createPolice(game, units) {
     if (!wanted) { leave(car, ctx, dt); return null; }
     car.ai.line = SIREN;
     car.leaving = 0;
+    if (car.dazed > 0) { car.dazed -= dt; car.control = { handbrake: true, steer: Math.sin(car.dazed * 9) }; return null; }
     return car;
   }
 

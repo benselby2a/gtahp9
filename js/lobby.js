@@ -1,5 +1,5 @@
 // Playing with friends: the choices on the title screen and the room panel while you play.
-import { UI } from './text.js';
+import { UI, MODE_UI } from './text.js';
 import { COLOURS, cleanCode, cleanName, cleanColour, makeCode, validCode } from './protocol.js';
 import { connect } from './net.js';
 
@@ -17,7 +17,7 @@ function setUrl(code) {
   history.replaceState(null, '', url);
 }
 
-/** play() starts the game. share is the shared-town rules. you: { name, ready(then) }: ready sees that you have a character. */
+/** play() starts the game. share is the shared-town rules. you: { name, ready(then), wins(id) }: ready sees that you have a character; wins is { n, crown }. */
 export function createLobby(share, play, you) {
   const profile = store.get('profile') || {};
   const before = cleanName(profile.name);      // from when a room asked for a name of its own
@@ -45,11 +45,13 @@ export function createLobby(share, play, you) {
     if (!room) return;
     $('roomcode').textContent = `${UI.room} ${room}`;
     $('roomstatus').textContent = UI.status[status] || '';
-    const me = { name: profile.name, colour: profile.colour, you: true };
+    const me = { name: profile.name, colour: profile.colour, you: true, id: share.id };
     const rows = [me, ...share.peers.values()].map(p => {
       const li = document.createElement('li');
       li.style.setProperty('--colour', '#' + COLOURS[cleanColour(p.colour)].toString(16).padStart(6, '0'));
       li.textContent = (p.name || UI.someone) + (p.you ? ` (${UI.you})` : '');
+      const { n, crown } = you.wins(p.id);
+      if (n) li.textContent = `${crown ? '👑 ' : ''}${li.textContent} · ${(n === 1 ? MODE_UI.oneWin : MODE_UI.wins).replace('{n}', n)}`;
       return li;
     });
     $('players').replaceChildren(...rows);

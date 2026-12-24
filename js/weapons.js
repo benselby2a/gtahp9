@@ -7,7 +7,7 @@ import { buildingAt } from './world.js';
 export const WEAPONS = [
   { id: 'bat', icon: '🏏', car: 8, reach: 1.9, arc: 1.1, every: 0.55, damage: 22, power: 1, move: 'swipe' },
   { id: 'ball', icon: '🔴', car: 5, speed: 19, range: 20, every: 0.7, damage: 14, power: 1, ammo: 6, move: 'throw' },
-  { id: 'scone', icon: '🧁', car: 0, speed: 13, range: 13, every: 0.6, damage: 5, power: 0, ammo: 6, move: 'throw' },
+  { id: 'scone', icon: '🧁', car: 1, speed: 13, range: 13, every: 0.6, damage: 5, power: 0, ammo: 6, move: 'throw' },
   { id: 'fist', icon: '👊', car: 1, reach: 1.4, arc: 0.9, every: 0.45, damage: 8, power: 0.5 },
   { id: 'hammer', icon: '🔨', car: 14, reach: 1.7, arc: 0.9, every: 0.85, damage: 30, power: 2, move: 'smash' },
   { id: 'pan', icon: '🍳', car: 7, reach: 1.7, arc: 1.2, every: 0.7, damage: 20, power: 1, move: 'swipe' },
@@ -85,7 +85,8 @@ export function createWeapons(game) {
       delete state.have[used];
       state.choice = WEAPON.fist;
     }
-    const shot = { weapon: used, x: from.x, y: from.y, px: from.x, py: from.y, a, left: w.range, lv: from.lv || 0, mine: true, wait: m.lands };
+    const shot = { weapon: used, x: from.x, y: from.y, px: from.x, py: from.y, a, left: w.range, lv: from.lv || 0, mine: true, wait: m.lands,
+      dx: game.ride?.vx || 0, dy: game.ride?.vy || 0 };      // out of a car window, it keeps the car's speed
     shots.push(shot);
     return { weapon: shot.weapon, x: shot.x, y: shot.y, a };
   }
@@ -122,6 +123,7 @@ export function createWeapons(game) {
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i], w = WEAPONS[s.weapon];
       s.px = s.x; s.py = s.y;
+      s.x += (s.dx || 0) * dt; s.y += (s.dy || 0) * dt;
       if ((s.wait -= dt) > 0) continue;
       s.x += Math.cos(s.a) * w.speed * dt; s.y += Math.sin(s.a) * w.speed * dt;
       s.left -= w.speed * dt;

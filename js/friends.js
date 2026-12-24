@@ -9,6 +9,7 @@ import { WEAPON, WEAPONS, moveFor } from './weapons.js';
 import { lookOf, lookKey } from './characters.js';
 import { COLOURS } from './protocol.js';
 import { heightAt } from './deckheight.js';
+import { drivenBy, rideOf, seatAt } from './passengers.js';
 import { lerp, wrap } from './util.js';
 import { UI, MODE_UI } from './text.js';
 
@@ -50,17 +51,18 @@ export function createFriends(view, game) {
         view.scene.add(m.person, m.tag);
         models.set(p.id, m);
       }
-      const car = game.all.find(c => !c.off && c.owner === p.id && c.driver === 'peer');
-      const o = car || p.person;
+      const car = drivenBy(game, p.id), lift = car ? null : rideOf(game, p), o = car || lift || p.person;
       const x = lerp(o.px, o.x, blend), z = lerp(o.py, o.y, blend), y = heightAt(x, z, o.lv);
-      m.person.visible = p.shown && !car && p.foot;
+      m.person.visible = p.shown && !car && (p.foot || !!lift);
       m.person.position.set(x, y, z);
-      m.person.rotation.y = -(o.pa + wrap(o.a - o.pa) * blend);
+      const way = lift ? p.person : o, seat = lift && seatAt(game, lift, p.id, x, z, lift.pa + wrap(lift.a - lift.pa) * blend);
+      m.person.rotation.y = -(way.pa + wrap(way.a - way.pa) * blend);
+      if (seat) m.person.position.set(seat.x, y + seat.up, seat.y);
       if (m.person.visible) {
         const how = {};
         blows(m, p, now, how);
-        lay(m.person, tumble(m.knocks ||= {}, { down: !!p.down, struck: p.struck }, dt, how), y);
-        walk(m.person, p.person.stride, Math.hypot(p.person.vx, p.person.vy), how);
+        lay(m.person, tumble(m.knocks ||= {}, { down: !!p.down, struck: p.struck }, dt, how), m.person.position.y);
+        walk(m.person, p.person.stride, lift ? 0 : Math.hypot(p.person.vx, p.person.vy), how);
       }
       m.tag.visible = p.shown && !game.modes.secret(p.id, p.person);
       m.tag.position.set(x, y + 3.5, z);
@@ -68,7 +70,7 @@ export function createFriends(view, game) {
       const h = view.view.span * 0.032;
       m.tag.scale.set(h * m.tag.userData.aspect, h, 1);
       // above them on screen, whichever way the town is turned
-      m.tag.center.set(0.5, -0.9);
+      m.tag.center.set(0.5, seat ? -2.1 - seat.n * 1.1 : -0.9);
     }
     last = now;
   };

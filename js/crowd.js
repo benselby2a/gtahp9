@@ -42,7 +42,7 @@ function standing(game, p) {
 /** Call once everybody has moved. */
 export function keepApart(game, dt) {
   const p = game.person;
-  if (game.car) return;
+  if (game.car || game.ride) return;
   const was = { x: p.x, y: p.y };
   let moved = false;
   for (const { o, x, y } of standing(game, p)) {

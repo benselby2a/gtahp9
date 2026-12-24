@@ -27,7 +27,7 @@ export const STOCK = [
 ];
 
 /** The shop you are standing at the door of, or nothing. */
-export const atShop = game => (!game.car && !game.modes.on && game.person.lv === 0
+export const atShop = game => (!game.car && !game.ride && !game.modes.on && game.person.lv === 0
   && game.story.places.shops.find(s => Math.hypot(s.x - game.person.x, s.y - game.person.y) < SHOP.reach)) || null;
 
 function damaged(game) {
