@@ -5,6 +5,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { SKY } from './sunlight.js';
 import { speedOf } from './vehicles.js';
 import { buildingAt } from './world.js';
+import { roadLine } from './roadline.js';
 import { heightAt } from './deckheight.js';
 import { rise, standAt } from './terrain.js';
 import { COLOURS } from './ground.js';
@@ -28,8 +29,12 @@ const BEHIND = {
 /** How far you can see from behind, by detail level: [where the haze starts, where it ends]. */
 const SIGHT = [[110, 300], [100, 270], [80, 210], [55, 150]];
 
-// behind the menus: how far round and above each place, how fast (radians a second), and seconds at each and to fade
-const TOUR = { out: 62, up: 30, look: 5, turn: 0.045, stay: 16, fade: 1.2, stops: ['church', 'station', 'saracens', 'waitrose', 'townhall', 'bekonscot'] };
+// behind the menus: along the busy streets, one after another, from here towards there. up: metres above the road; ahead: how far
+// on it looks; ease: metres over which corners are rounded off; speed in m/s; stay and fade in seconds
+const TOUR = { up: 7.5, ahead: 26, look: 1.5, ease: 14, speed: 6, stay: 15, fade: 0.5,
+  streets: [[[180, -75], [30, -50]], [[-640, -1120], [-480, -900]], [[-190, 20], [-20, -34]], [[-735, -1330], [-690, -1150]], [[-85, -270], [0, -60]]] };
+// a new game opens from further off, so that you can see your car and who to talk to
+const OPENING = { above: 1.55, behind: 1.5 };
 
 export function createCamera(scene, game) {
   const camera = new THREE.PerspectiveCamera(FOV, 1, 5, 800);
@@ -59,11 +64,14 @@ export function createCamera(scene, game) {
     camera.updateProjectionMatrix();
   }
 
+  /** A new game, until you have spoken to Marjorie. */
+  const opening = () => !game.car && !game.ride && !game.share?.id && !game.story.save.taught && !game.story.state;
+
   function overhead(x, y, car, heading, dt) {
     const speed = car ? speedOf(car) : 0, portrait = camera.aspect < 1;
     // reduced motion: north stays up, and no leaning, shaking or zooming with speed
     const still = settings.still;
-    const span = car ? ABOVE.span + (still ? 12 : Math.min(speed, 40) * ABOVE.widen) : 22;
+    const span = car ? ABOVE.span + (still ? 12 : Math.min(speed, 40) * ABOVE.widen) : 22 * (opening() ? OPENING.above : 1);
     view.span += (span * (portrait ? 1.05 : 1.12) - view.span) * Math.min(1, dt * 1.6);
     const height = view.span / (2 * TAN * Math.min(1, camera.aspect));
     const lead = still ? 0 : ABOVE.lead, k = Math.min(1, dt * 4);
@@ -115,7 +123,7 @@ export function createCamera(scene, game) {
     else view.yaw = wrap(view.yaw + Math.sin(off) * Math.min(1, Math.hypot(me.vx, me.vy) / 3) * dt * s.turn);
     const fx = -Math.sin(view.yaw), fy = -Math.cos(view.yaw), ground = heightAt(x, y, me.lv);
     view.floor = fresh ? ground : lerp(view.floor || 0, ground, Math.min(1, dt * 8));
-    const far = s.back + len * s.perLength[0], up = s.up + len * s.perLength[1];
+    const more = opening() ? OPENING.behind : 1, far = s.back * more + len * s.perLength[0], up = s.up * more + len * s.perLength[1];
     const space = clear(x, y, -fx, -fy, far, 1.2, up);
     room = fresh || space < room ? space : lerp(room, space, Math.min(1, dt * 2.5));
     // squeezed up against a wall, it looks down over your head instead
@@ -140,26 +148,45 @@ export function createCamera(scene, game) {
     sky.position.copy(camera.position);
   }
 
-  let stop = 0, shown = 0, turned = 0, toured = false;
-  const stopAt = n => game.world.map.pois[TOUR.stops[n % TOUR.stops.length]];
-  /** Behind the menus: slowly round one place after another. ready: whether the next has been built yet. */
+  let stop = 0, shown = 0, toured = false;
+  const ways = TOUR.streets.map(([a, b]) => {
+    const path = roadLine(game.world, { x: a[0], y: a[1] }, { x: b[0], y: b[1] }, true), out = [];
+    for (let i = 1; i < path.length; i++) {
+      const [ax, ay] = path[i - 1], [bx, by] = path[i], len = Math.hypot(bx - ax, by - ay);
+      for (let k = 0, n = Math.round(len); k < n; k++) out.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]);
+    }
+    return out;      // a point to each metre
+  });
+  /** So many metres along a street, corners rounded off. */
+  function along(way, s) {
+    let x = 0, y = 0;
+    for (let k = 0; k <= 8; k++) {
+      const at = Math.max(0, Math.min(way.length - 1.001, s + (k / 8 - 0.5) * TOUR.ease)), i = Math.floor(at), t = at - i;
+      x += lerp(way[i][0], way[i + 1][0], t) / 9; y += lerp(way[i][1], way[i + 1][1], t) / 9;
+    }
+    return { x, y };
+  }
+  /** Behind the menus: down one busy street after another. ready: whether the next has been built yet. */
   function tour(dt, ready) {
     if (!view.chase) swap(true);
+    view.cut = !toured;
     if (!toured) shown = 0;
     toured = true;
     if (!settings.still) shown += dt;
-    if (shown > TOUR.stay) { if (ready) { stop++; shown = 0; } else shown = TOUR.stay / 2 + (shown - TOUR.stay); }
-    const { x, y } = stopAt(stop), a = stop * 2.1 + (turned += settings.still ? 0 : dt * TOUR.turn);
+    if (shown > TOUR.stay && ready) { stop++; shown = 0; view.cut = true; }
+    const way = ways[stop % ways.length], most = way.length - TOUR.ahead - TOUR.ease, gone = Math.min(most, TOUR.ease / 2 + shown * TOUR.speed);
     // it only fades away once there is somewhere to go
-    view.fade = Math.min(1, settings.still ? 1 : shown / TOUR.fade, ready ? (TOUR.stay - shown) / TOUR.fade : 1);
-    standAt(x, y);
-    const cx = x + Math.cos(a) * TOUR.out, cy = y + Math.sin(a) * TOUR.out, up = Math.max(TOUR.up, rise(cx, cy) + TOUR.up / 2);
-    camera.position.set(cx, up, cy);
-    view.yaw = wrap(Math.atan2(cx - x, cy - y));
+    view.fade = settings.still ? 1 : Math.max(0, Math.min(1, shown / TOUR.fade, ready ? (TOUR.stay - shown) / TOUR.fade : 1));
+    const from = along(way, gone), to = along(way, gone + TOUR.ahead), long = Math.hypot(to.x - from.x, to.y - from.y);
+    standAt(from.x, from.y);
+    const up = heightAt(from.x, from.y, 0) + TOUR.up;
+    camera.position.set(from.x, up, from.y);
+    view.yaw = Math.atan2(from.x - to.x, from.y - to.y);
     camera.rotation.y = view.yaw;
-    camera.rotation.x = -Math.atan2(up - TOUR.look, TOUR.out);
+    camera.rotation.x = -Math.atan2(up - TOUR.look - rise(to.x, to.y), long);
     view.tilt = Math.PI / 2 + camera.rotation.x;
-    Object.assign(view, { x, y, span: BEHIND.span, shake: 0, lx: 0, ly: 0 });
+    Object.assign(view, { x: to.x, y: to.y, span: BEHIND.span, shake: 0, lx: 0, ly: 0 });
+    game.tour = { x: to.x, y: to.y, vx: 0, vy: 0, lv: 0, a: 0 };
     sky.position.copy(camera.position);
   }
 
@@ -167,11 +194,11 @@ export function createCamera(scene, game) {
   return {
     camera, view, tour,
     /** The place after this one, to have it built in time. */
-    get next() { return stopAt(stop + 1); },
+    get next() { const way = ways[(stop + 1) % ways.length], [x, y] = way[Math.floor(way.length / 2)]; return { x, y }; },
     /** x, y: where you are drawn; heading: which way you are drawn facing. */
     update(x, y, me, car, heading, dt) {
       const chase = settings.view === 'chase', fresh = chase !== view.chase || toured;
-      if (fresh) { swap(chase); if (!chase) { view.span = 24; if (toured) { view.tilt = 0; view.yaw = 0; } } }
+      if (fresh) { swap(chase); if (!chase) { view.span = opening() ? 22 * OPENING.above : 24; if (toured) { view.tilt = 0; view.yaw = 0; } } }
       toured = false;
       view.fade = 1;
       standAt(x, y);

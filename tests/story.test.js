@@ -119,7 +119,7 @@ test('the story’s spots are on the map, clear of buildings and schools, and th
 });
 
 test('save codes come back as they went, and nonsense does not', () => {
-  const save = { ...fresh(), name: 'Zoë 🐶', trait: 3, hair: 8, skin: 9, top: 4, legs: 7, made: 1, money: 12345, done: 63, gnomes: 2 ** 25 - 1, dog: 1, jobs: 7, taught: 1, dye: 6 };
+  const save = { ...fresh(), name: 'Zoë 🐶', hair: 8, skin: 9, top: 4, legs: 7, made: 1, money: 12345, done: 63, gnomes: 2 ** 25 - 1, dog: 1, jobs: 7, taught: 1, dye: 6 };
   const code = encode(save);
   assert.ok(code.length < 80, code);
   assert.deepEqual(decode(` ${code.toLowerCase()} `), save);
@@ -276,27 +276,11 @@ test('being knocked out fails a solo run, and gnomes and the dog are kept', () =
 const sum = parts => { let h = 7; for (const c of parts.join('-')) h = (h * 31 + c.charCodeAt(0)) % 46656; return h.toString(36).padStart(3, '0'); };
 test('a save from before characters were made keeps its progress and asks for one', () => {
   const old = decode('BKS-3-9IX-1R-0-1-7-1-' + sum(['3', '9ix', '1r', '0', '1', '7', '1']));
-  assert.deepEqual([old.trait, old.money, old.done, old.dog, old.made, old.name], [3, 12345, 63, 1, 0, '']);
-  assert.equal(clean({ who: 2, money: 5, picked: 1 }).trait, 2);
+  assert.deepEqual([old.trait, old.money, old.done, old.dog, old.made, old.name], [0, 12345, 63, 1, 0, '']);
   assert.equal(clean({ made: 1, name: '  ' }).made, 0, 'nobody without a name');
   assert.equal(lookOf({ hair: 99, skin: 'x' }).style, 'short');
   assert.deepEqual([lookOf({ dye: 3 }).hair, lookOf({}).hair], [PARTS.dye[3], 0x5a3b22], 'brown, as it was, until you choose');
   assert.ok(Object.values(PARTS).every(list => list.length === 10 && new Set(list).size === 10));
-});
-
-test('each trait does its job, but not in a race', () => {
-  for (const [trait, check] of [[0, g => g.person.pace > 1], [1, g => g.trouble.wanted.quick > 1], [2, g => g.car.grip > 1], [3, g => g.car.tough < 1]]) {
-    const g = game({ ...fresh(), trait });
-    g.cars[0].driver = 'player';
-    g.car = g.cars[0];
-    tick(g);
-    assert.ok(check(g), `trait ${trait}`);
-    const { modes } = g;
-    g.modes = { on: true, note: () => ({}) };
-    g.story.update(0);
-    assert.ok(!check(g), `trait ${trait} in a race`);
-    g.modes = modes;
-  }
 });
 
 test('the fair comes every seventh day, with dodgems you can get into', () => {

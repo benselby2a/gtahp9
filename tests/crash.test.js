@@ -101,6 +101,9 @@ test('the game starts outside Vinny & Ted and you can get in and drive off', () 
   const game = createGame(MAP), { person, cars, world, start } = game;
   assert.ok(Math.hypot(start.car.x, start.car.y) < 30, 'start is not near Vinny & Ted');
   assert.ok(!buildingAt(world, person.x, person.y) && !buildingAt(world, cars[0].x, cars[0].y));
+  // you are in the car park, with your car a few steps off
+  assert.ok(Math.hypot(person.x - start.car.x, person.y - start.car.y) < 9 && Math.hypot(person.x - start.marjorie.x, person.y - start.marjorie.y) < 9);
+  Object.assign(person, { x: start.car.x, y: start.car.y + 1.8 });
   assert.equal(carInReach(game), cars[0]);
   // pointing out at the street
   const c = start.car, ahead = d => Math.min(...[...world.roads.near(c.x, c.y, 60)].filter(s => s.e.t === 'primary').map(s => nearSeg(c.x + Math.cos(c.a) * d, c.y + Math.sin(c.a) * d, s.ax, s.ay, s.bx, s.by).d));

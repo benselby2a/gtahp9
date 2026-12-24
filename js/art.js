@@ -9,7 +9,7 @@ export function marker() {
   return m;
 }
 
-/** A flat board with writing on it, to be read from above. */
+/** A board with writing on both sides, standing upright on two legs. y: the way it faces, for its rotation. Its own height off the ground is set here. */
 export function signModel(text, width, style) {
   const look = { road: ['#fffdf2', '#2b2233', '#2b2233'], closed: ['#f2c13c', '#2b2233', '#2b2233'] }[style];
   const canvas = document.createElement('canvas'), x = canvas.getContext('2d');
@@ -32,15 +32,17 @@ export function signModel(text, width, style) {
   texture.colorSpace = THREE.SRGBColorSpace;
   const height = width * canvas.height / canvas.width;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: texture }));
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.userData.height = height;
-  // legs, for when it is seen standing up
-  const posts = mesh.userData.posts = new THREE.Group();
+  const back = new THREE.Mesh(mesh.geometry, mesh.material), low = 0.9, wood = new THREE.MeshBasicMaterial({ color: 0x6b4a34 });
+  back.rotation.y = Math.PI;
+  back.position.z = -0.08;
+  mesh.position.y = low + height / 2;
+  const posts = new THREE.Group();
   for (const side of [-0.36, 0.36]) {
-    const post = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 1.8), new THREE.MeshBasicMaterial({ color: 0x6b4a34 }));
-    post.position.set(side * width, -height / 2 - 0.85, 0);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, low + height, 0.07), wood);
+    post.position.set(side * width, -low / 2, -0.04);
     posts.add(post);
   }
+  mesh.add(back);
   mesh.add(posts);
   return mesh;
 }

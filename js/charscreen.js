@@ -1,6 +1,6 @@
-// Making your character: a name, hair, colours and a trait. Later on, just the hair and clothes.
-import { MAKER, TRAITS } from './storytext.js';
-import { PARTS, TRAIT_COUNT, lookOf } from './characters.js';
+// Making your character: a name, hair and colours, each with arrows either side. Later on, just the hair and clothes.
+import { MAKER } from './storytext.js';
+import { PARTS, lookOf } from './characters.js';
 import { cleanName } from './protocol.js';
 import { createPortrait } from './portrait.js';
 
@@ -11,7 +11,7 @@ const css = c => '#' + c.toString(16).padStart(6, '0');
 /** now: the character to begin with. then(character) once it is finished; Back changes nothing. */
 export function askCharacter(now, then, { edit = false } = {}) {
   const root = document.getElementById('select'), back = document.activeElement;
-  const made = { name: cleanName(now.name), trait: now.trait, hair: now.hair, dye: now.dye, skin: now.skin, top: now.top, legs: now.legs };
+  const made = { name: cleanName(now.name), hair: now.hair, dye: now.dye, skin: now.skin, top: now.top, legs: now.legs };
   const card = el('div', 'card'), head = el('div', 'you'), canvas = el('canvas'), side = el('div'), said = el('p', 'said');
   said.setAttribute('role', 'alert');
   const portrait = createPortrait(canvas);
@@ -26,32 +26,32 @@ export function askCharacter(now, then, { edit = false } = {}) {
   head.append(canvas, side);
   card.append(head);
 
-  /** A row of things to pick one of. */
-  function group(key, count, dress, kind) {
-    const box = el('div', kind);
+  /** One part: what it is now, between arrows that go round all there is. Colours show the ones either side too. */
+  function part(key, list) {
+    const box = el('div', 'part'), now = el('div', 'now'), at = n => (made[key] + n + list.length) % list.length;
+    box.dataset.part = key;
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', MAKER[key]);
-    const all = Array.from({ length: count }, (_, i) => {
-      const b = button();
-      dress(b, i);
-      b.addEventListener('click', () => pick(i));
-      box.append(b);
+    now.setAttribute('aria-live', 'polite');
+    const draw = () => {
+      if (key === 'hair') { now.textContent = MAKER.styles[list[made[key]]]; return; }
+      now.replaceChildren(...[-1, 0, 1].map(n => { const c = el('i'); c.style.background = css(list[at(n)]); return c; }));
+      now.setAttribute('aria-label', MAKER.nth.replace('{n}', made[key] + 1).replace('{of}', list.length));
+    };
+    const arrow = (step, className, label, d) => {
+      const b = button(className);
+      b.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>`;
+      b.setAttribute('aria-label', `${label}: ${MAKER[key]}`);
+      b.addEventListener('click', () => { made[key] = at(step); draw(); portrait.show(lookOf(made)); });
       return b;
-    });
-    const mark = () => all.forEach((b, n) => b.setAttribute('aria-pressed', n === made[key]));
-    const pick = i => { made[key] = i; mark(); if (key !== 'trait') portrait.show(lookOf(made)); };
-    mark();
-    card.append(el('h3', '', MAKER[key]), box);
+    };
+    draw();
+    box.append(el('span', '', MAKER[key]), arrow(-1, 'prev', MAKER.before, 'M15 5l-7 7 7 7'), now, arrow(1, 'next', MAKER.after, 'M9 5l7 7-7 7'));
+    return box;
   }
-  for (const [key, list] of Object.entries(PARTS)) {
-    if (edit && key === 'skin') continue;
-    if (key === 'hair') group(key, list.length, (b, i) => { b.textContent = MAKER.styles[list[i]]; }, 'styles');
-    else group(key, list.length, (b, i) => { b.style.background = css(list[i]); b.setAttribute('aria-label', `${MAKER[key]} ${i + 1}`); }, 'colours');
-  }
-  if (!edit) {
-    group('trait', TRAIT_COUNT, (b, i) => b.append(el('b', '', TRAITS[i].name), el('small', '', TRAITS[i].about)), 'traits');
-    card.append(el('p', 'fair', MAKER.fair));
-  }
+  const parts = el('div', 'parts');
+  for (const [key, list] of Object.entries(PARTS)) if (!edit || key !== 'skin') parts.append(part(key, list));
+  card.append(parts);
 
   function close() {
     portrait.close();

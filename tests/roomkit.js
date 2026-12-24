@@ -3,12 +3,18 @@ import { DT, MAP } from './helpers.js';
 import { createGame, stepGame, startTraffic } from '../js/game.js';
 import { createShare } from '../js/share.js';
 
+/** On foot at the driver's door of your own car, facing it. */
+export function beside(g) {
+  const c = g.start.car, x = c.x + Math.sin(c.a) * 2.2, y = c.y - Math.cos(c.a) * 2.2;
+  return { x, y, px: x, py: y, a: c.a + Math.PI / 2 };
+}
 export function game() {
   const g = createGame(MAP);
   startTraffic(g);
   g.want = g.wantFolk = 0;
   g.traffic.clear();
   g.folk.clear();
+  Object.assign(g.person, beside(g));
   return g;
 }
 export const steps = (g, seconds) => { for (let i = 0; i < seconds / DT; i++) stepGame(g, {}, DT); };

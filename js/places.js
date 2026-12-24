@@ -65,7 +65,7 @@ export function createPlaces(world, start) {
   const near = (p, dx = 0, dy = 0, room) => spot(p.x + dx, p.y + dy, room);
 
   const haunts = {
-    marjorie: near(start.person, 5, 2),
+    marjorie: near(start.marjorie),
     joan: near(pois.church, 22, -14),
     pippa: near(pois.church, -12, -8),
     desmond: near(pois.church, -18, 22),

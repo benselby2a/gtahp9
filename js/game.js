@@ -46,7 +46,7 @@ export function createGame(map, save = fresh()) {
   const dodgems = createFair(world, cars);
   parkServices(world, cars, [['van', 'police', THE_POLICE]]);      // last, so that the others keep their numbers
   const game = { world, start, person, cars, car: null, ride: null, time: 0, repairs: [], events: [], all: cars,
-    traffic: createTraffic(world), trains: createTrains(map), carriages: [], queue: [], loose: createLoose(), clock: SOLO_START, clockOffset: null, want: undefined, wantFolk: undefined };
+    traffic: createTraffic(world), trains: createTrains(map), carriages: [], tour: null, queue: [], loose: createLoose(), clock: SOLO_START, clockOffset: null, want: undefined, wantFolk: undefined };
   game.folk = createFolk(world);
   game.cats = createCats(world, cars.slice(1), game.folk.ground.quiet);
   game.puddles = createPuddles(world);
@@ -66,6 +66,7 @@ function players(game) {
 }
 function trafficContext(game, now) {
   const where = players(game);
+  if (game.tour) where[0] = spot(game.tour);
   const people = [...(game.share?.peers.values() || [])].filter(p => p.shown && p.foot).map(p => ({ ...p.person, person: true }));
   if (!game.car && !game.ride) people.push({ x: game.person.x, y: game.person.y, lv: game.person.lv, person: true });
   // drivers stop for anybody crossing
@@ -75,7 +76,7 @@ function trafficContext(game, now) {
 const everything = game => [...game.cars, ...game.traffic.active()];
 
 function folkContext(game, now) {
-  const id = game.share?.id || 1, p = game.car || game.person;
+  const id = game.share?.id || 1, p = game.tour || game.car || game.person;
   const who = (id, o, foot) => ({ id, x: o.x, y: o.y, lv: o.lv, foot, speed: Math.hypot(o.vx, o.vy), a: o.a, len: o.spec?.len, wid: o.spec?.wid });
   const players = [{ ...who(id, p, !game.car && !game.ride), open: !!game.chase }];
   for (const q of game.share?.peers.values() || []) {
@@ -110,6 +111,21 @@ function shoved(game) {
   }
 }
 
+/** Behind the menus: the traffic and people, and nothing else, where the camera is (game.tour). */
+export function stepStreets(game, dt) {
+  game.all = everything(game);
+  game.traffic.step(trafficContext(game, performance.now()), dt, game.events);
+  game.folk.step(folkContext(game, performance.now()), dt, game.events);
+  game.events.length = 0;
+}
+/** The camera has gone somewhere else, or come back to you: the traffic and people that are yours to look after go too. */
+export function moveStreets(game) {
+  const id = game.share?.id || 1, mine = o => !o.off && !o.remote && (!o.owner || o.owner === id);
+  for (const c of game.traffic.active()) if (mine(c) && !c.unit && c.driver === 'ai' && !c.ai.taken) game.traffic.remove(c);
+  for (const w of game.folk.active()) if (mine(w) && !w.thug) game.folk.remove(w);
+  startTraffic(game);
+}
+
 /** Fill the streets before the first look at them. */
 export function startTraffic(game) {
   game.all = everything(game);
@@ -141,37 +157,26 @@ export function addPoliceStation(world) {
   pois.police = { n: UI.policeStation, x: best.x, y: best.y, door: doorstep(world, best.b.p) };
 }
 
-/** Outside Vinny & Ted: a hatchback at the kerb and you on the pavement beside it. */
+// metres from the middle of the car park, where you stand: how far ahead and to the right
+const STAGE = { car: [7, -1.2], marjorie: [5.5, 3.6] };
+/** In the car park outside Vinny & Ted, facing the street: your hatchback ahead of you, pointing out, and Marjorie beside it. */
 export function findStart(world) {
-  const pub = world.map.buildings.find(b => b.n === START_NAME || (b.s && b.s[0] === START_NAME));
-  let x = 0, y = 0;
-  if (pub) {
-    for (let i = 0; i < pub.p.length; i += 2) { x += pub.p[i]; y += pub.p[i + 1]; }
-    x /= pub.p.length / 2; y /= pub.p.length / 2;
+  const middle = p => { let x = 0, y = 0; for (let i = 0; i < p.length; i += 2) { x += p[i] * 2 / p.length; y += p[i + 1] * 2 / p.length; } return { x, y }; };
+  const pub = middle(world.map.buildings.find(b => b.n === START_NAME || (b.s && b.s[0] === START_NAME)).p);
+  const away = p => { const m = middle(p); return Math.hypot(m.x - pub.x, m.y - pub.y); };
+  const lot = middle(world.map.areas.filter(a => a.k === 'park_lot').map(a => a.p).sort((a, b) => away(a) - away(b)).find(p => away(p) > 0));
+  // the lane through it, and which way along that is the nearest real street
+  let lane = null, street = null;
+  for (const s of world.roads.near(lot.x, lot.y, 60)) {
+    if (s.lv || Math.hypot(s.bx - s.ax, s.by - s.ay) < 5) continue;
+    const n = { s, ...nearSeg(lot.x, lot.y, s.ax, s.ay, s.bx, s.by) };
+    if (s.e.t === 'service') { if (!lane || n.d < lane.d) lane = n; } else if (MAIN.has(s.e.t) && s.e.o && (!street || n.d < street.d)) street = n;
   }
-  let best = null;
-  for (const s of world.roads.near(x, y, 60)) {
-    if (s.lv || s.e.t === 'track' || Math.hypot(s.bx - s.ax, s.by - s.ay) < 5) continue;
-    const n = nearSeg(x, y, s.ax, s.ay, s.bx, s.by);
-    if (!best || n.d < best.n.d) best = { s, n };
-  }
-  const { s } = best;
-  let t = Math.max(0.15, Math.min(0.85, best.n.t));
-  const len = Math.hypot(s.bx - s.ax, s.by - s.ay), ux = (s.bx - s.ax) / len, uy = (s.by - s.ay) / len;
-  let px = s.ax + (s.bx - s.ax) * t, py = s.ay + (s.by - s.ay) * t;
-  const side = Math.sign((x - px) * -uy + (y - py) * ux) || 1;
-  const nx = -uy * side, ny = ux * side;                  // towards the pub
-  const carOff = s.w / 2 - TYPES.hatch.wid / 2 - 0.1;
-  let personOff = s.w / 2 + 1.2;
-  while (personOff > s.w / 2 + 0.2 && buildingAt(world, px + nx * (personOff + 0.5), py + ny * (personOff + 0.5))) personOff -= 0.2;
-  // on a lane, pointing towards the street it comes off; on a street, keeping left
-  const lane = t => t === 'service' || t === 'track', street = n => world.graph[n].some(l => !lane(l.e.t));
-  const out = lane(s.e.t) && street(s.e.a) !== street(s.e.b);
-  const a = Math.atan2(uy, ux) + ((out ? street(s.e.a) : side > 0) ? Math.PI : 0);
-  return {
-    car: { x: px + nx * carOff, y: py + ny * carOff, a: Math.atan2(Math.sin(a), Math.cos(a)) },
-    person: { x: px + nx * personOff, y: py + ny * personOff, a: Math.atan2(-ny, -nx) },
-  };
+  const { s } = lane, len = Math.hypot(s.bx - s.ax, s.by - s.ay);
+  let ux = (s.bx - s.ax) / len, uy = (s.by - s.ay) / len;
+  if (ux * (street.x - lane.x) + uy * (street.y - lane.y) < 0) { ux = -ux; uy = -uy; }
+  const a = Math.atan2(uy, ux), at = ([ahead, right]) => ({ x: lane.x + ux * ahead - uy * right, y: lane.y + uy * ahead + ux * right });
+  return { car: { ...at(STAGE.car), a }, person: { x: lane.x, y: lane.y, a }, marjorie: at(STAGE.marjorie) };
 }
 
 // A few cars of every kind, left around town. The same for everyone.

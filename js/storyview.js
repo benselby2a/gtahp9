@@ -111,19 +111,21 @@ export function createStoryView(scene, game) {
     scene.add(m);
     return m;
   });
-  // real shops have their own fascias: a small board marks the spot. Only the stall is built
+  // real shops have their own fascias: a small board marks the spot, on the side away from the road and facing it. Only the stall is built
   const marked = (at, text, width, style, stall = null) => {
     const sign = signModel(text, width, style);
-    sign.position.set(at.x, 3.2, at.y);
-    sign.material.depthTest = false;      // a marker: never hidden behind a tree
-    sign.renderOrder = 5;
+    let road = null;
+    for (const s of game.world.roads.near(at.x, at.y, 40)) { const n = nearSeg(at.x, at.y, s.ax, s.ay, s.bx, s.by); if (!road || n.d < road.d) road = n; }
+    const a = road ? Math.atan2(road.y - at.y, road.x - at.x) : Math.PI / 2, back = stall ? 0 : 1.3;
+    sign.position.x = at.x - Math.cos(a) * back + (stall ? 1.4 : 0); sign.position.z = at.y - Math.sin(a) * back;
+    sign.rotation.y = Math.PI / 2 - a;
     sign.visible = false;
     scene.add(sign);
     stall?.position.set(at.x - 1.4, 0, at.y);
     return { at, stall, sign };
   };
-  const stalls = story.places.shops.map(at => at.kind === 'quiet' ? marked(at, SHOP_UI.quietSign, 2.4, 'closed', mesh('stall')) : marked(at, SHOP_UI.sign, 2.4, 'closed'));
-  const garages = story.places.garages.map(at => marked(at, `${at.name} · ${CAR_UI.sign}`, 6, 'road'));
+  const stalls = story.places.shops.map(at => at.kind === 'quiet' ? marked(at, SHOP_UI.quietSign, 1.6, 'closed', mesh('stall')) : marked(at, SHOP_UI.sign, 1.6, 'closed'));
+  const garages = story.places.garages.map(at => marked(at, `${at.name} · ${CAR_UI.sign}`, 3.6, 'road'));
   const catMesh = mesh('cat', () => catShape(0x2a2226));
 
   const gnomes = story.places.gnomes.map(g => {
@@ -153,10 +155,9 @@ export function createStoryView(scene, game) {
       }
     }), material);
     rail.position.set(x, 0, y);
-    const sign = signModel(FAIR_SIGN, 9, 'closed');
-    sign.position.set(x, 3.2, y + r + 1.5);
+    const sign = signModel(FAIR_SIGN, 5, 'closed');
+    sign.position.x = x; sign.position.z = y + r + 1.5;
     fair.add(floor, rail, sign);
-    fair.userData.sign = sign;
     fair.visible = false;
     scene.add(fair);
   }
@@ -298,12 +299,10 @@ export function createStoryView(scene, game) {
     for (const s of [...stalls, ...garages]) {
       s.sign.visible = near(s.at, view);
       if (s.stall) s.stall.visible = s.sign.visible;
-      s.sign.rotation.z = view.yaw;
     }
     gnomes.forEach((m, i) => { m.visible = !(story.save.gnomes & (1 << i)) && near(story.places.gnomes[i], view, 60); });
     drawDogs(view);
     fair.visible = game.fair.on;
-    fair.userData.sign.rotation.z = view.yaw;
   }
 
   return { draw, speakers: () => chat };

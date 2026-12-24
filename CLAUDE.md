@@ -102,7 +102,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/voices.js` | people saying their lines aloud, with the device's own voices: who sounds like what |
 | `js/clockface.js` | the clock on the map: the time in the game |
 | `js/keyhints.js` | the key in brackets on each button, on a computer |
-| `js/fair.js`, `js/characters.js`, `js/save.js` | Charter Fair and dodgems; what a character can look like, and traits; saving and save codes |
+| `js/fair.js`, `js/characters.js`, `js/save.js` | Charter Fair and dodgems; what a character can look like; saving and save codes |
 | `js/storyview.js`, `js/storyhud.js` | cast, markers and props; goal bar, talk card, title choices |
 | `js/pavements.js`, `js/townsfolk.js` | where people walk; pedestrians, chats and reactions |
 | `js/crowd.js` | people take up room: you can't walk through anybody |

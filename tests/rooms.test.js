@@ -3,6 +3,7 @@ import { createGame, stepGame, getInOrOut } from '../js/game.js';
 import { createShare } from '../js/share.js';
 import { pack, unpack, cleanName, makeCode, validCode } from '../js/protocol.js';
 import { rng } from '../js/util.js';
+import { beside } from './roomkit.js';
 
 test('an update survives the trip, and rubbish is refused', () => {
   const car = { i: 7, x: -120.5, y: 33.25, a: -2.5, vx: 12.34, vy: -3, w: 1.2, lv: 1 };
@@ -25,6 +26,7 @@ function pair() {
   const cars = new Map();
   const players = [1, 2].map(id => {
     const game = createGame(MAP);
+    Object.assign(game.person, beside(game));
     const p = { id, game, input: {} };
     p.share = game.share = createShare(game, data => {
       if (typeof data !== 'string') {

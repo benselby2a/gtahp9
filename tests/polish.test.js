@@ -283,11 +283,11 @@ test('music: the right sort for what you are doing, a file for each song, and no
   assert.equal(moodOf(game({ car: { type: 'hatch' } }, 5), 'paused'), null);
   for (const list of Object.values(MOODS)) for (const name of list) assert.ok(SONGS[name] && readFileSync(`music/${name}.mp3`).length > 1e5, name);
   const calm = settle();
-  assert.equal(calm('drive', 1), null);
-  assert.equal(calm(null, 1), null);
-  assert.equal(calm('drive', 1), null);
-  assert.equal(calm('drive', 1), 'drive');
-  assert.equal(calm(null, 1), 'drive');
+  assert.equal(calm('drive', 0.7), null);
+  assert.equal(calm(null, 0.7), null);
+  assert.equal(calm('drive', 0.7), null);
+  assert.equal(calm('drive', 0.7), 'drive');
+  assert.equal(calm(null, 0.7), 'drive');
   assert.equal(calm('drive', 1), 'drive');
   assert.equal(settle()('title', 0), 'title');      // at once
 });

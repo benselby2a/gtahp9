@@ -44,7 +44,7 @@ function noDrawing() {
 /** The first game asks you to make a character. */
 async function choose(page, name) {
   await page.fill('#select input', name);
-  await page.click('#select .traits button:nth-child(2)');
+  await page.click('#select [data-part=hair] .next');
   await page.click('#select .go');
 }
 const ready = async page => { await page.click('#tap', { timeout: 60000 }); await page.waitForSelector('#play:not([hidden])'); };
@@ -257,7 +257,7 @@ try {
   await solo.click('#sure button:not(.second)');
   assert.equal(await solo.isVisible('#sure'), false);      // out of the way of the character screen
   assert.equal(await solo.inputValue('#select input'), 'Solo');
-  assert.equal(await solo.getAttribute('#select .traits button:nth-child(2)', 'aria-pressed'), 'true');
+  assert.equal(await solo.textContent('#select [data-part=hair] .now'), 'Spiky');
   await friends(await player('Lone', base), 'Lone');
 
   assert.deepEqual(errors, []);

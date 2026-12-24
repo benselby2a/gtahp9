@@ -5,9 +5,9 @@ import { cleanName } from './protocol.js';
 /** taught: whether you have done, or skipped, the job that shows you the controls.
     made: whether a character has been made yet. hair to legs, and dye (hair colour), are places in the lists in characters.js. */
 export const fresh = () => ({ name: '', trait: 0, hair: 0, skin: 2, top: 0, legs: 0, made: 0, money: 200, done: 0, gnomes: 0, dog: 0, jobs: 0, taught: 0, dye: 0 });
-const LIMITS = { trait: 3, hair: 9, skin: 9, top: 9, legs: 9, made: 1, money: 9999999, done: 63, gnomes: 2 ** 25 - 1, dog: 1, jobs: 99999, taught: 1, dye: 9 };      // the order in a code: only ever add to the end
+const LIMITS = { trait: 0, hair: 9, skin: 9, top: 9, legs: 9, made: 1, money: 9999999, done: 63, gnomes: 2 ** 25 - 1, dog: 1, jobs: 99999, taught: 1, dye: 9 };      // the order in a code: only ever add to the end. trait is always 0: characters had one once, and codes still have its place
 const KEYS = Object.keys(LIMITS);
-// codes from before you could make a character. who was one of four, each with one of the traits
+// codes from before you could make a character. who was one of four
 const OLD_KEYS = ['who', 'money', 'done', 'gnomes', 'dog', 'jobs', 'picked'];
 const PREFIX = 'BKS';
 
@@ -37,7 +37,7 @@ export function decode(code) {
 }
 
 export function clean(data) {
-  const save = fresh(), from = { ...data, trait: data?.trait ?? data?.who };
+  const save = fresh(), from = { ...data };
   for (const k of KEYS) if (Number.isFinite(from[k])) save[k] = Math.max(0, Math.min(LIMITS[k], Math.round(from[k])));
   save.name = cleanName(typeof from.name === 'string' ? from.name : '');
   if (!save.name) save.made = 0;

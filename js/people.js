@@ -22,7 +22,7 @@ export function stepPerson(world, p, control, cars, dt) {
   if (len > 1) { mx /= len; my /= len; }
   const going = Math.hypot(p.vx, p.vy), back = going > 0.5 && len > 0.1 && (p.vx * mx + p.vy * my) < 0;
   p.run = control.sprint && len > 0.1 ? Math.min(1, (p.run || 0) + dt / WALK.gather) : 0;
-  const max = (WALK.speed + (WALK.sprint - WALK.speed) * p.run) * (p.pace || 1);
+  const max = (WALK.speed + (WALK.sprint - WALK.speed) * p.run);
   const k = Math.min(1, (len < 0.1 ? (going > 5 ? WALK.skid : WALK.stop) : back ? WALK.turn : WALK.start) * dt);
   p.vx += (mx * max - p.vx) * k;
   p.vy += (my * max - p.vy) * k;

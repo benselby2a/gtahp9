@@ -85,7 +85,7 @@ function drive(world, c, control, dt) {
   if (control.handbrake) f -= Math.sign(f) * Math.min(Math.abs(f), 7 * dt);
 
   const mine = c.driver === 'player';
-  const grip = control.handbrake ? s.slide : c.driver ? s.grip * (c.grip || 1) * (soft ? 0.6 : 1) * (mine ? HANDLING.grip : 1) : 4;
+  const grip = control.handbrake ? s.slide : c.driver ? s.grip * (soft ? 0.6 : 1) * (mine ? HANDLING.grip : 1) : 4;
   side *= Math.exp(-grip * dt);
 
   let steer = control.steer || 0;

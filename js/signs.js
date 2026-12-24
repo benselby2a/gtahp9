@@ -37,7 +37,8 @@ export function createSigns(scene, world) {
           s.mesh = s.shop.mesh;
         } else {
           s.mesh = signModel(s.text, s.width, s.style);
-          s.mesh.position.set(s.x, s.h, s.y);
+          s.mesh.position.x = s.x; s.mesh.position.z = s.y;
+          s.mesh.rotation.y = s.turn;
         }
         scene.add(s.mesh);
       } else if (s.mesh && d > reach * 1.4) {
@@ -46,27 +47,19 @@ export function createSigns(scene, world) {
         else { s.mesh.material.map.dispose(); s.mesh.material.dispose(); s.mesh.geometry.dispose(); }
         s.mesh = s.shop = null;
       }
-      // closed-road boards turn to be read; fascias stay fixed to their buildings
-      if (s.mesh && s.plate) setPlate(s, view.chase);
+      // what stands in the ground is upright and stays put; fascias lean out a little to be read from above
+      if (s.mesh && s.plate) setPlate(s);
       if (s.shop?.lie) s.shop.lie(view.chase);
-      if (!s.mesh || s.shop) continue;
-      const up = view.chase;
-      s.mesh.rotation.set(up ? 0 : -Math.PI / 2, up ? view.yaw : 0, up ? 0 : view.yaw);
-      s.mesh.scale.setScalar(up ? 0.6 : 1);
-      s.mesh.position.y = up ? 1 + s.mesh.userData.height * 0.3 : s.h;
-      s.mesh.userData.posts.visible = up;
     }
   };
 }
 
-const LEAN = 0.85;      // radians a plate leans back from upright, to be read from above
-/** A name plate never turns: it stands along its road on two legs, and from above it is bigger and leans back. */
-function setPlate(s, up) {
+/** A name plate never turns: it stands along its road on two legs. */
+function setPlate(s) {
   // three.js faces a board along +z, so a way of a on the map is a turn of 90 degrees less a
-  s.mesh.rotation.set(up ? 0 : -LEAN, Math.PI / 2 - s.a, 0, 'YXZ');
-  s.mesh.position.set(s.x, up ? 1.15 : 1.3, s.y);
-  s.mesh.scale.setScalar(up ? 1.25 : 1.8);
-  s.shop.legs(up ? 0 : LEAN);
+  s.mesh.rotation.set(0, Math.PI / 2 - s.a, 0);
+  s.mesh.position.set(s.x, 1.15, s.y);
+  s.mesh.scale.setScalar(1.25);
 }
 
 // ---------------------------------------------------------------- where the writing goes
@@ -86,7 +79,7 @@ function makeSigns(world) {
     });
   });
   map.closures.forEach(([x, y, a], i) => {
-    out.push({ text: ROAD_CLOSED[i % ROAD_CLOSED.length], x: x - Math.cos(a) * 6, y: y - Math.sin(a) * 6, h: 2.2, width: 7, style: 'closed' });
+    out.push({ text: ROAD_CLOSED[i % ROAD_CLOSED.length], x: x - Math.cos(a) * 6, y: y - Math.sin(a) * 6, turn: Math.atan2(-Math.cos(a), -Math.sin(a)), width: 4.2, style: 'closed' });
   });
   return out.concat([...world.plates, ...stationBoards(world)].map(p => ({ ...p, plate: true })));
 }

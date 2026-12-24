@@ -9,6 +9,7 @@ import { DOWN } from './reactions.js';
 export const CROWD = {
   apart: 0.8,           // metres between the middles of two people
   most: 0.15,           // furthest anybody is moved in one step, so that nobody jumps
+  round: 0.5,           // how much of that is sideways, between two of them
   give: 0.9,            // m/s that somebody being leaned on gives way at
 };
 
@@ -39,8 +40,35 @@ function standing(game, p) {
   return out;
 }
 
+/** Nobody stands inside anybody else: passers-by, those fighting or after you, police on foot and the cast. */
+function spread(game) {
+  const all = [];
+  for (const w of game.folk.list) if (!w.off && w.state !== DOWN && !(w.rise > 0) && !w.leap && !w.fly) all.push({ o: w, fixed: w.remote || w.slot === GOOSE });
+  for (const f of game.trouble.units.feet) if (f.kind !== 'dog' && !(f.down > 0)) all.push({ o: f });
+  for (const at of Object.values(game.story.places.haunts)) all.push({ o: at, fixed: true });
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      const a = all[i], b = all[j];
+      if (a.fixed && b.fixed) continue;
+      let dx = a.o.x - b.o.x, dy = a.o.y - b.o.y;
+      if (Math.abs(dx) >= CROWD.apart || Math.abs(dy) >= CROWD.apart) continue;
+      let d = Math.hypot(dx, dy);
+      if (d >= CROWD.apart) continue;
+      if (d < 0.01) { dx = Math.cos(i); dy = Math.sin(i); d = 1; }
+      const nx = dx / d, ny = dy / d, deep = Math.min(CROWD.most, CROWD.apart - Math.hypot(a.o.x - b.o.x, a.o.y - b.o.y)) / (a.fixed || b.fixed ? 1 : 2);
+      // each keeps to the same hand, so that two who meet head on go round each other
+      for (const [w, way] of [[a, 1], [b, -1]]) {
+        if (w.fixed) continue;
+        w.o.x += (nx - ny * CROWD.round) * deep * way; w.o.y += (ny + nx * CROWD.round) * deep * way;
+        pushOut(game.world, w.o, game.all);
+      }
+    }
+  }
+}
+
 /** Call once everybody has moved. */
 export function keepApart(game, dt) {
+  spread(game);
   const p = game.person;
   if (game.car || game.ride) return;
   const was = { x: p.x, y: p.y };

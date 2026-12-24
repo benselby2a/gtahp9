@@ -120,6 +120,16 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
     far.textContent = STORY_UI.metres.replace('{n}', Math.round(d / 5) * 5);
   }
 
+  /** A new instruction jumps out at you; style.css only does it for the tutorial's. */
+  let told = '';
+  function fresh() {
+    if (words.textContent === told) return;
+    told = words.textContent;
+    goal.classList.remove('new');
+    void goal.offsetWidth;      // so that it starts again
+    goal.classList.add('new');
+  }
+
   function update(dt) {
     const sport = game.modes.on ? modeGoal(game) : null;
     const state = story.state, step = sport ? null : story.step, near = story.nearCast();
@@ -167,6 +177,7 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
       if (key !== shown) { shown = key; words.textContent = full; clock.textContent = note; }
       point(story.targets().length ? null : guide);
     }
+    fresh();
     // keep what you have, now and then
     if ((since += dt) > 1) {
       since = 0;

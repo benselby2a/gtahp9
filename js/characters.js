@@ -1,4 +1,4 @@
-// The character you make: ten each of hairstyle, hair colour, skin, top and trousers, and one trait. Kept as
+// The character you make: ten each of hairstyle, hair colour, skin, top and trousers. Kept as
 // numbers, so that a save, a code and a friend's game all need only a few.
 
 export const HAIR = ['short', 'spiky', 'curly', 'mohawk', 'bob', 'long', 'bun', 'ponytail', 'pigtails', 'bald'];
@@ -9,13 +9,6 @@ export const TOPS = [0xe8603c, 0xd63a3a, 0xf2c13c, 0x39a06a, 0x2aa7a0, 0x2f6fd0,
 export const TROUSERS = [0x34405c, 0x4f78b0, 0x2a2a30, 0x74747e, 0x6b5a44, 0xc8b088, 0x3f6148, 0x8c3038, 0x6a4a8a, 0xe4e0d6];
 /** The parts of a look, in the order they are sent: each is a place in its list. */
 export const PARTS = { hair: HAIR, dye: DYE, skin: SKIN, top: TOPS, legs: TROUSERS };
-
-// one each, in the order of TRAITS in storytext.js
-const PERKS = [{ pace: 1.2 }, { fade: 1.6 }, { grip: 1.25 }, { tough: 0.6 }];
-const PLAIN = { pace: 1, fade: 1, grip: 1, tough: 1 };
-export const TRAIT_COUNT = PERKS.length;
-/** What a trait is worth. Off in races and cops and robbers, so that those are fair. */
-export const perkOf = (trait, off = false) => ({ ...PLAIN, ...(off ? null : PERKS[trait]) });
 
 /** What a character looks like to figures.js. Sent by others too, so anything odd is the first choice. */
 export function lookOf(c) {

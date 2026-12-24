@@ -182,6 +182,20 @@ test('nobody appears where you could see it, and few walk the main roads', () =>
   }
 });
 
+test('nobody stands inside anybody else, fighting or not', () => {
+  const g = quietGame(), p = g.person;
+  for (const o of g.folk.list) if (!o.off) g.folk.remove(o);
+  const men = [g.folk.villain(1, p.x + 4, p.y, 9, 8), g.folk.villain(1, p.x + 4, p.y, 9, 17)];
+  let worst = 9;
+  for (let i = 0; i < 480; i++) {
+    for (const w of men) react(w, FIGHT, { id: 1, x: p.x, y: p.y });
+    stepGame(g, {}, DT);
+    if (i > 60) worst = Math.min(worst, Math.hypot(men[0].x - men[1].x, men[0].y - men[1].y));
+  }
+  assert.ok(worst > 0.65, `muggers ${worst} apart`);
+  assert.ok(men.every(w => Math.hypot(w.x - p.x, w.y - p.y) < 4), 'kept off you');
+});
+
 test('you can’t walk through anybody, and nobody can pin you', () => {
   const g = quietGame(), p = g.person, w = g.folk.list[0], home = { x: p.x, y: p.y };
   const nearest = o => Math.hypot(o.x - p.x, o.y - p.y);

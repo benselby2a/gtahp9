@@ -1,7 +1,7 @@
 // Start-up and the fixed 60-steps-a-second loop.
 import { watchHeight } from './screen.js';
 import { UI, LOADING, LOAD_STEPS } from './text.js';
-import { createGame, stepGame, getInOrOut, startTraffic, spillLoad, honked } from './game.js';
+import { createGame, stepGame, getInOrOut, startTraffic, spillLoad, honked, stepStreets, moveStreets } from './game.js';
 import { createRenderer, LEVELS } from './render.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
@@ -145,6 +145,9 @@ async function start() {
 
   showKeys();
   const welcome = createWelcome();
+  let hush = 0;
+  const station = document.querySelector('#station');
+  let roaming = false;      // whether the traffic and people have gone with the camera behind the menus
   let playing = false, last = performance.now(), owed = 0;
   // an iPhone leaves sound stopped after you switch away: the next touch brings it back
   for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(type, () => { wakeVoices(); unlock(); }, true);
@@ -176,6 +179,7 @@ async function start() {
     // on your own, you carry on from where you left off
     const where = loadWhere();
     if (!game.share.id) resume(game, where);
+    comeBack();
     // a new game opens with a welcome and the tutorial; a room gets straight on
     const how = game.share.id || lobby.inRoom() || game.story.step ? null : opening(save, where);
     if (how) teach(save.name, how === 'ask');
@@ -194,6 +198,13 @@ async function start() {
       else if (!save.taught) { save.taught = 1; store(save); trouble.say(STORY_UI.skipped, 5); }
     });
   }
+  /** From the streets behind the menus to your own. */
+  function comeBack() {
+    if (!game.tour) return;
+    game.tour = null;
+    if (roaming) moveStreets(game);
+    roaming = false;
+  }
   function toGame() {
     atMenu = false;
     $('title').hidden = true;
@@ -206,6 +217,7 @@ async function start() {
     if (!atMenu) return;
     unlock();
     paused = false;
+    comeBack();
     toGame();
   };
   // where to carry on from, in case the game is closed
@@ -337,7 +349,10 @@ async function start() {
       settings.radio = !settings.radio;
       hearing.radio(settings.radio);
       keep();
-      trouble.say(settings.radio ? RADIO.on : RADIO.off, 3);
+      station.textContent = settings.radio ? RADIO.on : RADIO.off;
+      station.hidden = false;
+      clearTimeout(hush);
+      hush = setTimeout(() => { station.hidden = true; }, 2500);
     } else if (action === 'siren' && game.car) setSiren(game.car, !sirenOn(game.car));
     else if (action === 'horn' && game.car) { hearing.horn(); game.share.horn(); honked(game, game.car.x, game.car.y); }
   }
@@ -357,6 +372,17 @@ async function start() {
     view.view.idle = hushed;
     // behind the menus, a look round the town
     Object.assign(view.view, { touring: !playing || atMenu, tick: dt });
+    if (view.view.cut) {
+      view.view.cut = false;
+      // the streets come alive wherever the camera goes, unless a job or a chase is waiting for you to come back to it
+      if (!playing || !(game.story.step || game.modes.on || game.trouble.wanted.stars || game.share.id)) { roaming = true; moveStreets(game); }
+    }
+    if (atMenu && roaming) {
+      for (owed = Math.min(owed + dt, 5 * STEP); owed >= STEP; owed -= STEP) stepStreets(game, STEP);
+      view.draw(owed / STEP, dt);
+      requestAnimationFrame(frame);
+      return;
+    }
     if (paused || welcome.open) {
       view.draw(owed / STEP, 0);
       requestAnimationFrame(frame);

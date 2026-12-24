@@ -7,7 +7,7 @@ import { startRun, judge, quit, running, stamp, targets } from './missions.js';
 import { speedOf } from './vehicles.js';
 import { healthOf } from './damage.js';
 import { createLesson, LESSON } from './lesson.js';
-import { perkOf, partsOf } from './characters.js';
+import { partsOf } from './characters.js';
 import { drivenBy, rideOf, meOf } from './passengers.js';
 import { rng, SEED } from './util.js';
 import { pushOut } from './people.js';
@@ -147,23 +147,11 @@ export function createStory(game, save) {
     });
   }
 
-  // what your trait is worth
-  let tuned = null;
-  function perks() {
-    const perk = perkOf(save.trait, !!game.modes?.on);
-    game.person.pace = perk.pace;
-    game.trouble.wanted.quick = perk.fade;
-    if (tuned && tuned !== game.car) Object.assign(tuned, { grip: 1, tough: 1 });
-    tuned = game.car;
-    if (tuned) Object.assign(tuned, { grip: perk.grip, tough: perk.tough });
-  }
-
   function update(dt) {
     for (const e of game.events) {
       if (running(state) && (e.type === 'arrested' || e.type === 'hospital')) outRun = state.n;
       if (e.type === 'crash' && e.speed > BUMP && game.car && (e.car === game.car || e.other === game.car)) knocks++;
     }
-    perks();
     hosting = !outranked() && !game.share?.settling(performance.now());
     for (const q of peers()) {
       const theirs = q.note?.s;

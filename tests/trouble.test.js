@@ -1,4 +1,5 @@
 import { test, run, assert, DT, MAP } from './helpers.js';
+import { beside } from './roomkit.js';
 import { createGame, stepGame, startTraffic, getInOrOut } from '../js/game.js';
 import { buildingAt, roadAt, MAIN } from '../js/world.js';
 import { DOWN, FLEE, FIGHT, PHONE } from '../js/reactions.js';
@@ -13,6 +14,7 @@ import { stepCars } from '../js/vehicles.js';
 function game(quiet = true) {
   const g = createGame(MAP);
   startTraffic(g);
+  Object.assign(g.person, beside(g));
   if (quiet) {
     g.want = g.wantFolk = 0;
     g.traffic.clear();
@@ -348,11 +350,6 @@ test('a hard crash costs a car one of its five chunks, and it mends by itself', 
   assert.equal(car.hp, 60, 'not straight away');
   mend(40 / DAMAGE.mend + 2);
   assert.equal(car.hp, 100);
-  car.tough = 0.6;
-  hit(DAMAGE.severe + 2);
-  assert.equal(car.hp, 100, 'a careful owner');
-  hit(30);
-  assert.equal(car.hp, 80);
 });
 
 test('a car left on the road gets a ticket after half a minute', () => {

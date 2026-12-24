@@ -36,19 +36,11 @@ export const STORY_UI = {
   keys: 'T to talk or start a job',
 };
 
-/** In the order of PERKS in characters.js. */
-export const TRAITS = [
-  { name: 'Late for the 7:42', about: 'You run faster.' },
-  { name: 'Friends on the council', about: 'Wanted stars fade sooner.' },
-  { name: 'Born to drive', about: 'Your car grips better.' },
-  { name: 'Careful owner', about: 'It takes a harder crash to damage your car.' },
-];
 /** Making your character. */
 export const MAKER = {
   title: 'Who are you?', edit: 'Change your look', name: 'Your name', needName: 'You’ll need a name first.',
-  hair: 'Hairstyle', dye: 'Hair colour', skin: 'Skin', top: 'Top', legs: 'Trousers', trait: 'Trait',
+  hair: 'Hairstyle', dye: 'Hair colour', skin: 'Skin', top: 'Top', legs: 'Trousers', before: 'Previous', after: 'Next', nth: '{n} of {of}',
   styles: { short: 'Short', spiky: 'Spiky', curly: 'Curly', mohawk: 'Mohawk', bob: 'Bob', long: 'Long', bun: 'Bun', ponytail: 'Ponytail', pigtails: 'Pigtails', bald: 'Bald' },
-  fair: 'Your trait stays until you start a new game. It’s off in races and Cops and robbers.',
   go: 'Start', save: 'Save', back: 'Back',
   newGame: 'New game', sureTitle: 'Start a new game?', newSure: 'This wipes your money, missions and gnomes. There’s no getting them back.', sureYes: 'Wipe it and start again', sureNo: 'Keep my game',
 };

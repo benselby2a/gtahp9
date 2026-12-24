@@ -14,8 +14,9 @@ export const MOODS = {
 export const MUSIC = {
   loud: 0.7,                      // at full volume, against the rest of the sounds
   chased: 2,                      // wanted stars that make it a chase
-  steady: 1.5, after: 6,          // seconds before a change of mood counts; and before a chase is over
-  open: 0.3, in: 2.5, out: 1.8,   // seconds to fade
+  steady: 1, after: 4,          // seconds before a change of mood counts; and before a chase is over
+  open: 0.2, in: 0.6, out: 0.4,   // seconds to fade
+  cut: 0.03,                      // the radio switched off: at once, but without a click
   talk: 0.45,                     // how far it drops while somebody is speaking
 };
 const MODE = { race: 'race', pubs: 'race', trifle: 'race', gnome: 'gnome', parking: 'gnome', getaway: 'getaway', cops: 'chase' };
@@ -45,6 +46,7 @@ export function settle() {
 export function createMusic() {
   const calm = settle(), turns = {}, radio = createRadio(), files = new Map();
   let ctx = null, out = null, set = null, now = null, mood = null;
+  let heard = false, silent = null;      // the radio was on a moment ago; the mood that has no music because you have just switched it off
 
   // browsers only allow sound after a tap or key press; and none of it from behind another window
   const wake = () => {
@@ -92,14 +94,14 @@ export function createMusic() {
       }).catch(() => { song.over = song.failed = true; });      // no signal: no music, until the mood next changes
     return song;
   }
-  function stop(song) {
+  function stop(song, fade = MUSIC.out) {
     song.over = true;
     if (!song.src) return;
     const g = song.gain.gain, t = ctx.currentTime, was = g.value;
     g.cancelScheduledValues(t);
     g.setValueAtTime(was, t);
-    g.linearRampToValueAtTime(0, t + MUSIC.out);
-    song.src.stop(t + MUSIC.out + 0.1);
+    g.linearRampToValueAtTime(0, t + fade);
+    song.src.stop(t + fade + 0.1);
     song.src.onended = () => { song.gain.disconnect(); song.src.buffer = null; };
   }
 
@@ -111,8 +113,12 @@ export function createMusic() {
     const listening = tuned(game, where, settings);
     // the radio has the car to itself, except in a chase, when it is turned down
     set.gain.setTargetAtTime(chased ? RADIO_MIX.chased : RADIO_MIX.loud, ctx.currentTime, 0.4);
-    radio(listening, dt, (name, at) => start(name, set, at), stop);
-    const want = listening && !chased ? null : is;
+    radio(listening, dt, (name, at) => start(name, set, at), song => stop(song, settings.radio ? MUSIC.out : MUSIC.cut));
+    // switched off means quiet: the game's own music waits until something else is going on
+    if (heard && !settings.radio) silent = is;
+    else if (listening || is !== silent) silent = null;
+    heard = listening;
+    const want = (listening || silent) && !chased ? null : is;
     if (want === mood) return;
     mood = want;
     if (now) { stop(now); now = null; }

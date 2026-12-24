@@ -16,13 +16,13 @@ export const healthOf = c => c.hp ?? 100;
 
 export function knock(c, amount) {
   if (c.off || c.remote || c.wreck || c.burning || c.spec.toy) return;
-  c.hp = Math.max(0, healthOf(c) - amount * (c.tough ?? 1));
+  c.hp = Math.max(0, healthOf(c) - amount);
   c.knocked = 0;
   if (c.hp <= 0) c.burning = 0.001;
 }
 
 /** How fast it has to hit something for it to count: heavy ones, and a careful owner's, take more. */
-const hard = c => DAMAGE.severe * Math.min(1.3, Math.max(1, c.spec.mass / 2)) * (2 - (c.tough ?? 1));
+const hard = c => DAMAGE.severe * Math.min(1.3, Math.max(1, c.spec.mass / 2));
 
 /** Crash events from the last step. */
 export function crashes(events) {
@@ -31,7 +31,7 @@ export function crashes(events) {
     for (const c of [e.car, e.other]) {
       if (!c || e.speed < hard(c) || c.bashed > 0) continue;
       c.bashed = DAMAGE.again;
-      knock(c, DAMAGE.chunk / (c.tough ?? 1));      // always the whole chunk
+      knock(c, DAMAGE.chunk);      // always the whole chunk
     }
   }
 }

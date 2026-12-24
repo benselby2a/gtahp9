@@ -1,6 +1,6 @@
 // Words for stage 6: settings, first-time help, the car and the shop.
 
-export const RADIO = { on: 'Middling FM. Not bad, considering.', off: 'Radio off.' };
+export const RADIO = { on: 'Horse and Hound FM. Not bad, considering.', off: 'Radio off.' };
 /** The first button, once the game has loaded. */
 export const FIRST = { touch: 'Tap to play', keys: 'Click to play' };
 
@@ -27,7 +27,7 @@ export const TIPS = [
   'Delivery vans have parcels to drop. Ambulances and fire engines have 999 calls.',
   { touch: 'Somebody in the way? Tap Horn. They may take it badly.', keys: 'Somebody in the way? Press {horn} for the horn. They may take it badly.' },
   { touch: 'Anything with blue lights has a siren. Tap it and traffic pulls over.', keys: 'Anything with blue lights has a siren. Press {siren} and traffic pulls over.' },
-  { touch: 'In a car, tap the radio for Middling FM. Not bad, considering.', keys: 'In a car, press {radio} for Middling FM. Not bad, considering.' },
+  { touch: 'In a car, tap the radio for Horse and Hound FM. Not bad, considering.', keys: 'In a car, press {radio} for Horse and Hound FM. Not bad, considering.' },
   { touch: 'Two people after you? Tap the one you want to aim at.', keys: 'Two people after you? Press {lock} to change who you’re aiming at.' },
   { touch: 'Tap the camera button to drive from behind the car.', keys: 'Press {camera} to drive from behind the car.' },
   'There are 25 gnomes hidden round Beaconsfield. Somebody misses them.',
