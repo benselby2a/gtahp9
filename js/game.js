@@ -268,6 +268,7 @@ export function enterCar(game, c) {
   c.driver = 'player';
   c.owner = null;
   c.remote = false;
+  c.siren = game.modes?.role?.(game.share?.id || 1) === 'police';      // playing cops and robbers, they start with it on
   game.car = c;
   game.ride = null;
 }

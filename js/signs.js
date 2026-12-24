@@ -6,6 +6,7 @@ import { hangSpots } from './buildings.js';
 import { shopSign, hangingSign, namePlate } from './shopsigns.js';
 import { rowOf, keyOf } from './newtown.js';
 import { stationBoards } from './station.js';
+import { policeSign } from './policestyle.js';
 import { MADE_UP, ROAD_CLOSED } from './text.js';
 
 const SIGN_NEAR = 95, HANG_NEAR = 60, PLATE_NEAR = 70;       // metres
@@ -32,7 +33,7 @@ export function createSigns(scene, world) {
           s.shop = namePlate(s.text);
           s.mesh = s.shop.mesh;
         } else if (s.wall) {
-          s.shop = s.hang ? hangingSign(s.text, s.wall, s.h) : shopSign(s.text, s.wall, s.h, s.flat);
+          s.shop = s.hang ? hangingSign(s.text, s.wall, s.h) : s.police ? policeSign(s.wall, s.police) : shopSign(s.text, s.wall, s.h, s.flat);
           s.mesh = s.shop.mesh;
         } else {
           s.mesh = signModel(s.text, s.width, s.style);
@@ -75,10 +76,14 @@ function makeSigns(world) {
     if (b.q) return;
     const [shop, type] = b.s || [], list = MADE_UP[type] || MADE_UP.other, own = b.n && !NOT_A_SIGN.test(b.n) ? b.n : '';
     const names = b.s || own ? [shop || own || list[i % list.length], ...(b.m || []).map(m => m[0])] : [];
-    signSpots(world, b, names.length).forEach((wall, n) => out.push({ text: names[n], x: wall.x, y: wall.y, wall, h: b.h, flat: rowOf(b) && (keyOf(names[n])?.sign || FASCIA[n && rowOf(b) === 'modern' && !keyOf(names[n]) ? 'thirties' : rowOf(b)]) }));
+    signSpots(world, b, names.length).forEach((wall, n) => out.push({ text: names[n], x: wall.x, y: wall.y, wall, h: b.h, police: b.police && b, flat: rowOf(b) && (keyOf(names[n])?.sign || FASCIA[n && rowOf(b) === 'modern' && !keyOf(names[n]) ? 'thirties' : rowOf(b)]) }));
     // one hanging over the pavement for each shop, and for those with no room for more
     const hung = [...(b.s && !rowOf(b) ? names : []), ...(b.u || [])];
-    hangSpots(world, b, hung.length).forEach((wall, n) => out.push({ text: hung[n], x: wall.x, y: wall.y, wall, h: b.h, hang: true }));
+    hangSpots(world, b, hung.length).forEach((wall, n) => {
+      // the police's goes at the end of the wall, clear of the big one
+      if (b.police) wall = { ...wall, x: wall.x - wall.tx * (wall.len / 2 - 0.4), y: wall.y - wall.ty * (wall.len / 2 - 0.4) };
+      out.push({ text: hung[n], x: wall.x, y: wall.y, wall, h: b.h, hang: true });
+    });
   });
   map.closures.forEach(([x, y, a], i) => {
     out.push({ text: ROAD_CLOSED[i % ROAD_CLOSED.length], x: x - Math.cos(a) * 6, y: y - Math.sin(a) * 6, h: 2.2, width: 7, style: 'closed' });

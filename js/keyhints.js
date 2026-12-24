@@ -3,7 +3,7 @@
 import { settings, watch, keyName } from './settings.js';
 
 const FIXED = { pause: 'Esc', closemap: 'Esc', resume: 'Esc', closelobby: 'Esc' };      // these are never changed
-const BOUND = { getin: 'getin', horn: 'horn', repair: 'repair', job: 'job', weapon: 'weapon', camera: 'camera', mapkey: 'map', roomgames: 'games', mapgames: 'games' };
+const BOUND = { getin: 'getin', horn: 'horn', siren: 'siren', repair: 'repair', job: 'job', weapon: 'weapon', camera: 'camera', mapkey: 'map', roomgames: 'games', mapgames: 'games' };
 
 export function showKeys() {
   const put = (id, key) => { document.getElementById(id).dataset.key = key; };

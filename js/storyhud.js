@@ -1,5 +1,7 @@
 // What the story puts on the screen: the job
 // in hand, the card when somebody has something for you, and how each job ends.
+import { speakCard, quiet } from './voices.js';
+import { setSiren } from './units.js';
 import { WELCOME, STORY_UI, CAST, MISSIONS, WHY, ADOPT, GIVE_JOB } from './storytext.js';
 import { store } from './save.js';
 import { rival, COUNTDOWN } from './missions.js';
@@ -42,14 +44,16 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
   quit.addEventListener('click', () => questOf(game) === story ? story.quit() : game.modes.stop());
   let shown = '', kept = '', since = 0, offering = null;
 
-  const close = () => { talk.hidden = true; };
+  const close = () => { if (!talk.hidden) quiet(); talk.hidden = true; };
 
   /** The card from one of the cast. */
   function meet(who) {
     const offers = story.offers(who);
     const card = el('div', 'card');
     card.append(el('h2', '', CAST[who].name));
-    if (!offers.length) card.append(el('p', '', CAST[who].lines[Math.floor(Math.random() * CAST[who].lines.length)]));
+    const line = offers.length ? offers[0].kind === 'adopt' ? ADOPT.brief : MISSIONS[offers[0].id].brief : CAST[who].lines[Math.floor(Math.random() * CAST[who].lines.length)];
+    if (!offers.length) card.append(el('p', '', line));
+    speakCard(who, line);
     for (const o of offers) {
       const block = el('div', 'offer');
       if (o.kind === 'adopt') block.append(el('p', '', ADOPT.brief), button(STORY_UI.adopt, () => { story.accept(o); close(); }));
@@ -71,7 +75,7 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
   function startJob() {
     const near = story.nearCast();
     if (near) meet(near);
-    else if (offering) story.start(offering.id);
+    else if (offering) { story.start(offering.id); setSiren(game.car, true); }      // off to an emergency, if it has one
   }
 
   function event(e) {

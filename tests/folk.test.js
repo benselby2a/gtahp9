@@ -231,6 +231,22 @@ test('a horn: some answer, the cross ones stop and face you, and hardly anybody 
   assert.ok(came > 0 && came < heard * 0.05, `${came} of ${heard} came`);
 });
 
+test('a police car turning up gets a remark about the rozzers', () => {
+  const game = quietGame(), folk = game.folk, id = 1, law = createCar('police', 0, 0, 0);
+  law.driver = 'ai';
+  let said = 0;
+  for (let n = 0; n < 60; n++) {
+    const w = folk.active().filter(o => !o.dog && o.slot !== GOOSE)[0];
+    if (!w) break;
+    Object.assign(w, { state: 0, cool: 9, shoutCool: 0, sayT: 0, set: 0, fly: null, leap: null });
+    place(law, w.x + 9, w.y);
+    folk.step({ id, me: law, players: [{ id, x: w.x + 9, y: w.y, lv: 0, foot: false, speed: 0 }], cars: [law], loose: { list: [] }, want: 0, spawning: false }, DT);
+    said += folk.active().some(o => o.set === SET.rozzers && o.sayT > 0);
+    for (const o of folk.active()) Object.assign(o, { state: 0, set: 0, sayT: 0 });
+  }
+  assert.ok(said > 0, 'nobody noticed');
+});
+
 test('somebody set off by a horn thumps the car, and gives up when you drive away', () => {
   const p = { id: 1, x: 0, y: 0, a: 0, foot: false, speed: 0, len: 4, wid: 1.8 };
   const w = { x: 8, y: 0, state: 0 };

@@ -12,6 +12,7 @@ import { wingsOf, wingRoof } from './roofs.js';
 import { rowOf, keyOf } from './newtown.js';
 import { ROW_LOOKS, rowWall, shopWindow } from './parades.js';
 import { keyFront } from './keyplaces.js';
+import { POLICE } from './policestyle.js';
 
 const FLAT = [0x8d8a92, 0xa7a29c, 0x77787f, 0xb5aa98];
 const DOORS = [0x2f5f8f, 0x8f2f3a, 0x2f6b4f, 0x333040, 0xe0b23c, 0xf4f1e8];
@@ -132,7 +133,7 @@ function windowsAndFront(out, w, b, eaves, front, style) {
   if (shop && (front || (vinny && w.len > 4))) {
     const colours = vinny ? [VINNY.green, VINNY.cream] : style.awning;
     panel(out.trim, w, 0.25, w.len - 0.25, 2.2, 2.75, 0.1, colours[0]);
-    awning(out.trim, w, 0.35, w.len - 0.35, 2.15, vinny ? 1.7 : 1.35, colours);
+    awning(out.trim, w, 0.35, style.police ? w.len / 2 - 1 : w.len - 0.35, 2.15, vinny ? 1.7 : 1.35, colours);      // the police lean their surfboards on the rest
     for (let k = 0; k <= n; k++) if (vinny || (front && k % 3 === 0)) basket(out.fine, w, Math.max(0.3, Math.min(w.len - 0.3, k * w.len / n)), 2.95);
     if (front) door(out, w, vinny ? VINNY.green : style.door, null);
   } else if (front) door(out, w, style.door, style.porch, style.old);
@@ -171,15 +172,15 @@ export function building(out, world, b, index) {
 function build(out, world, b, index, at, drop) {
   const random = rng(SEED + 7001 + index);
   const pick = list => list[Math.floor(random() * list.length)];
-  const p = b.p, winding = areaOf(p) > 0 ? 1 : -1, size = Math.abs(areaOf(p)), vinny = isVinny(b);
+  const p = b.p, winding = areaOf(p) > 0 ? 1 : -1, size = Math.abs(areaOf(p)), vinny = isVinny(b), police = b.police && POLICE;
   // r, where the laser survey could tell: [0 flat, 1 gabled, 2 hipped; the ridge's direction in degrees; height of the eaves]
   const known = b.r, old = areaKind(p[0], p[1], size) === 'old' && b.k !== 'o', inn = houseOf(b)?.house, flint = b.k === 'c' && old;
   // nothing in the Old Town looks flat-roofed from the street, however far back it goes
   const row = rowOf(b), own = row && ROW_LOOKS[row];
-  let pitched = own ? !own.flat && size < 700 : known ? known[0] > 0 : inn || old || (b.k !== 'r' && b.k !== 'o' && size < 420);
-  const local = styleOf(p[0], p[1], size, index), plain = vinny || 'cog'.includes(b.k || '-');
-  const wall = vinny ? VINNY.wall : own ? own.wall[index % own.wall.length] : inn ? inn.wall : flint ? 0xa39f95 : b.k === 'c' ? 0xc8bda6 : b.k === 'o' ? 0x9a9284 : local.wall;
-  const roof = vinny ? VINNY.roof : own ? own.roof[index % own.roof.length] : inn ? inn.roof : flint ? 0x77746f : b.k === 'c' ? 0x55606e : local.roof;
+  let pitched = police ? false : own ? !own.flat && size < 700 : known ? known[0] > 0 : inn || old || (b.k !== 'r' && b.k !== 'o' && size < 420);
+  const local = styleOf(p[0], p[1], size, index), plain = vinny || police || 'cog'.includes(b.k || '-');
+  const wall = vinny ? VINNY.wall : police ? police.wall : own ? own.wall[index % own.wall.length] : inn ? inn.wall : flint ? 0xa39f95 : b.k === 'c' ? 0xc8bda6 : b.k === 'o' ? 0x9a9284 : local.wall;
+  const roof = vinny ? VINNY.roof : police ? police.roof : own ? own.roof[index % own.roof.length] : inn ? inn.roof : flint ? 0x77746f : b.k === 'c' ? 0x55606e : local.roof;
   const wallKind = own ? own.kind : flint ? KIND.flint : inn ? (inn.brick ? KIND.brick : KIND.render) : plain || local.pale ? KIND.render : KIND.brick;
   const style = {
     timber: inn ? inn.timber : !plain && local.timber && 'wide', hung: !inn && !plain && pitched && local.hung ? shaded(roof, 1.08) : null,
@@ -188,6 +189,7 @@ function build(out, world, b, index, at, drop) {
   };
   if (old || inn) Object.assign(style, { old: size < 95 || random() < 0.35 ? 'cottage' : 'georgian', porch: shaded(roof, 1.1), roof, wall, wallKind, canvas: random() < 0.3, paint: pick(PAINTS) });
   if (inn) Object.assign(style, { inn, dado: inn.dado, door: inn.door, frame: inn.frame || WHITE });
+  if (police) Object.assign(style, { police, old: null, hung: null, timber: null, frame: police.trim, lintel: police.edge, door: police.edge, awning: police.awning, boxes: false, dado: police.trim });
   if (row) Object.assign(style, { row, roof, wall, wallKind, hung: null, timber: null });
   // the ridge runs along the longest wall
   let ux = 1, uz = 0, longest = 0;
@@ -251,6 +253,10 @@ function build(out, world, b, index, at, drop) {
         panel(out.fine, w, 0.18, 0.3, 0, eaves - 0.1, 0.12, 0x2b2a30);
       }
     }
+    if (police) {      // bands of pink and turquoise under the roof
+      panel(out.trim, w, 0, len, eaves - 0.3, eaves, 0.06, police.trim);
+      panel(out.trim, w, 0, len, eaves - 0.46, eaves - 0.3, 0.06, police.edge);
+    }
     if (vinny && len > 3) bunting(out.fine, w, eaves);
   }
 
@@ -309,13 +315,15 @@ function roofSlopes(out, p, slopes, top, roof, half) {
 }
 
 function flatRoof(out, p, b, wall, size, random) {
-  const colour = b.k === 'o' ? 0x9a9284 : FLAT[Math.floor(random() * FLAT.length)];
+  if (b.police) wall = POLICE.trim;
+  const colour = b.police ? POLICE.roof : b.k === 'o' ? 0x9a9284 : FLAT[Math.floor(random() * FLAT.length)];
   as(KIND.tiles, () => fill(out.walls, p, b.h, colour));
   for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
     const edge = [p[j], p[j + 1], p[i], p[i + 1]];
     ribbon(out.walls, edge, 0.6, b.h + 0.05, wall, 0, false);
     ribbon(out.trim, edge, 0.18, b.h + 0.09, shaded(wall, 1.3), 0, false);
   }
+  if (b.police) return;      // their name is painted across it
   const spot = reach => {
     const i = 2 * Math.floor(random() * (p.length / 2));
     const x = p[i] + (random() - 0.5) * reach, z = p[i + 1] + (random() - 0.5) * reach;

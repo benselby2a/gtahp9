@@ -293,7 +293,7 @@ export function createStoryView(scene, game) {
     }
     stepProps(view);
     const thief = story.lesson.thug;
-    if (thief && !story.lesson.beaten && !(thief.sayT > 0) && time % 5 < 3.5) chat.push({ id: 'thief', text: THIEF[Math.floor(time / 5) % THIEF.length], x: thief.x, y: 2.5, z: thief.y, r: 0.8 });
+    if (thief && !story.lesson.beaten && !(thief.sayT > 0) && time % 5 < 3.5) chat.push({ id: 'thief', sort: 'm', text: THIEF[Math.floor(time / 5) % THIEF.length], x: thief.x, y: 2.5, z: thief.y, r: 0.8 });
     for (const s of [...stalls, ...garages]) {
       s.sign.visible = near(s.at, view);
       if (s.stall) s.stall.visible = s.sign.visible;

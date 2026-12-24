@@ -28,7 +28,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 - Tests print one line when they pass and only the failure when they don't.
 - Keep tests quick: no fixed sleeps where you can wait for a condition, and no drawing that nobody looks at.
 - Take screenshots only when the look has changed, at low resolution. Use `tools/shot.mjs`; don't write a new harness.
-- Don't start helper agents.
+- Farm work out (the user asked, 2026-12-24): they send requests as they come, you decide who does what. Give independent parts, in separate files, to subagents at once; do small jobs, and any touching the same files, yourself. Tell each agent which files are its own, and not to commit. You check, test, merge and report.
 
 ## Files
 | File | Job |
@@ -83,6 +83,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/landmarks.js` | Town Hall, Bekonscot, film school, Vinny & Ted |
 | `js/roads.js`, `js/traffic.js`, `js/drivers.js` | traffic lanes; driving, queuing, giving way; tempers and delivery drops |
 | `js/trouble.js`, `js/wanted.js` | health, arrest, hospital, money, tickets; the wanted level |
+| `js/policestyle.js` | the beach-patrol look of the police station and its cars: pink lettering, tower, palms, cones |
 | `js/police.js`, `js/rescue.js`, `js/units.js`, `js/pilot.js` | wardens to helicopter; ambulance and fire engine; their slots and crews; driving them |
 | `js/weapons.js`, `js/reactions.js`, `js/damage.js` | fists and weapons; how people take being hit; dents to bang |
 | `js/lockon.js`, `js/lockview.js` | who you are aiming at, by itself or tapped; the marker round them |
@@ -96,6 +97,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/partygames.js`, `js/partyview.js` | Pass the Gnome, Parking Wars, Getaway Driver, Protect the Trifle: their rules and numbers; the gnome, trifle, spaces and crown |
 | `js/invite.js`, `js/myrooms.js` | the card asking who wants to play a game; rooms kept on this device, with friends and wins |
 | `js/passengers.js` | riding in a friend's car: getting in and out, seats, who is in what |
+| `js/voices.js` | people saying their lines aloud, with the device's own voices: who sounds like what |
 | `js/clockface.js` | the clock on the map: the time in the game |
 | `js/keyhints.js` | the key in brackets on each button, on a computer |
 | `js/fair.js`, `js/characters.js`, `js/save.js` | Charter Fair and dodgems; what a character can look like, and traits; saving and save codes |

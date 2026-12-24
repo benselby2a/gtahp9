@@ -197,7 +197,7 @@ const REMARKS = [
 const ATTACKED = [
   ['I’m sure you didn’t mean that!', 'Sorry! Sorry! I’m leaving!', 'Not the face! I’ve got a wedding!', 'Oh! I’ve only got biscuits!',
     'Please! I’m a member of the National Trust!', 'Could we perhaps talk about this over a coffee?'],
-  ['I’m ringing someone. Right now.', 'That’s it. I’m reporting you.', 'Hello, police? It’s a BAT.', 'This will be in my statement.',
+  ['I’m ringing someone. Right now.', 'That’s it. I’m reporting you.', 'Hello, is that the rozzers? It’s a BAT.', 'This will be in my statement.',
     'Do you know who my solicitor is? He’s very good!', 'I shall be leaving a one-star review!'],
   ['Ooh! Somebody fetch somebody!', 'Did everyone see that? HELP!', 'Help! And bring a camera!', 'Is this for the television?',
     'Is this road rage? I’ve read about this!', 'Wait until the book club hears!'],
@@ -206,20 +206,27 @@ const ATTACKED = [
 ];
 const WITNESS = [
   ['Somebody do something! Not me!', 'I didn’t see anything! I did.', 'Oh dear. Oh dear oh dear.', 'Stop it! Please! If convenient!',
-    'Goodness. Shall we cross over?', 'Don’t stare, Jeremy. Well, quickly then.'],
+    'Goodness. Someone better call the rozzers.', 'Don’t stare, Jeremy. Well, quickly then.'],
   ['I saw that! I’m a witness!', 'Nine nine nine? It’s happening.', 'I’ve got your description!', 'That is not allowed here!',
-    'This would never happen in Penn!', 'Somebody ring the council! Press four!'],
-  ['Desmond! Come and look!', 'Help! Also, what did they do?', 'I’m getting all of this.', 'I can’t look. I’m looking.',
+    'This would never happen in Penn!', 'Right, I’m calling the rozzers!'],
+  ['Desmond! Come and look!', 'Ooh, someone call the rozzers! I’ll film it!', 'I’m getting all of this.', 'I can’t look. I’m looking.',
     'It’s kicking off outside the deli!', 'I’m putting this on the WhatsApp. With photos.'],
-  ['Oi! Leave Brenda alone!', 'Two can play at that!', 'Right. Sleeves up.', 'Pick on somebody my size!',
+  ['Oi! Leave Brenda alone!', 'Never mind the rozzers, I’ll have you!', 'Right. Sleeves up.', 'Pick on somebody my size!',
     'I’m a school governor! Stop that at once!', 'Oi! Not in front of the artisan bread!'],
 ];
 const HELPED = ['Ten out of ten fuss. Thank you.', 'Worse things happen at sea. Do they?', 'I’m fine. Don’t tell my sister.', 'Was that the goose?',
   'Thank you. Is this covered by our private?', 'Bit of a mare, that. Is my phone all right?', 'So kind. I shall write you a proper card.', 'Mustn’t make a fuss. Tell everyone I didn’t.'];
 
+// a police car has turned up
+const ROZZERS = [
+  'Oh look, the rozzers.', 'Ey up, it’s the rozzers.', 'The rozzers! Look natural, Gillian.', 'Rozzers. About time, too.',
+  'What have the rozzers come for now?', 'It’s only the rozzers. Keep walking.', 'I pay for those rozzers, you know.', 'Two rozzers in one week. It’s like London.',
+  'Smile. The rozzers are watching.', 'Is it the rozzers? Is it about the hot tub?', 'Rozzers! Hide the hosepipe!', 'Never see a rozzer when you want one.',
+];
+
 /** Indexed by the set numbers in chatter.js. */
 export const LINES = {
   1: { list: PASSING }, 2: { list: CHATS }, 3: { list: DOGGY }, 4: { list: EXCUSES },
   5: { list: BLOCKED, grouped: true }, 6: { list: PROVOKED, grouped: true }, 7: { list: GOOSE }, 8: { list: SPLASHED }, 9: { list: REMARKS },
-  10: { list: ATTACKED, grouped: true }, 11: { list: WITNESS, grouped: true }, 12: { list: HELPED },
+  10: { list: ATTACKED, grouped: true }, 11: { list: WITNESS, grouped: true }, 12: { list: HELPED }, 13: { list: ROZZERS },
 };

@@ -25,7 +25,7 @@ const packId = id => (id[0] === 't' ? 0x80000000 : id[0] === 'f' ? 0x40000000 : 
 const unpackId = n => n >= 0x80000000 ? 't' + (n - 0x80000000) : n >= 0x40000000 ? 'f' + (n - 0x40000000) : 'b' + n;
 
 /**
- * { kind, to, time, foot, horn, x, y, a, lv, cars: [{ i, x, y, a, vx, vy, w, lv }], smashed: [id],
+ * { kind, to, time, foot, horn, siren, x, y, a, lv, cars: [{ i, x, y, a, vx, vy, w, lv }], smashed: [id],
  *   traffic: [{ slot, owner, epoch, gone, rail, drop, spilled, taken, driven, type, colour, x, y, a, vx, vy, link, s, lat, serial, mood, line }],
  *   folk: [{ slot, owner, epoch, gone, loose, shove, dir, seed, dog, x, y, a, state, path, s, set, line, part, target, dx, dy }] }
  *   note: { } (the story's news, as JSON on the end)
@@ -40,7 +40,7 @@ export function pack(m) {
     + 2 + 1 + feet.length * FOOT + 1 + hits.length * HIT + 1 + shots.length * SHOT));
   view.setUint8(1, m.kind || STATE);
   view.setUint8(2, m.to || 0);
-  view.setUint8(3, (m.foot ? 1 : 0) | (m.horn ? 2 : 0));
+  view.setUint8(3, (m.foot ? 1 : 0) | (m.horn ? 2 : 0) | (m.siren ? 4 : 0));
   view.setUint32(4, m.time >>> 0);
   view.setFloat32(8, m.x); view.setFloat32(12, m.y);
   view.setInt16(16, angle(m.a));
@@ -119,7 +119,7 @@ export function unpack(buffer) {
   try {
     const view = new DataView(buffer);
     const flags = view.getUint8(3);
-    const m = { from: view.getUint8(0), kind: view.getUint8(1), to: view.getUint8(2), foot: !!(flags & 1), horn: !!(flags & 2),
+    const m = { from: view.getUint8(0), kind: view.getUint8(1), to: view.getUint8(2), foot: !!(flags & 1), horn: !!(flags & 2), siren: !!(flags & 4),
       time: view.getUint32(4), x: view.getFloat32(8), y: view.getFloat32(12), a: view.getInt16(16) / 10000, lv: view.getUint8(18), cars: [], smashed: [], traffic: [], folk: [], stars: 0, down: false, feet: [], hits: [], shots: [] };
     if (!Number.isFinite(m.x + m.y)) return null;
     let at = HEAD;

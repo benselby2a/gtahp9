@@ -102,7 +102,7 @@
     <ul id="players"></ul>
   </div>
   <div id="fps" hidden></div>
-  <div id="doors"><button id="horn" data-tap="horn" data-text="horn" hidden></button><button id="getin" data-tap="getin" hidden></button></div>
+  <div id="doors"><button id="job" hidden></button><button id="siren" data-tap="siren" data-text="siren" hidden></button><button id="horn" data-tap="horn" data-text="horn" hidden></button><button id="getin" data-tap="getin" hidden></button></div>
   <button id="repair" data-tap="repair" hidden></button>
   <div id="pedals">
     <button id="brake" data-hold="brake" data-text="brake"></button>
@@ -121,7 +121,6 @@
     <button id="quit"></button>
   </div>
   </div>
-  <button id="job" hidden></button>
   <div id="notice" hidden></div>
   <div id="arms" role="menu" hidden></div>
   <div id="fight">
@@ -165,6 +164,15 @@
     <button id="mainmenu" class="second" data-text="mainMenu"></button>
   </div>
 </div>
+
+<dialog id="sure" aria-labelledby="suretitle" aria-describedby="surewords">
+  <div class="card">
+    <h2 id="suretitle"></h2>
+    <p id="surewords"></p>
+    <button type="button"></button>
+    <button type="button" class="second"></button>
+  </div>
+</dialog>
 
 <div id="title">
   <div class="card">

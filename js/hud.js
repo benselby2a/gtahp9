@@ -11,6 +11,7 @@ import { atShop, atGarage, repairCost } from './shop.js';
 import { healthOf, DAMAGE } from './damage.js';
 import { clamp } from './util.js';
 import { speedOf } from './vehicles.js';
+import { hasSiren, sirenOn } from './units.js';
 import { SHOP_UI, CAR_UI, SETTINGS_UI } from './noticetext.js';
 import { carInReach } from './game.js';
 import { meOf, rideInReach } from './passengers.js';
@@ -81,7 +82,7 @@ export function createHud(game, guide = () => null) {
     }
   }
   const picture = drawMap(game.world.map);
-  const mini = $('mini'), big = $('bigmap'), bigCanvas = $('bigcanvas'), street = $('street'), button = $('getin'), hooter = $('horn');
+  const mini = $('mini'), big = $('bigmap'), bigCanvas = $('bigcanvas'), street = $('street'), button = $('getin'), hooter = $('horn'), siren = $('siren');
   const dash = $('dash'), mph = $('mph'), carState = $('carstate'), chunks = [...$('carhp').children], fix = $('repair');
   let dashed = '';
   /** Speed and damage, and the garage's offer when you have stopped there with something to mend. */
@@ -318,6 +319,8 @@ export function createHud(game, guide = () => null) {
       const inside = game.car || game.ride, own = !inside && !talk && !shop && carInReach(game), can = inside ? !game.modes.fixed : talk || shop || own || rideInReach(game);
       button.hidden = !can;
       hooter.hidden = !game.car;
+      siren.hidden = !hasSiren(game.car);
+      if (!siren.hidden) siren.setAttribute('aria-pressed', sirenOn(game.car));
       if (can) button.textContent = inside ? UI.getOut : talk ? STORY_UI.talk : shop ? SHOP_UI.button : own ? UI.getIn : UI.rideAlong;
       timer -= dt;
       plan(dt);

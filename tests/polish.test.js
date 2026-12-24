@@ -1,3 +1,6 @@
+import { sortVoices, voiceOf, aloud } from '../js/voices.js';
+import { sirenOn, setSiren } from '../js/units.js';
+import { pack, unpack } from '../js/protocol.js';
 import { createQuality } from '../js/quality.js';
 import { fullHeight } from '../js/screen.js';
 import { MODE_UI } from '../js/text.js';
@@ -248,6 +251,34 @@ test('the maps mark who has a mission, each race and the games', () => {
   const givers = Object.keys(g.story.places.haunts).filter(who => g.story.offers(who).some(o => o.kind !== 'mission'));
   assert.equal(kinds().filter(k => k === 'job').length, givers.length);
   assert.ok(givers.length >= jobs);
+});
+
+test('voices: everybody keeps one of their own, British ones first, and nobody reads out a honk', () => {
+  const v = (name, lang, localService = true) => ({ name, lang, localService, voiceURI: name });
+  const list = sortVoices([v('Samantha', 'en-US'), v('Zarvox', 'en-US'), v('Anna', 'de-DE'), v('Kate', 'en-GB'), v('Daniel', 'en_GB')]);
+  assert.deepEqual(list.map(o => o.name), ['Daniel', 'Kate', 'Samantha']);
+  assert.equal(voiceOf('marjorie', list).voice.name, 'Kate');
+  assert.equal(voiceOf('walter', list).voice.name, 'Daniel');
+  assert.equal(voiceOf('w3', list, 'f', { f: 'Samantha', m: 'Daniel' }).voice.name, 'Samantha');
+  assert.equal(voiceOf('w3', list, 'm', { f: 'Samantha' }).voice.name, 'Daniel');
+  assert.equal(voiceOf('w3', []).voice, null);
+  const all = Array.from({ length: 30 }, (_, i) => voiceOf('w' + i, list));
+  assert.ok(new Set(all.map(o => o.pitch)).size > 20 && all.every(o => o.pitch >= 0.65 && o.pitch <= 1.4));
+  assert.deepEqual(voiceOf('w3', list), voiceOf('w3', list));
+  assert.equal(aloud('HONK.'), ''); assert.equal(aloud('Hissssss.'), ''); assert.equal(aloud('Right. *slaps thighs* Better be off.'), 'Right.  Better be off.');
+});
+
+test('the siren has a switch, in a parked police car and in one taken from the police, and friends hear of it', () => {
+  const g = createGame(MAP), car = g.cars.find(c => c.type === 'police');
+  enterCar(g, car);
+  assert.ok(!sirenOn(car));
+  setSiren(car, true); assert.ok(sirenOn(car));
+  car.driver = null; assert.ok(!sirenOn(car));
+  const taken = { type: 'fire', driver: 'player', ai: { line: 3 } };
+  setSiren(taken, false); assert.ok(!sirenOn(taken) && taken.ai.line === 2);
+  const hatch = { type: 'hatch', driver: 'player' };
+  setSiren(hatch, true); assert.ok(!sirenOn(hatch));
+  assert.ok(unpack(pack({ time: 0, x: 0, y: 0, a: 0, lv: 0, siren: true })).siren);
 });
 
 test('a car pulling over for a siren stops saying so once you take it', () => {

@@ -8,7 +8,7 @@ import { setBroken } from './plants.js';
 import { wind } from './trees.js';
 import { seasonFor } from './treekinds.js';
 import { carModel, animateCar } from './cars.js';
-import { personModel, dropPerson } from './figures.js';
+import { personModel, dropPerson, lookFor } from './figures.js';
 import { createGait } from './gait.js';
 import { marker, debris } from './art.js';
 import { createSigns } from './signs.js';
@@ -19,6 +19,7 @@ import { createStreet } from './streetview.js';
 import { createTrainView } from './trainview.js';
 import { createNight } from './night.js';
 import { createBubbles } from './bubbles.js';
+import { sortFor } from './voices.js';
 import { createSkids } from './skids.js';
 import { createEffects } from './fxview.js';
 import { createFolkView } from './folkview.js';
@@ -190,9 +191,9 @@ export async function createRenderer(canvas, game, stage) {
       if (c.off) continue;
       if (c.ai.yielding > 0 && c.driver === 'ai' && !c.remote && c.slot % 3 === 0) out.push({ id: 'y' + c.slot, text: YIELD[c.slot / 3 % YIELD.length], x: c.x, y: heightAt(c.x, c.y, c.lv) + 1.6, z: c.y, r: c.spec.len / 2 });
       if (c.ai.mood < 2) continue;
-      const lines = c.ai.mood === 3 ? ARGUE : SHOUTS, on = c.ai.mood === 3 && traffic.driverAt(c);
+      const lines = c.ai.mood === 3 ? ARGUE : SHOUTS, on = c.ai.mood === 3 && traffic.driverAt(c), sort = sortFor(lookFor(c.slot * 31 + 5));
       // over the driver once they are out, otherwise over the car
-      out.push({ id: 'c' + c.slot, text: lines[c.ai.line % lines.length], x: on ? on.x : c.x, y: heightAt(c.x, c.y, c.lv) + (on ? 2.2 : 1.6), z: on ? on.z : c.y,
+      out.push({ id: 'c' + c.slot, sort, text: lines[c.ai.line % lines.length], x: on ? on.x : c.x, y: heightAt(c.x, c.y, c.lv) + (on ? 2.2 : 1.6), z: on ? on.z : c.y,
         r: on ? 1 : c.spec.len / 2 });
     }
     for (const t of traffic.thrown()) out.push({ id: 't' + t.line, text: JACKED[t.line % JACKED.length], x: t.x, y: t.y + 2.2, z: t.z, r: 1 });

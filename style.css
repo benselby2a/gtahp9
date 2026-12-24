@@ -39,8 +39,12 @@ body:not(.playing) #hud { visibility: hidden; }
 /* get in or out, with the horn beside it: above it where one thumb drives, as the stick is alongside */
 #doors { position: absolute; right: calc(14px + env(safe-area-inset-right)); bottom: calc(190px + env(safe-area-inset-bottom)); display: flex; gap: 8px; }
 #hud > #doors { pointer-events: none; }
+/* two by two on a phone: a job and the siren above, the horn and the door below */
+.touch.driving #doors { display: grid; grid-template-columns: auto auto; }
+.touch.driving #doors #getin { grid-column: 2; }
 #doors button { pointer-events: auto; }
-.touch.driving.thumbdrive #doors { flex-direction: column; }
+.touch.driving.thumbdrive #doors { display: flex; flex-direction: column; }
+@media (max-height: 480px) { .touch.driving.thumbdrive #doors { flex-direction: row; } }
 body:not(.touch) #doors { left: 50%; right: auto; transform: translateX(-50%); bottom: 40px; }
 body:not(.touch).driving #doors { left: auto; right: 16px; transform: none; bottom: 20px; }
 #pedals { position: absolute; right: calc(12px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); display: none; grid-template-columns: repeat(2, 76px); gap: 12px; justify-items: center; align-items: end; pointer-events: none !important; }
@@ -66,8 +70,11 @@ h1 { margin: 0; font-size: clamp(36px, 12vw, 58px); line-height: 1.05; color: #f
 #rejoin { margin-top: 16px; font-size: 20px; padding: 8px 28px; background: #2f8f55; }
 #pair { display: flex; gap: 10px; justify-content: center; }      /* new game and friends, side by side */
 #pair button { flex: 0 1 50%; padding-inline: 8px; }
-#pair.asking { flex-wrap: wrap; row-gap: 0; }      /* the warning needs a row to itself */
-#pair.asking #newgame { flex-basis: 100%; padding-inline: 20px; }
+#sure { width: min(340px, calc(100% - 32px)); padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+#sure::backdrop { background: #2b2233cc; }
+#sure h2 { margin: 0; font-size: 26px; color: #ffd45c; }
+#sure button { width: 100%; margin-top: 14px; background: #b8473c; }
+#sure button.second { background: #2f8f55; }
 #lobby { position: fixed; inset: 0 0 auto; height: var(--tall, 100%); display: grid; place-items: safe center; overflow: auto; background: #2b2233cc; padding: 16px; z-index: 6; touch-action: pan-y; }
 #lobby * { touch-action: pan-y; }
 #lobby .card { width: min(360px, 100%); padding: 16px; }
@@ -138,8 +145,9 @@ body:not(.touch) #fight { bottom: 20px; }
 #timer { color: #ffd45c; font-variant-numeric: tabular-nums; }
 #timer:empty { display: none; }
 #quit { min-width: 0; min-height: 32px; padding: 2px 8px; font-size: 11px; border-width: 2px; white-space: nowrap; }
-#job { position: absolute; right: calc(14px + env(safe-area-inset-right)); bottom: calc(248px + env(safe-area-inset-bottom)); background: #8a52b8; }
-body:not(.touch) #job { bottom: 80px; right: 16px; }
+#job { background: #8a52b8; }
+#siren { background: #1f4fc4; }
+#siren[aria-pressed="true"] { background: #d8433b; border-color: #ffd45c; }
 #talk, #games, #welcome { position: fixed; inset: 0 0 auto; height: var(--tall, 100%); display: grid; place-items: safe center; overflow: auto; background: #2b223388; padding: 16px; z-index: 5; touch-action: pan-y; }
 #talk *, #games *, #welcome * { touch-action: pan-y; }
 #talk h2, #games h2 { margin: 0; font-size: 22px; color: #ffd45c; }
@@ -224,6 +232,7 @@ body.welcoming #goal { visibility: hidden; }
 #settings p { font-weight: 400; font-size: 12px; }
 .set { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; text-align: left; }
 .set button { min-width: 110px; min-height: 44px; }
+.set select { max-width: 190px; min-height: 44px; font: inherit; border-radius: 10px; padding: 0 8px; }
 .set button[aria-pressed="true"] { background: #2f8f55; }
 .set input[type="range"] { width: 160px; height: 44px; accent-color: #ffd45c; }
 #settings .primary { margin-top: 14px; background: #2f8f55; }
@@ -250,8 +259,13 @@ body.welcoming #goal { visibility: hidden; }
 .lefty #stick { left: calc(100% - 88px - env(safe-area-inset-right)); }
 .lefty #wheel, .lefty #arrows { left: auto; right: calc(14px + env(safe-area-inset-right)); }
 .lefty #pedals, .lefty #fight { right: auto; left: calc(12px + env(safe-area-inset-left)); }
-.lefty.touch #doors, .lefty #job { right: auto; left: calc(14px + env(safe-area-inset-left)); }
+.lefty.touch #doors { right: auto; left: calc(14px + env(safe-area-inset-left)); }
 .lefty.touch:not(.driving) #doors, .lefty.touch.driving.thumbdrive #doors { right: auto; left: calc(120px + env(safe-area-inset-left)); }
+/* one thumb on a tall phone: a column up the edge above BRAKE, clear of your car */
+@media (min-height: 481px) {
+  .touch.driving.thumbdrive #doors { right: calc(12px + env(safe-area-inset-right)); bottom: calc(142px + env(safe-area-inset-bottom)); }
+  .lefty.touch.driving.thumbdrive #doors { right: auto; left: calc(12px + env(safe-area-inset-left)); }
+}
 .lefty #arms { right: auto; left: calc(116px + env(safe-area-inset-left)); }
 
 /* reduced motion */

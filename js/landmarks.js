@@ -1,11 +1,12 @@
-// The places you would know: the church, the Town Hall, Bekonscot, the film school
-// and Vinny & Ted. Extra drawing on top of their buildings; nothing here gets in your way.
+// The places you would know: the church, the Town Hall, Bekonscot, the film school,
+// Vinny & Ted and the police. Extra drawing on top of their buildings; nothing here gets in your way.
 import { rng, SEED, inPoly } from './util.js';
 import { quad, tri, disc, ribbon, block, box, fill, level } from './mesh.js';
 import { footing } from './hills.js';
 import { church } from './church.js';
 import { forecourts } from './forecourt.js';
 import { station } from './station.js';
+import { policeFront } from './policestyle.js';
 import { L } from './ground.js';
 import { frontWall, roadWalls, isVinny } from './frontage.js';
 import { roadAt, buildingAt } from './world.js';
@@ -161,7 +162,7 @@ export function addLandmarks(tiles, world) {
   const map = world.map, pois = map.pois, random = rng(SEED + 2);
   const on = (x, y) => tiles.get(x, y, L.walls);
   const named = name => map.buildings.find(b => b.n === name);
-  const nave = named('St Mary and All Saints'), hall = named('Town Hall'), school = named('Main Stage / Admin'), pub = map.buildings.find(isVinny);
+  const nave = named('St Mary and All Saints'), hall = named('Town Hall'), school = named('Main Stage / Admin'), pub = map.buildings.find(isVinny), police = map.buildings.find(b => b.police);
   // each stands level, whatever the ground does
   const flat = (b, draw) => level(footing(b.p).at, () => draw(on(b.p[0], b.p[1]), world, b));
   if (nave) flat(nave, church);
@@ -169,6 +170,7 @@ export function addLandmarks(tiles, world) {
   if (hall) flat(hall, townHall);
   if (school) flat(school, studios);
   if (pub) flat(pub, vinny);
+  if (police) flat(police, (t, w, b) => policeFront(t, w, b, (x, y, room) => open(w, x, y, room)));
   if (pois.station) station(on, world, pois.station);
   if (pois.bekonscot) bekonscot(on(pois.bekonscot.x, pois.bekonscot.y), map, random);
 }

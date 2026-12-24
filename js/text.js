@@ -7,7 +7,7 @@ export const UI = {
   loading: 'Loading',
   getIn: 'Get in',
   getOut: 'Get out',
-  horn: 'Horn',
+  horn: 'Horn', siren: 'Siren',
   rideAlong: 'Ride along',
   clock: 'The time is {time}',
   go: 'GO',
@@ -145,7 +145,7 @@ export const ARGUE = [
   'That’s going to cost an arm and a leg.',
   'I was in a perfectly good mood.',
   'I’m a very calm person. ASK ANYONE.',
-  'I shall be writing to The Times.',
+  'Someone better call the rozzers.',
   'My husband’s a barrister. Well, a barista.',
   'We’ll swap details. And Christmas cards.',
   'I’ve got a dashcam and a grudge.',
@@ -177,10 +177,12 @@ export const UNIT_LINES = {
   dog: ['WOOF!', 'Woof. Woof woof.'],
 };
 /** From drivers pulling over for a siren. */
-export const YIELD = ['After you! No, after you!', 'I’m pulling over! I’m pulling over!', 'Off you pop! Mind how you go!', 'I’m on the verge! In both senses!', 'It’s all right, we pay our council tax!'];
+export const YIELD = ['After you! No, after you!', 'I’m pulling over! I’m pulling over!', 'Off you pop! Mind how you go!', 'I’m on the verge! In both senses!', 'It’s all right, we pay our council tax!', 'Look sharp, it’s the rozzers!'];
 
+/** On the police station and its cars. */
+export const POLICE_SIGN = { the: 'The', name: 'Police', call: 'Call 999 for details' };
 export const WANTED_NAMES = ['', 'Tutting', 'Strongly Worded Letter', 'Neighbourhood Watch', 'Actual Police', 'Front Page of the Local Paper'];
-export const WANTED_GONE = ['They’ve stopped for a cup of tea.', 'Everyone has lost interest. It’s lunch.', 'It was all a storm in a teacup.', 'Somebody’s asked for planning permission. You’re old news.', 'It’s been forgiven, but it will be mentioned at Christmas.'];
+export const WANTED_GONE = ['The rozzers have stopped for a cup of tea.', 'Everyone has lost interest. It’s lunch.', 'It was all a storm in a teacup.', 'Somebody’s asked for planning permission. You’re old news.', 'It’s been forgiven, but it will be mentioned at Christmas.'];
 export const ARRESTED = [
   'Fined £{n}. Fair play, you gave them a run for it.', 'PC Dabney has filled in a form. It cost you £{n}.',
   'Fined £{n}. The police station thanks you for your custom.', 'Fined £{n}. Still, mustn’t grumble.',
@@ -195,7 +197,7 @@ export const NOTICES = {
   pickup: 'You picked up: {what}.',
   took: 'Borrowed from {shop}: {what}.',
   ticket: 'Parking ticket: £{n}. You left it on the road.',
-  report: 'Somebody has made a phone call.',
+  report: 'Somebody has called the rozzers.',
   animal: 'You swung at an animal. Everyone saw.',
 };
 export const WEAPON_NAMES = ['Cricket bat', 'Cricket balls', 'Scones', 'Bare hands', 'Hammer', 'Frying pan', 'Baguette', 'Rolling pin', 'Umbrella', 'Golf club', 'Tennis racket', 'Eggs', 'Wellies'];

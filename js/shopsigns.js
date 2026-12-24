@@ -3,6 +3,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { above } from './mesh.js';
 import { innOf, signed } from './inns.js';
+import { policeBoard } from './policestyle.js';
 
 const SANS = "'Trebuchet MS', system-ui, sans-serif", PLAIN = 'Arial, Helvetica, sans-serif',
   SERIF = "Georgia, 'Times New Roman', serif", SCRIPT = "'Brush Script MT', 'Snell Roundhand', cursive";
@@ -17,7 +18,6 @@ const BRANDS = [
   [/tgjones/i, look('#1a2f9c', '#ffffff', '#1a2f9c', SANS, '900')],
   [/entertainer/i, look('#1b4fa0', '#ffffff', '#ffd400', SANS, '900')],
   [/^bakers|de marsac|mint velvet/i, look('#1c1c20', '#f1e6cc', '#1c1c20', SERIF)],
-  [/police/i, look('#12306e', '#ffffff', '#7fc3ff', PLAIN, '900')],
   [/greggs/i, look('#10488a', '#ffffff', '#f5a21b', SANS, '900')],
   [/waitrose/i, look('#4f7a28', '#ffffff', '#ffffff', PLAIN, '600')],
   [/sainsbury/i, look('#f06c00', '#ffffff', '#ffffff', SANS)],
@@ -213,7 +213,7 @@ function innFace(text) {
 /** A small board sticking out over the pavement, to be read as you come along the street. */
 export function hangingSign(text, wall, high) {
   const inn = innOf(text), deep = inn ? INN.deep : HANG.deep;
-  const map = new THREE.CanvasTexture(inn ? innFace(text) : face(text, HANG.wide, HANG.deep, HANG.dots).canvas);
+  const map = new THREE.CanvasTexture(inn ? innFace(text) : /police/i.test(text) ? policeBoard(HANG.wide * 200, HANG.deep * 200) : face(text, HANG.wide, HANG.deep, HANG.dots).canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   const front = new THREE.MeshBasicMaterial({ map }), mesh = new THREE.Mesh(inn ? innBox : hangBox, [iron, front]), arm = new THREE.Mesh(bar, iron);
   front.defines = { RIGID: '' };

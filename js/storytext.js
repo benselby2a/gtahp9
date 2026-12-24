@@ -50,7 +50,7 @@ export const MAKER = {
   styles: { short: 'Short', spiky: 'Spiky', curly: 'Curly', mohawk: 'Mohawk', bob: 'Bob', long: 'Long', bun: 'Bun', ponytail: 'Ponytail', pigtails: 'Pigtails', bald: 'Bald' },
   fair: 'Your trait stays until you start a new game. It’s off in races and Cops and robbers.',
   go: 'Start', save: 'Save', back: 'Back',
-  newGame: 'New game', newSure: 'This wipes your money, missions and gnomes. Tap again',
+  newGame: 'New game', sureTitle: 'Start a new game?', newSure: 'This wipes your money, missions and gnomes. There’s no getting them back.', sureYes: 'Wipe it and start again', sureNo: 'Keep my game',
 };
 
 /** The cast, and what they say as you come near. */
@@ -155,4 +155,4 @@ export const WELCOME = {
 export const THIEF = ['Croissant money. Now, please.', 'I know where you’re going. Hand it over.', 'I’ve been doing yoga for this.', 'There’s ONE almond one left and it’s mine.', 'I’m from the good end of Gerrards Cross!'];
 export const FAIR_SIGN = 'CHARTER FAIR · DODGEMS';
 export const SUSPECT = 'Mr Pemberton-Grimes';
-export const GIVE_JOB = { taxi: 'Start a fare', delivery: 'Start a round', ambulance: 'Start a run', fire: 'Answer a call', stunt: 'Start stunts' };
+export const GIVE_JOB = { taxi: 'For hire', delivery: 'Deliveries', ambulance: '999 call', fire: '999 call', stunt: 'Start stunts' };

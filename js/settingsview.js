@@ -4,6 +4,7 @@ import { savePanel } from './savepanel.js';
 import { STORY_UI, MISSIONS, CAST, MAKER } from './storytext.js';
 import { askCharacter } from './charscreen.js';
 import { store } from './save.js';
+import { voices, speak, canSpeak, quiet, castSort } from './voices.js';
 import { settings, keep, rebind, fresh, keyName, KEY_ACTIONS } from './settings.js';
 
 const $ = id => document.getElementById(id);
@@ -20,6 +21,7 @@ const playing = () => document.body.classList.contains('playing');
 export function createSettingsView(game, { lesson }) {
   const root = $('settings');
   let waiting = null;          // the action that the next key press is for
+  let turn = 0;                // whose voice to try next
   let sub = null;              // on a page of its own: 'saved' or 'log'
 
   const row = (label, control) => {
@@ -51,6 +53,23 @@ export function createSettingsView(game, { lesson }) {
     return row(label, c);
   };
 
+  /** Voices on or off, and which for whom. Changing one lets you hear it. */
+  function speech() {
+    const who = toggle(T.speech, settings.speech, () => { settings.speech = !settings.speech; if (!settings.speech) quiet(); });
+    if (!settings.speech) return [who];
+    const list = voices();
+    if (!list.length) return [who, el('p', '', T.noVoices)];
+    const hear = sort => { const names = Object.keys(CAST).filter(k => !sort || castSort(k) === sort), k = names[turn++ % names.length], said = CAST[k].lines; speak(said[turn % said.length], k, { card: true }); };
+    const picks = Object.entries(T.voices).map(([sort, label]) => {
+      const pick = document.createElement('select');
+      pick.append(new Option(T.mix, 'mix'), ...list.map(v => new Option(v.name, v.voiceURI)));
+      pick.value = list.some(v => v.voiceURI === settings.voices[sort]) ? settings.voices[sort] : 'mix';
+      pick.addEventListener('change', () => { settings.voices[sort] = pick.value; keep(); hear(sort); });
+      return row(label, pick);
+    });
+    return [who, ...picks, button(T.hear, () => hear(), 'wide')];
+  }
+
   function missionLog() {
     const L = STORY_UI.log, story = game.story, list = el('ul', 'log');
     for (const m of story.log()) {
@@ -79,7 +98,8 @@ export function createSettingsView(game, { lesson }) {
     }
     const card = el('div', 'card');
     card.append(el('h2', '', T.title),
-      slider(T.sound, 'sound'), 
+      slider(T.sound, 'sound'),
+      ...(canSpeak ? speech() : []),
       cycle(T.steering, T.steerings, settings.steering, next => { settings.steering = next; }),
       choice(T.side, T.left, T.right, !settings.lefty, left => { settings.lefty = !left; }),
       toggle(T.easy, settings.easy, () => { settings.easy = !settings.easy; }),
@@ -124,12 +144,15 @@ export function createSettingsView(game, { lesson }) {
     waiting = null;
     sub = null;
     root.hidden = !on;
-    if (on) draw();
+    if (on) draw(); else quiet();
   }
   for (const id of ['titlesettings', 'mapsettings', 'pausesettings']) {
     $(id).textContent = T.title;
     $(id).addEventListener('click', () => open(true));
   }
 
+  // some browsers only know their voices a moment after they are asked
+  globalThis.speechSynthesis?.addEventListener?.('voiceschanged', () => { if (!root.hidden && !sub && !waiting && document.activeElement?.tagName !== 'SELECT') draw(); });
+  voices();
   return { open, get isOpen() { return !root.hidden; } };
 }

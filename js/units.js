@@ -13,10 +13,13 @@ export const PER_UNITS = 7;
 export const FOOT_KINDS = ['warden', 'officer', 'medic', 'fireman', 'dog'];
 export const SIREN = 1, WATER = 2;
 
-/** An emergency vehicle that can be heard. */
-export const sirenOn = c => !c.off && ['police', 'watch', 'ambulance', 'fire'].includes(c.type)
-  // a parked one that somebody has made off with has its siren going too
-  && (c.ai ? !!(c.ai.line & SIREN) : c.driver === 'player' || c.driver === 'peer');
+export const hasSiren = c => ['police', 'watch', 'ambulance', 'fire'].includes(c?.type);
+/** An emergency vehicle that can be heard. One that was parked has a switch, for whoever is at the wheel. */
+export const sirenOn = c => !c.off && hasSiren(c) && (c.ai ? !!(c.ai.line & SIREN) : !!c.siren && (c.driver === 'player' || c.driver === 'peer'));
+export function setSiren(c, on) {
+  if (!hasSiren(c)) return;
+  if (c.ai) c.ai.line = on ? c.ai.line | SIREN : c.ai.line & ~SIREN; else c.siren = on;
+}
 
 export function createUnits(game) {
   const feet = [];

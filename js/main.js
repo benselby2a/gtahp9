@@ -7,6 +7,7 @@ import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { createQuality } from './quality.js';
 import { unlock, hush } from './audio.js';
+import { quiet, wakeVoices, holdTongues } from './voices.js';
 import { createHearing } from './heard.js';
 import { createEngines } from './engines.js';
 import { createSettingsView } from './settingsview.js';
@@ -32,6 +33,7 @@ import { createWelcome } from './welcome.js';
 import { keyOf } from './lockon.js';
 import { load, store, fresh, loadWhere, storeWhere, clearWhere } from './save.js';
 import { MAKER, STORY_UI } from './storytext.js';
+import { setSiren, sirenOn } from './units.js';
 import { whereNow, resume, opening } from './resume.js';
 import { createUpdateCheck, CHECK } from './update.js';
 
@@ -128,7 +130,7 @@ async function start() {
   const welcome = createWelcome();
   let playing = false, last = performance.now(), owed = 0;
   // an iPhone leaves sound stopped after you switch away: the next touch brings it back
-  for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(type, () => playing && !atMenu && unlock(), true);
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(type, () => { wakeVoices(); if (playing && !atMenu) unlock(); }, true);
   addEventListener('resize', () => { view.resize(); hud.resize(); });
 
   // you make a character once, the first time you play, and are offered the same one again when you start a new game
@@ -196,7 +198,7 @@ async function start() {
   // The pause card stops the game. In a room the others carry on, so only your own hands come off.
   let paused = false, atMenu = false;
   function pause() {
-    hush();
+    hush(); quiet();
     paused = !game.share.id;
     $('pausedline').textContent = game.share.id ? UI.pausedRoom : UI.pausedLine;
     $('paused').hidden = false;
@@ -215,7 +217,7 @@ async function start() {
     lobby.leave();
     $('rejoin').hidden = true;
     lobby.rooms();
-    hush();
+    hush(); quiet();
     hud.toggleMap(false);
     paused = atMenu = true;
     $('paused').hidden = true;
@@ -231,7 +233,7 @@ async function start() {
   // there is no card, and the sound comes back when you do.
   const away = () => {
     if (!playing || atMenu) return;
-    hush();
+    hush(); quiet();
     if (!game.share.id && !paused) pause();
   };
   const back = () => { if (playing && !atMenu && $('paused').hidden && !document.hidden) unlock(); };
@@ -256,13 +258,15 @@ async function start() {
   const again = $('newgame');
   again.hidden = !save.made;
   again.textContent = MAKER.newGame;
-  let sure = false;
-  again.addEventListener('click', () => {
-    sure = !sure;
-    again.textContent = sure ? MAKER.newSure : MAKER.newGame;
-    $('pair').classList.toggle('asking', sure);
-    if (!sure) startAgain();
-  });
+  const sure = $('sure'), [wipe, keepIt] = sure.querySelectorAll('button');
+  $('suretitle').textContent = MAKER.sureTitle;
+  $('surewords').textContent = MAKER.newSure;
+  wipe.textContent = MAKER.sureYes; keepIt.textContent = MAKER.sureNo;
+  again.addEventListener('click', () => { sure.showModal(); keepIt.focus(); });
+  wipe.addEventListener('click', startAgain);
+  keepIt.addEventListener('click', () => sure.close());
+  sure.addEventListener('click', e => { if (e.target === sure) sure.close(); });      // outside the card
+  sure.addEventListener('keydown', e => e.stopPropagation());      // the game's own keys would swallow Enter
 
   let onSomebody = false;       // the mouse went down on a person, not on the ground
   let swing = false, freeze = 0;
@@ -292,6 +296,7 @@ async function start() {
     else if (action === 'weapon') trouble.menu();
     else if (action === 'closearms') trouble.menu(false);
     else if (action.startsWith('pick')) trouble.pick(+action.slice(4) - 1);
+    else if (action === 'siren' && game.car) setSiren(game.car, !sirenOn(game.car));
     else if (action === 'horn' && game.car) { hearing.horn(); game.share.horn(); honked(game, game.car.x, game.car.y); }
   }
 
@@ -305,6 +310,7 @@ async function start() {
     clockFace();
     hearing.listen(view.view.yaw);
     engines(hushed, dt);
+    holdTongues(hushed);
     view.view.idle = hushed;
     if (paused || welcome.open) {
       view.draw(owed / STEP, 0);

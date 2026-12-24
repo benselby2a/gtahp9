@@ -148,6 +148,8 @@ export function createShare(game, send) {
     p.clock.hear(m.time, now);
     p.foot = m.foot;
     p.walk.add({ time: m.time, x: m.x, y: m.y, a: m.a, lv: m.lv });
+    const at = game.cars.find(c => c.driver === 'peer' && c.owner === m.from);
+    if (at && !at.ai) at.siren = m.siren;
     if (m.horn) events.push({ type: 'horn', x: m.x, y: m.y, from: m.from });
     p.stars = m.stars;
     p.down = m.down;
@@ -209,9 +211,9 @@ export function createShare(game, send) {
     const t = game.trouble;
     const feet = (t?.units.feet || []).map(f => ({ id: f.id, kind: FOOT_KINDS.indexOf(f.kind), x: f.x, y: f.y, a: f.a, state: hurtState(f) }));
     const hits = t?.outbox.splice(0) || [], shots = t?.shots.splice(0) || [];
-    const status = { stars: t?.wanted.stars || 0, down: false };
+    const status = { stars: t?.wanted.stars || 0, down: false, siren: !!game.car?.siren };
     const note = noteOf();
-    const key = JSON.stringify([note?.q, note?.s, note?.gq, note?.gm, note?.gr, note?.b, note?.g?.n, note?.g?.v, note?.me && [note.me.car, note.me.in, note.me.hp, note.me.out, note.me.knocks, note.me.seen, note.me.dog, lookKey(note.me.look), note.me.speed < 2.5], status.stars, feet.map(f => [f.id, f.x.toFixed(1), f.y.toFixed(1), f.state]), list.map(c => c.hp), s.foot, s.x.toFixed(1), s.y.toFixed(1), s.a.toFixed(2), list.map(c => [c.i, c.x.toFixed(1), c.y.toFixed(1), c.a.toFixed(2)]),
+    const key = JSON.stringify([note?.q, note?.s, note?.gq, note?.gm, note?.gr, note?.b, note?.g?.n, note?.g?.v, note?.me && [note.me.car, note.me.in, note.me.hp, note.me.out, note.me.knocks, note.me.seen, note.me.dog, lookKey(note.me.look), note.me.speed < 2.5], status.stars, status.siren, feet.map(f => [f.id, f.x.toFixed(1), f.y.toFixed(1), f.state]), list.map(c => c.hp), s.foot, s.x.toFixed(1), s.y.toFixed(1), s.a.toFixed(2), list.map(c => [c.i, c.x.toFixed(1), c.y.toFixed(1), c.a.toFixed(2)]),
       theirs.map(t => [t.slot, t.owner, t.gone, t.driven, t.mood, t.x.toFixed(1), t.y.toFixed(1)]),
       people.map(w => [w.slot, w.owner, w.gone, w.set, w.line, w.part, w.x.toFixed(1), w.y.toFixed(1)])]);
     if (key === lastKey && !horn && !smashed.length && !hits.length && !shots.length && now - sent < IDLE) return;
