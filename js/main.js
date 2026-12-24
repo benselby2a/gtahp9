@@ -336,7 +336,7 @@ async function start() {
       if (how === 'done') hearing.fixed();
       if (CAR_UI[how]) trouble.say(CAR_UI[how].replace('{n}', price), 4);
     }
-    else if (action === 'map') hud.toggleMap();
+    else if (action === 'map') { hud.toggleMap(); game.story.lesson.looked(); }
     else if (action === 'closemap') { hud.toggleMap(false); tales.close(); sport.menu(false); shop.open(false); }
     else if (action === 'attack') swing = true;
     else if (action === 'lock') { if (!game.car) game.trouble.lock.next({ ...game.person, id: game.share?.id || 1 }, game.trouble.targets()); }

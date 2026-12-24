@@ -54,10 +54,11 @@ const all = build => [`${build}:index.html`, `${build}:map.js`, `${build}:js/mai
 // the other tests never load the screen files, so a slip in one would only show in a browser
 test('every script parses', () => {
   const dir = new URL('../js/', import.meta.url);
-  for (const f of readdirSync(dir)) {
-    const r = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: readFileSync(new URL(f, dir)) });
-    assert.equal(r.status, 0, `${f}: ${String(r.stderr).split('\n').find(l => l.includes('Error'))}`);
-  }
+  // all in one go: a Node for each takes ten times as long
+  const parse = `const fs = require('fs'), vm = require('vm');
+    for (const f of fs.readdirSync('.')) try { new vm.SourceTextModule(fs.readFileSync(f, 'utf8')); } catch (e) { console.log(f + ': ' + e.message); }`;
+  const r = spawnSync(process.execPath, ['--experimental-vm-modules', '--no-warnings', '-e', parse], { cwd: dir, encoding: 'utf8' });
+  assert.equal(r.stdout + r.stderr, '');
 });
 
 test('a new build is used whole, and the old one is thrown away', async () => {

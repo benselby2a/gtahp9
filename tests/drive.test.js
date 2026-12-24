@@ -1,6 +1,5 @@
-import { createGame } from '../js/game.js';
 // A test driver goes between random points on the main roads for ten simulated minutes.
-import { test, run, assert, DT, MAP } from './helpers.js';
+import { test, run, assert, DT, MAP, createGame } from './helpers.js';
 import { createWorld, route, buildingAt, insideMap, MAIN } from '../js/world.js';
 import { createCar, stepCars, forwardSpeed, speedOf } from '../js/vehicles.js';
 import { rng, wrap, nearSeg, clamp } from '../js/util.js';

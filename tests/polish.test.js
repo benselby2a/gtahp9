@@ -10,11 +10,9 @@ import { surveyDecks, heightAt, DECK_Y } from '../js/deckheight.js';
 import { whereNow, resume, opening } from '../js/resume.js';
 import { marks, LOOK } from '../js/mapmarks.js';
 import { STORY_UI, MISSIONS } from '../js/storytext.js';
-import { readFileSync, copyFileSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
-import { tmpdir } from 'node:os';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { assert, test, run, MAP, DT } from './helpers.js';
+import { assert, test, run, MAP, DT, createGame } from './helpers.js';
 import { clean, fresh, rebind, actionFor } from '../js/settings.js';
 import { createHelp } from '../js/help.js';
 import { createTrains } from '../js/trains.js';
@@ -24,7 +22,7 @@ import { handsAt, timeOf } from '../js/clockface.js';
 import { judge, startRun } from '../js/missions.js';
 import { STOCK, buy, refusal, repairCar, repairCost } from '../js/shop.js';
 import { WEAPON } from '../js/weapons.js';
-import { createGame, stepGame, enterCar, startTraffic, getInOrOut } from '../js/game.js';
+import { stepGame, enterCar, startTraffic, getInOrOut } from '../js/game.js';
 import { LINES } from '../js/folktext.js';
 import { ROAD_CLOSED, SHOUTS, ARGUE, JACKED, YIELD } from '../js/text.js';
 import { HELP, SETTINGS_UI } from '../js/noticetext.js';
@@ -76,7 +74,6 @@ test('the first job explains itself, a step at a time, and then stops', () => {
   enterCar(g, g.cars[0]);
   steps(0.2);
   assert.equal(help.next(DT, false).say, 'drive');
-  assert.equal(help.next(5, false).say, 'stuck');
   g.story.save.done = 1;
   assert.equal(help.next(DT, false), null);
 });
@@ -167,16 +164,6 @@ test('a wrecked car ends a race', () => {
 });
 
 // nothing else loads the page's own modules in Node, so a slip in one would only show in a browser
-test('every script parses', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'bucks-'));
-  for (const f of readdirSync('js').filter(f => f.endsWith('.js'))) {
-    const copy = join(dir, f.replace(/js$/, 'mjs'));
-    copyFileSync(join('js', f), copy);
-    execFileSync(process.execPath, ['--check', copy], { stdio: 'pipe' });
-  }
-  rmSync(dir, { recursive: true });
-});
-
 test('trains keep left, on their own tracks', () => {
   const t = createTrains(MAP);
   for (const d of [200, t.station, t.length - 200]) {

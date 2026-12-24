@@ -1,6 +1,6 @@
-import { test, run, assert, DT, MAP } from './helpers.js';
+import { test, run, assert, DT, MAP, createGame } from './helpers.js';
 import { beside } from './roomkit.js';
-import { createGame, stepGame, startTraffic, getInOrOut } from '../js/game.js';
+import { stepGame, startTraffic, getInOrOut } from '../js/game.js';
 import { buildingAt, roadAt, MAIN } from '../js/world.js';
 import { DOWN, FLEE, FIGHT, PHONE } from '../js/reactions.js';
 import { temperOf } from '../js/townsfolk.js';

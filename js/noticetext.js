@@ -45,7 +45,7 @@ export const TIPS = [
 export const HELP = {
   brake: { touch: 'Hold BRAKE, or pull your thumb back, to slow for corners.', keys: 'Press {key} to slow for corners, and Space for the handbrake.' },
   camera: { touch: 'Tap the camera button to see from behind, or from above.', keys: 'Press {key} to see from behind, or from above.' },
-  map: { touch: 'Tap the little map to see the whole town.', keys: 'Press {key} to see the whole town.' },
+  map: { touch: 'Before you set off, tap the little map to see the whole town, and where you’re going.', keys: 'Before you set off, press {key} to see the whole town, and where you’re going.' },
   horn: { touch: 'Somebody in the way? Tap Horn.', keys: 'Somebody in the way? Press {key} for the horn.' },
   follow: 'Follow the blue line to the car park behind GAIL’s.',
   arrive: { touch: 'Nearly there. Hold BRAKE and park in the ring.', keys: 'Nearly there. Hold {key} and park in the ring.' },
@@ -69,7 +69,6 @@ export const HELP = {
   drive: { touch: 'Hold a thumb down to go, and slide it to steer. Follow the blue line.', keys: '{key} to go, arrows or A and D to steer. Follow the blue line.' },
   wheel: 'Hold GO. Drag the wheel sideways to steer. Follow the blue line.',
   arrows: 'Hold GO. ◀ and ▶ steer. Follow the blue line.',
-  stuck: { touch: 'Stuck? Pull your thumb back, or hold BRAKE, to reverse.', keys: 'Stuck? Hold back to reverse.' },
   out: 'Back in a car to carry on.',
   thumb: 'New: one thumb drives. Hold it down to go, slide to steer, pull back to stop. The wheel is still in Settings.',
   lock: { touch: 'You aim at whoever is marked. Tap somebody else to change it.', keys: 'You aim at whoever is marked. Click somebody else, or press {key}, to change it.' },

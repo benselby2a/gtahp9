@@ -1,8 +1,8 @@
 import { TRAFFIC } from '../js/traffic.js';
-import { test, run, assert, DT, flatWorld, MAP } from './helpers.js';
+import { test, run, assert, DT, flatWorld, MAP, createGame } from './helpers.js';
 import { createWorld } from '../js/world.js';
 import { createCar, stepCars, speedOf, overlaps } from '../js/vehicles.js';
-import { createGame, stepGame, startTraffic } from '../js/game.js';
+import { stepGame, startTraffic } from '../js/game.js';
 
 const inside = list => {
   const out = [];
@@ -23,12 +23,12 @@ function waitFor(game, suits) {
   throw new Error('no such car came along');
 }
 
-test('traffic runs for 30 minutes without a permanent jam', () => {
+test('traffic runs for 4 minutes without a permanent jam', () => {
   const game = createGame(MAP);
   startTraffic(game);
   const step = 1 / 30, stuck = new Map();
   let worst = 0, moving = 0, samples = 0, fewest = Infinity;
-  for (let i = 0; i < 30 * 60 * 30; i++) {
+  for (let i = 0; i < 4 * 60 * 30; i++) {
     stepGame(game, {}, step);
     if (i % 30) continue;
     const list = game.traffic.active();

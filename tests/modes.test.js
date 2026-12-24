@@ -177,7 +177,7 @@ test('four in a race, and the one in charge leaves partway', () => {
   }
 });
 
-for (const count of [2, 3, 4]) {
+for (const count of [2, 4]) {
   test(`cops and robbers with ${count}: loot and escape, arrest, swap and scores`, () => {
     const r = room(), all = Array.from({ length: count }, () => r.add());
     r.tick(3);

@@ -1,5 +1,5 @@
-import { test, run, assert, DT, MAP } from './helpers.js';
-import { createGame, stepGame, startTraffic } from '../js/game.js';
+import { test, run, assert, DT, MAP, createGame } from './helpers.js';
+import { stepGame, startTraffic } from '../js/game.js';
 import { createShare } from '../js/share.js';
 import { nextStops } from '../js/roadline.js';
 import { build, STORY, PAY, VEHICLE_JOBS } from '../js/missiondata.js';
@@ -176,7 +176,15 @@ test('the first job: Marjorie, the car park behind GAIL’s, a mugging, and a cr
   assert.equal(says(), 'car');
   car.driver = 'player'; g.car = car;
   tick(g, 0.1);
-  assert.equal(says(), 'drive');
+  assert.equal(says(), 'map', 'the map before setting off');
+  story.lesson.looked();
+  // the rest waits until you are out of the car park and moving
+  const drive = seconds => { car.vx = 8; const said = story.lesson.next(seconds)?.say; car.vx = 0; return said; };
+  assert.equal(drive(60), 'drive');
+  const street = MAP.edges.find(e => e.n === 'London End' && !e.l), parked = { x: car.x, y: car.y };
+  Object.assign(car, { x: street.p[0], y: street.p[1] });
+  assert.deepEqual([1, 7, 7, 7, 7].map(drive), ['drive', 'brake', 'radio', 'camera', 'horn']);
+  Object.assign(car, parked);
   const [park] = story.targets(), { door } = story.places.croissant;
   assert.ok(g.world.bays.some(b => b.x === park.x && b.y === park.y && b.lot.n === 'Penncroft Car Park'), 'a proper space');
   assert.ok(!g.cars.some(c => c !== car && Math.hypot(c.x - park.x, c.y - park.y) < 2.4), 'with nobody in it');

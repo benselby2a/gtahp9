@@ -1,8 +1,8 @@
-import { test, run, assert, DT, flatWorld, MAP } from './helpers.js';
+import { test, run, assert, DT, flatWorld, MAP, createGame } from './helpers.js';
 import { createWorld, buildingAt, insideMap } from '../js/world.js';
 import { createCar, stepCars, speedOf, TYPES } from '../js/vehicles.js';
 import { createPerson, stepPerson } from '../js/people.js';
-import { createGame, stepGame, getInOrOut, carInReach } from '../js/game.js';
+import { stepGame, getInOrOut, carInReach } from '../js/game.js';
 import { nearSeg } from '../js/util.js';
 
 // a wall running north to south at x = 0, solid to its east

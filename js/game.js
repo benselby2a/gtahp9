@@ -29,13 +29,17 @@ const START_NAME = 'Vinny & Ted';
 const PARKED = 90, ON_DRIVES = 45;
 const REPAIR_DISTANCE = 120;
 
-/** save: what this player had last time (save.js). */
-export function createGame(map, save = fresh()) {
+/** The town itself. Nothing in a game changes it, except which things in it are broken. */
+export function buildWorld(map) {
   const world = createWorld(map);
   world.bays = layBays(world);
   addFurniture(world);
   addPoliceStation(world);
   addClutter(world);
+  return world;
+}
+/** save: what this player had last time (save.js). */
+export function createGame(map, save = fresh(), world = buildWorld(map)) {
   const start = findStart(world);
   const person = createPerson(start.person.x, start.person.y);
   person.a = start.person.a;

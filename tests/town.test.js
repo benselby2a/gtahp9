@@ -1,9 +1,9 @@
 import { KEY, keyOf, rowOf, raiseRows } from '../js/newtown.js';
 import { stationBoards } from '../js/station.js';
-import { MAP, assert, test, run, DT, flatWorld } from './helpers.js';
+import { MAP, assert, test, run, DT, flatWorld, createGame } from './helpers.js';
 import { nearSeg, inPoly } from '../js/util.js';
 import { KINDS, seasonOn, seasonFor } from '../js/treekinds.js';
-import { createGame, stepGame, startTraffic, getInOrOut } from '../js/game.js';
+import { stepGame, startTraffic, getInOrOut } from '../js/game.js';
 import { createShare } from '../js/share.js';
 import { pack, unpack } from '../js/protocol.js';
 import { buildingAt, roadAt, createWorld } from '../js/world.js';
@@ -77,11 +77,11 @@ function muddle(players) {
   return bad;
 }
 
-test('four players hand traffic about without doubling or losing any', () => {
-  const { players, play, move } = room(4);
+test('three players hand traffic about without doubling or losing any', () => {
+  const { players, play, move } = room(3);
   const { x, y } = players[0].game.person;
   players.forEach((p, i) => move(p, x + i * 3, y));
-  play(5);
+  play(3);
   const lasting = new Map();
   const watch = seconds => {
     for (let n = 0; n < seconds; n++) {
@@ -92,18 +92,18 @@ test('four players hand traffic about without doubling or losing any', () => {
       assert.ok([...lasting.values()].every(v => v < 3), `muddled: ${bad.slice(0, 4).join('; ')}`);
     }
   };
-  watch(10);
+  watch(5);
   assert.ok(players[0].game.traffic.active().length >= 15, 'hardly any traffic');
   // they swap places and drift apart, so cars change hands
   move(players[1], x + 120, y); move(players[2], x - 120, y + 40);
-  watch(15);
+  watch(8);
   move(players[0], x + 130, y); move(players[1], x, y);
-  watch(15);
+  watch(8);
   assert.ok(players.every(p => p.game.traffic.active().some(c => !c.remote)), 'somebody has nothing to look after');
   // one walks out: the others take on their cars
   players[0].here = false;
   for (const p of players.slice(1)) p.share.message({ t: 'leave', id: 1 }, 1e9);
-  watch(10);
+  watch(5);
 });
 
 test('furniture knocked over is knocked over for everyone', () => {

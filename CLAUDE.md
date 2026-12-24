@@ -125,12 +125,12 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `wrangler.jsonc` | the Cloudflare Worker `gtahp9`: rooms only, not the website |
 | `icons/`, `manifest.webmanifest` | browser and home screen icons |
 | `tools/` | map download and build (Python); `shot.mjs` screenshots |
-| `tests/` | `node tests/run.js` (quick); `node tests/e2e-rooms.mjs` (browsers and local Worker, after `npm install` in `server/`) |
+| `tests/` | `node tests/run.js` (quick; `TIMES=1` shows the slow ones); `node tests/e2e-play.mjs` (does it start and play, one browser); `node tests/e2e-rooms.mjs` (two browsers and the local Worker, after `npm install` in `server/`); `browserkit.mjs` is what those share |
 
 Update this table when files are added or change job.
 
 ## Ending a piece of work
-1. `node tests/run.js` (and `node tests/e2e-rooms.mjs` if the page or rooms changed).
+1. Small change: `node tests/e2e-play.mjs` and the `tests/*.test.js` files for what you touched. Anything bigger: `node tests/run.js` too, and `node tests/e2e-rooms.mjs` if rooms, sharing or games changed. Never push without `e2e-play` passing.
 2. Update `PROGRESS.md`. Keep it under 40 lines by replacing old detail.
 3. Merge to `main`, push, and give the user a short list of things to try.
 4. After their feedback is fixed and merged, tell them it's a good time to `/clear`.

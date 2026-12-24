@@ -1,6 +1,6 @@
 // A game on its own, and a room full of them with no server, for the tests.
-import { DT, MAP } from './helpers.js';
-import { createGame, stepGame, startTraffic } from '../js/game.js';
+import { DT, MAP, createGame } from './helpers.js';
+import { stepGame, startTraffic } from '../js/game.js';
 import { createShare } from '../js/share.js';
 
 /** On foot at the driver's door of your own car, facing it. */

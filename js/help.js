@@ -4,11 +4,7 @@ import { running } from './missions.js';
 import { GIVER } from './missiondata.js';
 import { LESSON } from './lesson.js';
 
-const STUCK = 4;        // seconds nearly still at the wheel before mentioning reverse
-
 export function createHelp(game) {
-  let still = 0;
-
   /** { say: a key of HELP, at: where to head, or null }, or null when there is nothing to add. */
   function next(dt, cardOpen) {
     const story = game.story, state = story.state, car = game.car;
@@ -18,8 +14,7 @@ export function createHelp(game) {
     if (running(state)) {
       if (state.id !== 'train') return null;
       if (!car) return { say: state.step ? 'out' : 'car', at: story.lesson.nearestCar() };
-      still = Math.hypot(car.vx, car.vy) < 0.8 ? still + dt : 0;
-      return { say: still > STUCK ? 'stuck' : 'drive', at: story.targets()[0] || null };
+      return { say: 'drive', at: story.targets()[0] || null };
     }
     const at = story.places.haunts.marjorie;
     if (cardOpen) return { say: 'take', at: null };

@@ -1,5 +1,5 @@
-import { MAP, assert, test, run, DT } from './helpers.js';
-import { createGame, stepGame, getInOrOut } from '../js/game.js';
+import { MAP, assert, test, run, DT, createGame } from './helpers.js';
+import { stepGame, getInOrOut } from '../js/game.js';
 import { createShare } from '../js/share.js';
 import { pack, unpack, cleanName, makeCode, validCode } from '../js/protocol.js';
 import { rng } from '../js/util.js';
