@@ -57,12 +57,16 @@ export function createLock() {
     state.at = t; key = keyOf(t); state.chosen = true;
   }
 
-  /** The next one round, nearest first, for a key or a button. */
+  /** The next one round, for a key or a button: whoever is going for you first, then everybody else. */
   function next(you, targets) {
+    const foe = t => +(t.folk?.state === FIGHT && t.folk.target === you.id);
     const list = targets.filter(t => keyOf(t) && (t.lv || 0) === (you.lv || 0) && Math.hypot(t.x - you.x, t.y - you.y) < LOCK.far)
-      .sort((a, b) => Math.atan2(a.y - you.y, a.x - you.x) - Math.atan2(b.y - you.y, b.x - you.x));
+      .sort((a, b) => foe(b) - foe(a) || Math.atan2(a.y - you.y, a.x - you.x) - Math.atan2(b.y - you.y, b.x - you.x));
     if (list.length) choose(list[(list.findIndex(t => keyOf(t) === key) + 1) % list.length]);
   }
+
+  /** Whether there is anybody else to change to. */
+  const others = (you, targets) => !!state.at && targets.some(t => keyOf(t) && keyOf(t) !== key && (t.lv || 0) === (you.lv || 0) && Math.hypot(t.x - you.x, t.y - you.y) < LOCK.far);
 
   /** Which way to swing or throw from here to get them, or null if they are out of it. */
   function aim(from, w) {
@@ -74,5 +78,5 @@ export function createLock() {
     const v = w.speed ? speedOf(t) : { x: 0, y: 0 }, lead = w.speed ? d / w.speed + 0.1 : 0;
     return Math.atan2(t.y + v.y * lead - from.y, t.x + v.x * lead - from.x);
   }
-  return { state, step, choose, next, aim, drop };
+  return { state, step, choose, next, others, aim, drop };
 }

@@ -18,6 +18,10 @@ export const WEAPONS = [
   { id: 'racket', icon: '🎾', car: 3, reach: 1.9, arc: 1.4, every: 0.42, damage: 10, power: 0.5, move: 'swipe' },
   { id: 'egg', icon: '🥚', car: 1, speed: 16, range: 17, every: 0.4, damage: 4, power: 0.5, ammo: 12, move: 'throw' },
   { id: 'welly', icon: '🥾', car: 4, speed: 14, range: 14, every: 0.75, damage: 16, power: 1, ammo: 2, move: 'throw' },
+  // only out of a friend's car window, and there is always more
+  { id: 'apple', icon: '🍎', car: 2, speed: 17, range: 18, every: 0.4, damage: 4, power: 0.5, move: 'throw', fruit: true },
+  { id: 'banana', icon: '🍌', car: 1, speed: 15, range: 16, every: 0.4, damage: 3, power: 0.5, move: 'throw', fruit: true },
+  { id: 'orange', icon: '🍊', car: 2, speed: 17, range: 18, every: 0.4, damage: 4, power: 0.5, move: 'throw', fruit: true },
 ];
 // bare hands: one after another
 const COMBO = ['jab', 'cross', 'hook', 'jab', 'upper', 'kick'];
@@ -30,7 +34,8 @@ export function moveFor(weapon, n) {
 }
 export const WEAPON = Object.fromEntries(WEAPONS.map((w, i) => [w.id, i]));
 /** The order they are listed in when choosing. */
-export const ORDER = ['fist', 'bat', 'club', 'hammer', 'pan', 'pin', 'brolly', 'racket', 'baguette', 'ball', 'welly', 'egg', 'scone'].map(id => WEAPON[id]);
+export const ORDER = ['fist', 'bat', 'club', 'hammer', 'pan', 'pin', 'brolly', 'racket', 'baguette', 'ball', 'welly', 'egg', 'scone', 'apple', 'banana', 'orange'].map(id => WEAPON[id]);
+const FRUIT = ORDER.filter(i => WEAPONS[i].fruit);
 export const HIT_RADIUS = 0.75;
 
 /** The part of a target nearest to a spot: a vehicle is big, everything else is a point. */
@@ -85,6 +90,7 @@ export function createWeapons(game) {
       delete state.have[used];
       state.choice = WEAPON.fist;
     }
+    if (w.fruit) state.choice = FRUIT[(FRUIT.indexOf(used) + 1) % FRUIT.length];      // whatever is next in the bag
     const shot = { weapon: used, x: from.x, y: from.y, px: from.x, py: from.y, a, left: w.range, lv: from.lv || 0, mine: true, wait: m.lands,
       dx: game.ride?.vx || 0, dy: game.ride?.vy || 0 };      // out of a car window, it keeps the car's speed
     shots.push(shot);
@@ -150,13 +156,21 @@ export function createWeapons(game) {
     return true;
   }
 
+  /** A bag of fruit on your knee for as long as you ride in somebody's car. */
+  function passenger(riding) {
+    if (riding === !!state.have[FRUIT[0]]) return;
+    for (const i of FRUIT) if (riding) state.have[i] = Infinity; else delete state.have[i];
+    if (riding && state.choice === WEAPON.fist) state.choice = FRUIT[0];
+    if (!riding && WEAPONS[state.choice].fruit) state.choice = WEAPON.fist;
+  }
+
   /** Back to bare hands. */
   function empty() {
     state.have = { [WEAPON.fist]: Infinity };
     state.choice = WEAPON.fist;
   }
 
-  return { state, shots, crumbs, attack, show, step, carried, select, give, empty,
+  return { state, shots, crumbs, attack, show, step, carried, select, give, empty, passenger,
     next: () => { const list = carried(); state.choice = list[(list.indexOf(state.choice) + 1) % list.length]; },
     eat(c) { const i = crumbs.indexOf(c); if (i >= 0) crumbs.splice(i, 1); } };
 }

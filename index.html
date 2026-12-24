@@ -22,6 +22,7 @@
   <p id="loadwhat" role="status">Starting up…</p>
   <p id="loadcount"></p>
   <p id="loadline"></p>
+  <p id="loadtip"></p>
   <div id="loadfail" hidden><p>It’s taking a while, or something went wrong. Check your signal.</p><button id="retry">Try again</button></div>
 </div>
 <script>
@@ -126,6 +127,7 @@
   <div id="notice" hidden></div>
   <div id="arms" role="menu" hidden></div>
   <div id="fight">
+    <button id="retarget" data-tap="lock" data-text="retarget" hidden></button>
     <button id="weapon" data-tap="weapon"></button>
     <button id="attack" data-hold="attack" data-text="hit"></button>
   </div>

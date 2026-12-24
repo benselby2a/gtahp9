@@ -277,7 +277,7 @@ export function createStory(game, save) {
     get step() { return step(); },
     get hosting() { return hosting; },
     get gnomeCount() { return GNOMES; },
-    targets: () => !running(state) ? [] : step().kind === 'fight' ? (lesson.thug ? [lesson.thug] : [step().at]) : targets(state, step(), game.clock),
+    targets: () => !running(state) ? [] : step().kind === 'fight' ? (lesson.thugs.length ? lesson.thugs : [step().at]) : targets(state, step(), game.clock),
     stepsFor: () => stepsFor(state),
     /** What the others need to hear from us. */
     note: () => ({ me: status(), ...(ask && { q: ask }), ...(hosting && state && { s: { ...state, held: Math.round(state.held * 10) / 10 } }) }),

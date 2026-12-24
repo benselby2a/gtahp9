@@ -7,7 +7,7 @@ import { pack, unpack, STATE } from '../js/protocol.js';
 import { createShare } from '../js/share.js';
 import { DAMAGE, crashes, healthOf, stepDamage } from '../js/damage.js';
 import { WANTED } from '../js/wanted.js';
-import { WEAPON } from '../js/weapons.js';
+import { WEAPON, WEAPONS } from '../js/weapons.js';
 import { stepCars } from '../js/vehicles.js';
 
 function game(quiet = true) {
@@ -415,6 +415,17 @@ test('in a room, another player’s bat hurts, and their police show up', () => 
   a.g.trouble.safe = 1e9;
   for (let n = 0; n < 900; n++) { wantedAt(a.g, 4); exchange(); }
   assert.ok(b.g.traffic.cars.some(c => !c.off && c.unit && c.type === 'police'), 'no police on the other screen');
+});
+
+test('a passenger has a bag of fruit, of all sorts, and leaves it in the car', () => {
+  const g = createGame(MAP), w = g.trouble.weapons;
+  w.passenger(true);
+  const thrown = [];
+  for (let n = 0; n < 4; n++) { w.state.ready = 0; thrown.push(WEAPONS[w.attack({ x: 0, y: 0, a: 0, lv: 0 }, 0, []).weapon].id); }
+  assert.deepEqual(thrown, ['apple', 'banana', 'orange', 'apple']);
+  assert.equal(w.carried().length, 4);
+  w.passenger(false);
+  assert.deepEqual([w.carried(), w.state.choice], [[WEAPON.fist], WEAPON.fist]);
 });
 
 run('trouble');

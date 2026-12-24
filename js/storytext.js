@@ -152,7 +152,7 @@ export const WELCOME = {
   backTitle: 'Welcome back, {name}', back: ['You hadn’t finished the tutorial. Start it again, or skip it and get on with things?'], again: 'Start the tutorial again',
 };
 /** The man behind the bakery, one after another. */
-export const THIEF = ['Croissant money. Now, please.', 'I know where you’re going. Hand it over.', 'I’ve been doing yoga for this.', 'There’s ONE almond one left and it’s mine.', 'I’m from the good end of Gerrards Cross!'];
+export const THIEF = ['There’s two of us. We car share.', 'Croissant money. Now, please.', 'I know where you’re going. Hand it over.', 'I’ve been doing yoga for this.', 'There’s ONE almond one left and it’s mine.', 'I’m from the good end of Gerrards Cross!'];
 export const FAIR_SIGN = 'CHARTER FAIR · DODGEMS';
 export const SUSPECT = 'Mr Pemberton-Grimes';
 export const GIVE_JOB = { taxi: 'For hire', delivery: 'Deliveries', ambulance: '999 call', fire: '999 call', stunt: 'Start stunts' };

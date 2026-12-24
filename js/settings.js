@@ -45,7 +45,7 @@ export function clean(data, still) {
   if (data.sky === 'day' || data.sky === 'night') out.sky = data.sky;
   if (SEASONS.includes(data.season)) out.season = data.season;
   for (const k of ['f', 'm']) if (typeof data.voices?.[k] === 'string') out.voices[k] = data.voices[k].slice(0, 200);
-  if (Number.isInteger(data.told)) out.told = data.told & 3;
+  if (Number.isInteger(data.told)) out.told = data.told & 15;
   for (const k of ['sound', 'tune']) if (Number.isFinite(data[k])) out[k] = Math.max(0, Math.min(1, data[k]));
   for (const action of Object.keys(KEY_ACTIONS)) {
     const code = data.keys?.[action];

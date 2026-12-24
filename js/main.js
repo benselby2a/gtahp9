@@ -13,7 +13,8 @@ import { RADIO } from './radiotext.js';
 import { createHearing } from './heard.js';
 import { createEngines } from './engines.js';
 import { createSettingsView } from './settingsview.js';
-import { settings, keep } from './settings.js';
+import { settings, keep, keyName } from './settings.js';
+import { TIPS } from './noticetext.js';
 import { createShopHud } from './shophud.js';
 import { askCharacter } from './charscreen.js';
 import { atShop, repairCar, repairCost } from './shop.js';
@@ -35,7 +36,8 @@ import { createWelcome } from './welcome.js';
 import { keyOf } from './lockon.js';
 import { load, store, fresh, loadWhere, storeWhere, clearWhere } from './save.js';
 import { MAKER, STORY_UI } from './storytext.js';
-import { setSiren, sirenOn } from './units.js';
+import { setSiren, sirenOn, hasSiren } from './units.js';
+import { VEHICLE_JOBS } from './missiondata.js';
 import { whereNow, resume, opening } from './resume.js';
 import { createUpdateCheck, CHECK } from './update.js';
 
@@ -69,6 +71,16 @@ addEventListener('unhandledrejection', e => broke(e.reason));
 for (const el of document.querySelectorAll('[data-text]')) el.textContent = UI[el.dataset.text];
 $('version').textContent = `v${VERSION} · ${new Date(BUILD).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
 $('loadline').textContent = LOADING[Math.floor(Math.random() * LOADING.length)];
+// something to know about the game while you wait, and another every few seconds
+let tipped = -9e9, tipNumber = Math.floor(Math.random() * TIPS.length);
+function newTip() {
+  if (performance.now() - tipped < 3500) return;
+  tipped = performance.now();
+  const tip = TIPS[tipNumber++ % TIPS.length], text = typeof tip === 'string' ? tip : tip[matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'];
+  $('loadtip').textContent = text.replace(/\{(\w+)\}/g, (_, action) => keyName(settings.keys[action]));
+}
+newTip();
+const tipping = setInterval(() => { if ($('loader').hidden) clearInterval(tipping); else newTip(); }, 500);
 
 // a newer build on the site? offer it (a reload fetches the whole game afresh)
 let later = false;
@@ -93,6 +105,7 @@ function reach(stage, { n = 0, done = 0 } = {}) {
   const [what, count] = LOAD_STEPS[stage], at = Object.values(STAGES), i = Object.keys(STAGES).indexOf(stage), number = v => v.toLocaleString('en-GB');
   loader.at(STAGES[stage] + (n ? done / n : 0) * ((at[i + 1] || 1) - STAGES[stage]));
   loader.say(what, count.replace('{n}', number(n)).replace('{done}', number(done)));
+  newTip();
   if (times.at(-1)?.[0] !== stage) times.push([stage, Math.round(performance.now())]);
   return new Promise(go => requestAnimationFrame(() => setTimeout(go)));
 }
@@ -112,7 +125,7 @@ async function start() {
   const hud = createHud(game, () => tales.guide);
   const trouble = createTroubleHud(game);
   const tales = createStoryHud(game, view, { say: trouble.say, caught: trouble.caught, open: () => trouble.open, offer: trouble.offer });
-  const sport = createModeHud(game, { caught: trouble.caught, closeMap: () => hud.toggleMap(false), scored: () => lobby.refresh() });
+  const sport = createModeHud(game, { caught: trouble.caught, closeMap: () => hud.toggleMap(false), goTo: hud.goTo, say: trouble.say, scored: () => lobby.refresh() });
   const clockFace = createClockFace(game);
   const invite = createInvite(game, trouble.say);
   const quality = createQuality(LEVELS.length, view.setQuality);
@@ -295,7 +308,7 @@ async function start() {
     else if (action === 'map') hud.toggleMap();
     else if (action === 'closemap') { hud.toggleMap(false); tales.close(); sport.menu(false); shop.open(false); }
     else if (action === 'attack') swing = true;
-    else if (action === 'lock') { if (!game.car) game.trouble.lock.next(game.person, game.trouble.targets()); }
+    else if (action === 'lock') { if (!game.car) game.trouble.lock.next({ ...game.person, id: game.share?.id || 1 }, game.trouble.targets()); }
     else if (action === 'weapon') trouble.menu();
     else if (action === 'closearms') trouble.menu(false);
     else if (action.startsWith('pick')) trouble.pick(+action.slice(4) - 1);
@@ -388,6 +401,9 @@ async function start() {
     const tell = (bit, key) => { if (!(settings.told & bit)) { settings.told |= bit; keep(); trouble.say(helpText(key), 7); } };
     if (playing && game.car && input.kind === 'touch' && settings.steering === 'thumb' && game.story.save.done) tell(1, 'thumb');
     if (playing && !game.car && game.trouble.lock.state.at && game.trouble.weapons.state.swing > 0) tell(2, 'lock');
+    if (playing && game.car && !game.modes.on && game.story.save.taught) {
+      if (VEHICLE_JOBS[game.car.type]) tell(4, 'job'); else if (hasSiren(game.car)) tell(8, 'siren');
+    }
     trouble.update(dt);
     tales.update(dt);
     sport.update();

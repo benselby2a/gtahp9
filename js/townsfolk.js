@@ -96,11 +96,11 @@ export function createFolk(world, seed = SEED + 13) {
   }
 
   /** Somebody who has come for you, in one of our own places: the furthest makes way if all are taken. */
-  function villain(id, x, y, tough) {
+  function villain(id, x, y, tough, seed = 8) {
     const first = (Math.max(1, id) - 1) * PER_PLAYER, ours = list.slice(first, first + PER_PLAYER);
     const w = ours.find(o => o.off) || ours.reduce((a, b) => Math.hypot(b.x - x, b.y - y) > Math.hypot(a.x - x, a.y - y) ? b : a);
     const path = ground.paths.reduce((best, p, i) => { const d = Math.hypot(p.p[0] - x, p.p[1] - y); return d < best.d ? { d, i } : best; }, { d: Infinity, i: 0 }).i;
-    fill(w, { seed: 8, path, s: 0, x, y });      // the feisty sort
+    fill(w, { seed, path, s: 0, x, y });      // 8, 17, 26: the feisty sort
     return Object.assign(w, { thug: true, tough, owner: id, epoch: (w.epoch + 1) & 255 });
   }
 

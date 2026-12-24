@@ -15,6 +15,27 @@ export const SETTINGS_UI = {
   },
 };
 
+/** While the game loads. {map} and so on are filled in with your own keys. */
+export const TIPS = [
+  { touch: 'Tap the little map to see the whole town. Tap a place on it to be shown the way.', keys: 'Press {map} for the map of the whole town. Click a place on it to be shown the way.' },
+  { touch: 'Get in a taxi and tap For hire to pick up fares.', keys: 'Get in a taxi and press {job} to pick up fares.' },
+  'Delivery vans have parcels to drop. Ambulances and fire engines have 999 calls.',
+  { touch: 'Somebody in the way? Tap Horn. They may take it badly.', keys: 'Somebody in the way? Press {horn} for the horn. They may take it badly.' },
+  { touch: 'Anything with blue lights has a siren. Tap it and traffic pulls over.', keys: 'Anything with blue lights has a siren. Press {siren} and traffic pulls over.' },
+  { touch: 'In a car, tap the radio for Middling FM. Not bad, considering.', keys: 'In a car, press {radio} for Middling FM. Not bad, considering.' },
+  { touch: 'Two people after you? Tap the one you want to aim at.', keys: 'Two people after you? Press {lock} to change who you’re aiming at.' },
+  { touch: 'Tap the camera button to drive from behind the car.', keys: 'Press {camera} to drive from behind the car.' },
+  'There are 25 gnomes hidden round Beaconsfield. Somebody misses them.',
+  'Look for the ! over people’s heads. Joan, Walter, Clive and Desmond all have jobs for you.',
+  'Park where you shouldn’t and you’ll get a ticket. The wardens never sleep.',
+  'Rozzers after you? Get out of sight and stay there until the stars go.',
+  'Play with friends: up to four of you can share a town. One code, no sign-up.',
+  'Ride in a friend’s car and there’s fruit to throw out of the window.',
+  'Races, Pass the Gnome, Parking Wars and more are under Races and games, on the map.',
+  'Car smoking? Take it to a garage before it does something worse.',
+  'Hungry? A sausage roll puts back a bit of health. A full English does the lot.',
+];
+
 /** The first job, one step at a time. {key} is filled in with the key to press. */
 export const HELP = {
   brake: { touch: 'Hold BRAKE, or pull your thumb back, to slow for corners.', keys: 'Press {key} to slow for corners, and Space for the handbrake.' },
@@ -24,10 +45,14 @@ export const HELP = {
   follow: 'Follow the blue line to the car park behind GAIL’s.',
   arrive: { touch: 'Nearly there. Hold BRAKE and park in the ring.', keys: 'Nearly there. Hold {key} and park in the ring.' },
   getout: { touch: 'Tap Get out.', keys: 'Press {key} to get out.' },
-  hit: { touch: 'You’re being mugged! Tap HIT until he thinks better of it.', keys: 'You’re being mugged! Press {key} until he thinks better of it.' },
+  hit: { touch: 'You’re being mugged! Tap HIT until they think better of it.', keys: 'You’re being mugged! Press {key} until they think better of it.' },
   swap: { touch: 'Tap the fist to swap to the umbrella, then HIT.', keys: 'Press {key} to swap to the umbrella, then hit him with it.' },
+  target: { touch: 'He’s brought a friend! Tap the other one to aim at him instead.', keys: 'He’s brought a friend! Press {key} to aim at the other one.' },
+  radio: { touch: 'Fancy some music? Tap the radio, next to pause.', keys: 'Fancy some music? Press {key} for the radio.' },
+  siren: { touch: 'This one has a siren. Tap Siren and everybody gets out of your way.', keys: 'This one has a siren. Press {key} and everybody gets out of your way.' },
+  job: { touch: 'There’s work to be had in this. Tap the job button to start.', keys: 'There’s work to be had in this. Press {key} to start.' },
   shop: 'Parked. Now walk round to the front of GAIL’s.',
-  pastry: 'That’s him told. Go and get that croissant from GAIL’s.',
+  pastry: 'That’s them told. Go and get that croissant from GAIL’s.',
   back: { touch: 'Got it. Now back to Marjorie: walk to the car and tap Get in.', keys: 'Got it. Now back to Marjorie: walk to the car and press {key}.' },
   home: 'Follow the blue line back to Marjorie.',
   give: 'There’s Marjorie. Walk up and hand it over.',

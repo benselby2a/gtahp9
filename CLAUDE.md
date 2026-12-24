@@ -73,12 +73,12 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `sounds/`, `tools/build_sounds.py` | the recordings, who made them (`CREDITS.md`, keep it true); cutting them to size |
 | `js/treeroom.js` | which trees there is room for, worked out beforehand (from `tools/build_treeroom.mjs`; never open) |
 | `js/text.js`, `js/util.js` | words; maths and seeded random |
-| `js/folktext.js`, `js/noticetext.js` | what people on foot say; settings, help, car and shop words |
+| `js/folktext.js`, `js/noticetext.js` | what people on foot say; settings, help, loading tips, car and shop words |
 | `js/settings.js`, `js/settingsview.js`, `js/savepanel.js` | settings and key bindings; their panel; its saved game page |
 | `js/shop.js`, `js/shophud.js` | shops and garages: what they sell and do (the businesses are listed in `places.js`); the shop's card |
 | `js/welcome.js` | a new game's opening cards: how missions and challenges work, and who to talk to first |
 | `js/parking.js` | car parks: a space everywhere one fits along the lanes, and the cars in them |
-| `js/lesson.js`, `js/help.js` | the tutorial (a croissant from GAIL's and back to Marjorie), which shows the controls, and its mugger; what to do next, until mission 1 is done |
+| `js/lesson.js`, `js/help.js` | the tutorial (a croissant from GAIL's and back to Marjorie), which shows the controls, and its two muggers; what to do next, until mission 1 is done |
 | `js/scenery.js`, `js/xmas.js` | cloud shadows, chimney smoke, leaves; December's lights and trees |
 | `js/landmarks.js` | Town Hall, Bekonscot, film school, Vinny & Ted |
 | `js/roads.js`, `js/traffic.js`, `js/drivers.js` | traffic lanes; driving, queuing, giving way; tempers and delivery drops |

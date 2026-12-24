@@ -1,7 +1,7 @@
 import { test, run, assert, DT, MAP } from './helpers.js';
 import { stepGame } from '../js/game.js';
 import { game, steps, put, room, agree } from './roomkit.js';
-import { course, patch, crawl, ROUTES, COPS, RACE, PUBS } from '../js/modedata.js';
+import { course, starts, raceHere, patch, crawl, ROUTES, COPS, RACE, PUBS } from '../js/modedata.js';
 import { roadAt } from '../js/world.js';
 import { nextStops, legsTo, roadLine, inLane, aheadFrom } from '../js/roadline.js';
 
@@ -219,6 +219,13 @@ test('cops and robbers carries on when the one in charge leaves, and ends if a s
   r.tick(1);
   r.tick(COPS.show + 2);
   assert.equal(b.g.modes.state.ph, 'end');
+});
+
+test('a race can only be started at its own start line', () => {
+  const g = game(), all = starts(g);
+  put(g, { x: all.dash.x + 60, y: all.dash.y });
+  assert.equal(raceHere(g), null);
+  for (const id of [...ROUTES, 'pubs']) { put(g, { x: all[id].x + 5, y: all[id].y }); assert.equal(raceHere(g), id); }
 });
 
 await run('modes');

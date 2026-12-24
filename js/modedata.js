@@ -6,7 +6,7 @@ import { onRoadNear } from './pilot.js';
 
 /** Asking the others in the room: how long they have to say yes. */
 export const ASK = { time: 20 };
-export const RACE = { count: 3, gate: 120, r: 16, patience: 90, longest: 900 };
+export const RACE = { near: 22, /* metres from the start line to be able to begin */ count: 3, gate: 120, r: 16, patience: 90, longest: 900 };
 export const COPS = {
   count: 3, lead: 7,                 // the robbers are away this long before the police may move
   round: 300, show: 8,               // seconds a round, then seconds its result is up
@@ -62,6 +62,20 @@ export function course(id, places, pois) {
   let route = line;
   for (let i = 1; i < laps; i++) route = route.concat(line.slice(1));
   return made[id] = { route, points: places.along(route, RACE.gate, true), rivals: RIVALS, laps };
+}
+
+/** Where each race begins: { five: { x, y }, … , pubs }. */
+export function starts(game) {
+  const { places } = game.story, out = {};
+  for (const id of ROUTES) { const [x, y] = course(id, places, game.world.map.pois).route[0]; out[id] = { x, y }; }
+  const { x, y } = crawl(game.world).start;
+  return { ...out, pubs: { x, y } };
+}
+
+/** The race whose start line you are at, or null. */
+export function raceHere(game) {
+  const me = game.car || game.ride || game.person, all = starts(game);
+  return Object.keys(all).find(id => Math.hypot(all[id].x - me.x, all[id].y - me.y) < RACE.near) || null;
 }
 
 /** Where cops and robbers starts, hides its loot and gets away. seed picks the bags. */

@@ -6,7 +6,9 @@ import { WELCOME, STORY_UI, CAST, MISSIONS, WHY, ADOPT, GIVE_JOB } from './story
 import { store } from './save.js';
 import { rival, COUNTDOWN } from './missions.js';
 import { questOf } from './modes.js';
+import { MODE_UI } from './text.js';
 import { modeGoal } from './modehud.js';
+import { raceHere } from './modedata.js';
 import { createHelp } from './help.js';
 import { LESSON } from './lesson.js';
 import { settings, keyName } from './settings.js';
@@ -27,7 +29,7 @@ export function helpText(key) {
   if (typeof line === 'string') return line;
   if (document.body.classList.contains('touch')) return line.touch;
   const k = settings.keys, bound = { find: `${keyName(k.up)} ${keyName(k.left)} ${keyName(k.down)} ${keyName(k.right)}`, talk: keyName(k.getin), car: keyName(k.getin), back: keyName(k.getin), drive: keyName(k.up), lock: keyName(k.lock),
-    brake: keyName(k.down), arrive: keyName(k.down), camera: keyName(k.camera), map: keyName(k.map), horn: keyName(k.horn), getout: keyName(k.getin), hit: keyName(k.hit), swap: keyName(k.weapon) };
+    brake: keyName(k.down), arrive: keyName(k.down), camera: keyName(k.camera), map: keyName(k.map), horn: keyName(k.horn), getout: keyName(k.getin), hit: keyName(k.hit), swap: keyName(k.weapon), target: keyName(k.lock), radio: keyName(k.radio), siren: keyName(k.siren), job: keyName(k.job) };
   bound.walk = bound.find;
   return line.keys.replace('{key}', bound[key]);
 }
@@ -38,7 +40,7 @@ const GATE = 160;      // metres between the 5K's gates, for working out your pl
 export function createStoryHud(game, view, { say, caught, open: cardOpen, offer }) {
   const story = game.story, save = story.save;
   const help = createHelp(game);
-  let guide = null;
+  let guide = null, race = null;      // race: the one whose start line you are at
   const goal = $('goal'), arrow = $('pointer'), far = $('far'), words = $('goaltext'), clock = $('timer'), quit = $('quit'), job = $('job'), talk = $('talk');
   quit.textContent = STORY_UI.quit;
   quit.addEventListener('click', () => questOf(game) === story ? story.quit() : game.modes.stop());
@@ -75,6 +77,7 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
   function startJob() {
     const near = story.nearCast();
     if (near) meet(near);
+    else if (race) { if (race === 'pubs') game.modes.pubs(); else game.modes.race(race); }
     else if (offering) { story.start(offering.id); setSiren(game.car, true); }      // off to an emergency, if it has one
   }
 
@@ -115,7 +118,8 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
     const sport = game.modes.on ? modeGoal(game) : null;
     const state = story.state, step = sport ? null : story.step, near = story.nearCast();
     offering = story.jobHere();
-    const label = offering && GIVE_JOB[offering.label];
+    race = !offering && !near && !step && !sport && !game.modes.busy ? raceHere(game) : null;
+    const label = race ? MODE_UI.raceStart : offering && GIVE_JOB[offering.label];
     job.hidden = !label;
     if (label && job.textContent !== label) job.textContent = label;
     if (!talk.hidden && !near) close();

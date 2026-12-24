@@ -292,8 +292,9 @@ export function createStoryView(scene, game) {
       walk(c.model, 0, 0, { act: close ? 'talk' : null });
     }
     stepProps(view);
-    const thief = story.lesson.thug;
-    if (thief && !story.lesson.beaten && !(thief.sayT > 0) && time % 5 < 3.5) chat.push({ id: 'thief', sort: 'm', text: THIEF[Math.floor(time / 5) % THIEF.length], x: thief.x, y: 2.5, z: thief.y, r: 0.8 });
+    // one of them speaks at a time
+    const thieves = story.lesson.thugs, turn = Math.floor(time / 5), thief = thieves[turn % (thieves.length || 1)];
+    if (thief && !(thief.sayT > 0) && time % 5 < 3.5) chat.push({ id: 'thief' + thief.slot, sort: 'm', text: THIEF[turn % THIEF.length], x: thief.x, y: 2.5, z: thief.y, r: 0.8 });
     for (const s of [...stalls, ...garages]) {
       s.sign.visible = near(s.at, view);
       if (s.stall) s.stall.visible = s.sign.visible;

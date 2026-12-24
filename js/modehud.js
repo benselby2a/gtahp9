@@ -1,6 +1,6 @@
 // What races and cops and robbers put on the screen: the menu, the goal bar's words and results.
 import { MODE_UI as T, UI } from './text.js';
-import { ROUTES, RACE, COPS, PUBS, course, crawl } from './modedata.js';
+import { RACE, COPS, PUBS, course, crawl, starts, raceHere } from './modedata.js';
 import { PARTY, PARTY_KINDS } from './partygames.js';
 import { rival } from './missions.js';
 
@@ -59,7 +59,8 @@ export function modeGoal(game) {
   return { text, note: wait > 0 ? String(Math.ceil(wait)) : clockface(Math.max(0, COPS.count + COPS.round - since)) };
 }
 
-export function createModeHud(game, { caught, closeMap, scored }) {
+/** goTo: puts a waypoint on the map. */
+export function createModeHud(game, { caught, closeMap, scored, goTo, say }) {
   const modes = game.modes, card = $('games');
   $('mapgames').textContent = T.games;
   $('roomgames').textContent = T.short;
@@ -69,6 +70,7 @@ export function createModeHud(game, { caught, closeMap, scored }) {
   const nameOf = id => id < 0 ? T.rivals[-id - 1] : id === myId() ? T.you : game.share?.peers.get(id)?.name || `#${id}`;
 
   const close = () => { card.hidden = true; };
+  const begin = id => id === 'pubs' ? modes.pubs() : modes.race(id);
   function menu(open = card.hidden) {
     if (!open) return close();
     closeMap();
@@ -83,9 +85,18 @@ export function createModeHud(game, { caught, closeMap, scored }) {
     box.append(el('h2', T.games));
     if (modes.busy) box.append(el('p', T.busy));
     const none = modes.busy;
-    for (const id of ROUTES) button(T.routes[id], () => modes.race(id)).disabled = none;
+    // a race starts from its own start line, and from anywhere else you are shown the way there
+    const all = starts(game), here = raceHere(game), me = game.car || game.ride || game.person;
+    const race = id => {
+      const name = id === 'pubs' ? T.pubRace : T.routes[id], at = all[id], d = Math.hypot(at.x - me.x, at.y - me.y);
+      const far = d < 1000 ? `${Math.max(1, Math.round(d / 50)) * 50} m` : `${(d / 1000).toFixed(1)} km`;
+      const go = () => { goTo({ ...at, name, kind: id === 'pubs' ? 'pubs' : 'race' }); say(T.raceThere, 5); };
+      button(fill(id === here ? T.raceGo : T.raceFar, { race: name, far }), id === here ? () => begin(id) : go).disabled = none;
+    };
+    box.append(el('p', T.raceWhere));
+    for (const id of Object.keys(all)) if (id !== 'pubs') race(id);
     box.append(el('p', T.raceAbout));
-    button(T.pubRace, () => modes.pubs()).disabled = none;
+    race('pubs');
     box.append(el('p', T.pubAbout));
     const company = [...(game.share?.peers.values() || [])].some(p => p.shown);
     box.append(el('h3', T.needsFriends));

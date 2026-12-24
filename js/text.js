@@ -39,7 +39,7 @@ export const UI = {
   },
   mapTitle: 'Beaconsfield', you: 'You', findMe: 'Find me',
   policeStation: 'Police Station',
-  hit: 'HIT',
+  hit: 'HIT', throw: 'THROW', retarget: 'Change target',
   swap: 'Choose a weapon',
   health: 'Health',
   wanted: 'Wanted',
@@ -199,7 +199,7 @@ export const NOTICES = {
   report: 'Somebody has called the rozzers.',
   animal: 'You swung at an animal. Everyone saw.',
 };
-export const WEAPON_NAMES = ['Cricket bat', 'Cricket balls', 'Scones', 'Bare hands', 'Hammer', 'Frying pan', 'Baguette', 'Rolling pin', 'Umbrella', 'Golf club', 'Tennis racket', 'Eggs', 'Wellies'];
+export const WEAPON_NAMES = ['Cricket bat', 'Cricket balls', 'Scones', 'Bare hands', 'Hammer', 'Frying pan', 'Baguette', 'Rolling pin', 'Umbrella', 'Golf club', 'Tennis racket', 'Eggs', 'Wellies', 'Apple', 'Banana', 'Orange'];
 export const SHOP_NAMES = { hardware: 'Nuts About Bolts', sports: 'Jolly Good Sport', kitchen: 'Pots & Pardons', bakery: 'The Daily Crust' };
 
 /** What pops out of a crash, a smash or a puddle. */
@@ -231,6 +231,8 @@ export const MODE_UI = {
   cops: 'Cops and robbers',
   copsAbout: 'Robbers grab 4 loot bags and get away. Police stop beside them to arrest. 5-minute rounds, then swap.',
   needFriend: 'Needs at least one friend in your room.',
+  raceStart: 'Start race', raceGo: '{race}: start', raceFar: '{race}: show me the way ({far})',
+  raceWhere: 'Races begin at their own start line. Choose one to be shown the way.', raceThere: 'Follow the blue line to the start, then press Start race.',
   raceAbout: 'Alone, you race Marjorie, Clive and Desmond.',
   side: { robber: 'robber', police: 'police', driver: 'driver', thrower: 'thrower', van: 'trifle', escort: 'escort' },
   needsFriends: 'Games for two or more',

@@ -337,6 +337,8 @@ export function createHud(game, guide = () => null) {
         if (name !== lastStreet) { lastStreet = name; street.textContent = name; street.hidden = !name; }
       }
     },
+    /** Shown the way to somewhere, as if you had tapped it on the map. */
+    goTo(at) { setWaypoint(at); route = []; showInfo(); },
     /** now: the detail level, of so many; 0 is the best. show: put the frame rate in the corner. */
     frame(ms, now, levels, show) {
       level = now;

@@ -9,7 +9,8 @@ const pick = list => list[Math.floor(Math.random() * list.length)];
 
 export function createTroubleHud(game) {
   const stars = $('stars'), bar = $('health'), fill = bar.firstElementChild, money = $('money'),
-    notice = $('notice'), card = $('caught'), weapon = $('weapon'), arms = $('arms');
+    notice = $('notice'), card = $('caught'), weapon = $('weapon'), arms = $('arms'), retarget = $('retarget'), attack = $('attack');
+  let looked = 0;
   const [title, words, button] = card.firstElementChild.children;
   let left = 0, opened = 0, shown = '', risen = 0;
   bar.setAttribute('aria-label', UI.health);
@@ -89,6 +90,8 @@ export function createTroubleHud(game) {
     update(dt) {
       const t = game.trouble, n = t.wanted.stars;
       const held = t.weapons.state.choice;
+      attack.textContent = WEAPONS[held].speed ? UI.throw : UI.hit;
+      if (--looked < 0) { looked = 12; retarget.hidden = !!game.car || !t.lock.others(game.person, t.targets()); }
       const key = `${n} ${Math.ceil(t.hp)} ${t.money} ${held} ${count(held)} ${n && !t.wanted.seen}`;
       if (left > 0 && (left -= dt) <= 0) notice.hidden = true;
       if (risen > 0) risen -= dt;

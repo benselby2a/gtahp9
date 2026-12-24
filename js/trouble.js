@@ -143,6 +143,7 @@ export function createTrouble(game) {
       return;
     }
     note('thwack', { x: target.x, y: target.y, yours: true });
+    if (w.fruit) note('splat', { x: target.x, y: target.y });
     if (target.player) {
       target.player.struck = (target.player.struck || 0) + 1;
       t.outbox.push({ to: target.player.id, what: 0, target: 0, weapon, a });
@@ -364,6 +365,7 @@ export function createTrouble(game) {
       else if ((r.t -= dt) <= 0) { t.reports.splice(i, 1); wanted.add('report'); note('report', { x: r.w.x, y: r.w.y }); }
     }
 
+    weapons.passenger(!!game.ride);
     const list = targets();
     lock.step(car || t.hp <= 0 ? null : { x: game.person.x, y: game.person.y, a: game.person.a, lv: game.person.lv, id: myId() }, list,
       { law: wanted.stars > 0, hidden: p => game.modes?.secret(p.id, p.person) });
