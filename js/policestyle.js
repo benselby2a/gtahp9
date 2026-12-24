@@ -5,7 +5,6 @@ import * as THREE from '../lib/three.module.min.js';
 import { quad, tri, disc, box, block, fill, wallAt, above, level, light } from './mesh.js';
 import { frontWall } from './frontage.js';
 import { open } from './clutter.js';
-import { footing } from './hills.js';
 import { inPoly } from './util.js';
 
 

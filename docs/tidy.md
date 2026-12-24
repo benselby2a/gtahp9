@@ -1,16 +1,16 @@
-# Tidy-up, 2026-12-24 (first run)
+# Tidy-up, 2026-12-24 (second run, same day)
 
-- `tests/run.js` runs one file per processor, slowest first: about 117s to 100-108s (4 processors, same code).
-- Unused imports removed (`js/ground.js`, `tests/trouble.test.js`).
-- A faster map build was tried and dropped: `js/treeroom.js`, added meanwhile, had already done most of it.
-- Nothing needed splitting: no file over about 500 lines.
+- `PROGRESS.md` cut to what the code and `CLAUDE.md` don't say; the user's wishes and open items kept.
+- Six unused imports removed (`js/game.js`, `js/highstreet.js`, `js/policestyle.js`, `js/render.js`, two tests).
+- Tried reordering the test queue in `tests/run.js`: no measurable gain, so left alone.
+- `js/main.js` is 501 lines: not worth splitting yet.
 
-| | At the start | After (with others' work pushed during the run) |
+| | Before | After |
 |---|---|---|
-| `node tests/run.js` | 146s | 108s |
-| js/ lines, characters | 18,274, 971,308 | 19,688, 1,057,884 |
-| tests/ lines, characters | 3,370, 154,860 | 3,657, 170,940 |
-| CLAUDE.md lines, characters | 127, 11,703 | 136, 13,558 |
-| PROGRESS.md lines, characters | 39, 7,637 | 39, 9,701 |
+| `node tests/run.js` (4 processors) | 43-50s | 44-49s (no real change) |
+| js/ lines, characters | 19,972, 1,073,737 | 19,971, 1,073,672 |
+| tests/ lines, characters | 3,800, 179,089 | 3,799, 179,034 |
+| CLAUDE.md lines, characters | 136, 14,105 | 136, 14,105 |
+| PROGRESS.md lines, characters | 39, 11,082 | 36, 5,261 |
 
-To watch: `tests/e2e-rooms.mjs` failed once on "three along for the ride" (2 of 3), and passed on the next, newer code.
+Slowest files, run one at a time: trouble 25s, party 21s, modes 17s, traffic 13s, folk 10s, town 9s. The time is mostly the game itself being stepped.

@@ -1,6 +1,6 @@
 // The player, the cars and getting in and out of them. No drawing here.
 import { rng, SEED, nearSeg } from './util.js';
-import { createWorld, roadAt, surfaceAt, buildingAt, insideMap, clampToMap, doorstep, MAIN } from './world.js';
+import { createWorld, roadAt, surfaceAt, insideMap, clampToMap, doorstep, MAIN } from './world.js';
 import { createCar, stepCars, speedOf, corners, segmentContact, TYPES } from './vehicles.js';
 import { layBays, fillBays } from './parking.js';
 import { createPerson, stepPerson } from './people.js';

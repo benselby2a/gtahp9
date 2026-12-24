@@ -8,7 +8,7 @@ import { setBroken } from './plants.js';
 import { wind } from './trees.js';
 import { seasonFor } from './treekinds.js';
 import { carModel, animateCar } from './cars.js';
-import { personModel, dropPerson, lookFor } from './figures.js';
+import { personModel, dropPerson } from './figures.js';
 import { createGait } from './gait.js';
 import { marker, debris } from './art.js';
 import { createSigns } from './signs.js';

@@ -7,7 +7,6 @@ import { temperOf } from '../js/townsfolk.js';
 import { pack, unpack, STATE } from '../js/protocol.js';
 import { createShare } from '../js/share.js';
 import { DAMAGE, crashes, healthOf, stepDamage } from '../js/damage.js';
-import { WANTED } from '../js/wanted.js';
 import { WEAPON, WEAPONS } from '../js/weapons.js';
 import { stepCars } from '../js/vehicles.js';
 

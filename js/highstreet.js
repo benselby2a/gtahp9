@@ -1,6 +1,6 @@
 // The ground in front of the New Town's shops: paving from the wall to the pavement, planters on
 // their railings by the kerb, and the mini-roundabout on Station Road.
-import { rng, SEED } from './util.js';
+import { rng } from './util.js';
 import { PAVEMENT, roadAt, buildingAt } from './world.js';
 import { KIND } from './surfaces.js';
 import { TILE, as, quad, disc, tri, box, level } from './mesh.js';
