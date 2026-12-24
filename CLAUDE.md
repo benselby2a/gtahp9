@@ -107,7 +107,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/pavements.js`, `js/townsfolk.js` | where people walk; pedestrians, chats and reactions |
 | `js/crowd.js` | people take up room: nobody can walk through or stand in anybody |
 | `js/animals.js`, `js/sharefolk.js` | dogs, cats, Gerald; who looks after which person |
-| `js/chatter.js`, `js/stack.js` | which line comes next (words in `text.js`); fitting bubbles together |
+| `js/chatter.js`, `js/stack.js` | which line comes next (words in `text.js`); fitting bubbles together, and never over the player |
 | `js/folkview.js` | people and animals on screen, one mesh each |
 | `js/puddles.js`, `js/pigeons.js` | where water lies and who splashes; pigeons taking off |
 | `js/clutter.js` | where tables, planters, tubs and the like stand in front of buildings, so that people go round them |

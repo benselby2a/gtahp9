@@ -129,6 +129,8 @@ h1 { margin: 0; font-size: clamp(36px, 12vw, 58px); line-height: 1.05; color: #f
 .bubble span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .bubble::before { content: ''; position: absolute; top: 100%; left: var(--tail, 50%); width: 3px; margin-left: -1.5px; height: var(--stalk, 0px); background: #2b2233; }
 .bubble::after { content: ''; position: absolute; top: 100%; left: var(--tail, 50%); margin-left: -8px; border: 8px solid transparent; border-top: 10px solid #2b2233; border-bottom: 0; }
+.bubble.under::before { top: auto; bottom: 100%; }
+.bubble.under::after { top: auto; bottom: 100%; border-top: 0; border-bottom: 10px solid #2b2233; }
 body:not(.playing) #bubbles { visibility: hidden; }
 
 #status { position: absolute; right: calc(10px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); display: grid; justify-items: end; gap: 4px; pointer-events: none !important; text-shadow: 0 0 3px #000, 0 0 3px #000; }

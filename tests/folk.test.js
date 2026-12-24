@@ -8,7 +8,7 @@ import { createCar } from '../js/vehicles.js';
 import { stepGame, startTraffic } from '../js/game.js';
 import { createDecks, wordsFor, SET } from '../js/chatter.js';
 import { LINES } from '../js/folktext.js';
-import { stack, colourFor } from '../js/stack.js';
+import { stack, dodge, colourFor } from '../js/stack.js';
 import { quietZones } from '../js/pavements.js';
 import { danger, clearOfCars, stepGoose } from '../js/animals.js';
 import { ANIMALS } from '../js/animals.js';
@@ -129,6 +129,16 @@ test('bubbles stack without covering one another', () => {
   assert.ok(!low.includes(null) && !overlap(low));
   const taken = new Map();
   assert.equal(new Set([1, 2, 3, 4].map(id => colourFor(taken, id, ['a', 'b', 'c', 'd']))).size, 4);
+});
+
+test('no bubble covers the player', () => {
+  const me = { x: 180, y: 300, w: 40, h: 60 }, covers = (b, y) => b.x < me.x + me.w && b.x + b.w > me.x && y < me.y + me.h && y + b.h > me.y;
+  for (let tail = 20; tail < 380; tail += 9) for (let at = 150; at < 560; at += 7) {
+    const near = dodge({ x: Math.min(196, Math.max(4, tail - 100)), y: at - 60, w: 200, h: 44, tail, under: at + 30 }, me, 400);
+    assert.ok(tail >= near.x + 15 && tail <= near.x + near.w - 15, 'the tail still reaches them');
+    const [y] = stack([near], 700, [me]);
+    assert.ok(y !== null && !covers(near, y), `${tail}, ${at}`);
+  }
 });
 
 test('driving through a puddle soaks whoever is beside it', () => {
