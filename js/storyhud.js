@@ -99,7 +99,6 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
     else if (e.what === 'skipped') say(STORY_UI.skipped, 5);
     else if (e.what === 'gnome') say(STORY_UI.gnomes.replace('{n}', e.found).replace('{pay}', e.pay), 4, '🍄');
     else if (e.what === 'allgnomes') say(STORY_UI.allGnomes, 8, '🍄');
-    else if (e.what === 'fair') say(STORY_UI.fair, 5, '🎡');
     else if (e.what === 'adopted') say(STORY_UI.adopted.replaceAll('{dog}', ADOPT.dog), 5, '🐶');
   }
 

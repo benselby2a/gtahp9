@@ -28,7 +28,6 @@ export const STORY_UI = {
   },
   gnomes: 'Gnome found: {n} of 25. £{pay}.',
   allGnomes: 'All 25 gnomes! A proper job. £500, and no questions asked.',
-  fair: 'The Charter Fair is in the Old Town today.',
   adopted: '{dog} is yours now. {dog} agrees.',
   metres: '{n} m',
   go: 'GO!',

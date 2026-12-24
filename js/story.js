@@ -18,7 +18,7 @@ const GNOME_PAY = 20, ALL_GNOMES = 500, BUMP = 7;
 export function createStory(game, save) {
   const places = createPlaces(game.world, game.start), random = rng(SEED + 53 + (save.jobs || 0));
   let state = null, steps = [], builtFor = '', hosting = true;
-  let ask = null, asked = 0, outRun = 0, knocks = 0, seen = '', watched = 0, settled = 0, lastStamp = '', fairTold = false;
+  let ask = null, asked = 0, outRun = 0, knocks = 0, seen = '', watched = 0, settled = 0, lastStamp = '';
   const handled = new Map();
   const lesson = createLesson(game);
   const pets = new Map();          // the dogs following people about, by key
@@ -178,7 +178,6 @@ export function createStory(game, save) {
     notice();
     gnomes();
     dogs(dt);
-    if (!fairTold && game.fair?.on) { fairTold = true; note('fair'); }
     save.money = game.trouble.money;
   }
 
