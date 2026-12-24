@@ -87,7 +87,7 @@ const tipping = setInterval(() => { if ($('loader').hidden) clearInterval(tippin
 
 // a newer build on the site? start again with it, once nobody would lose anything by it (see `busy` in start)
 let busy = () => !broken, doing = () => 'menu';
-const restart = createRestart({ busy: () => busy(), go(remember) {
+const restart = createRestart({ busy: late => busy(late), go(remember) {
   remember(doing());
   $('loadline').textContent = UI.newUpdate;
   $('loadtip').textContent = '';
@@ -188,7 +188,7 @@ async function start() {
     if (!game.share.id) resume(game, where);
     comeBack();
     // a new game opens with a welcome and the tutorial; a room gets straight on
-    const how = game.share.id || lobby.inRoom() || game.story.step ? null : opening(save, where);
+    const how = game.share.id || lobby.inRoom() || game.story.step || before === 'playing' ? null : opening(save, where);
     if (how) teach(save.name, how === 'ask');
     playing = true;
     setInterval(keepPlace, 2000);
@@ -488,10 +488,11 @@ async function start() {
   let straightIn = false;
   try { straightIn = !!sessionStorage.getItem(NEW_GAME); sessionStorage.removeItem(NEW_GAME); } catch { /* private browsing */ }
   // a new build waits for the end of a job, a race, a chase, a room, or anything open on the screen
-  busy = () => !broken && (game.share.id || lobby.inRoom() || !$('select').hidden || !$('lobby').hidden || sure.open || prefs.isOpen
-    || (playing && (learnt || game.modes.on || running(game.story.state) || !save.taught && !save.done || game.trouble.wanted.stars || welcome.open || tales.open || sport.open || shop.isOpen || trouble.open)));
-  doing = () => { keepPlace(); return !playing || atMenu ? 'menu' : paused ? 'paused' : 'playing'; };
-  if (straightIn || before === 'playing' || before === 'paused') enter(); else first();
+  // (but a job left lying holds it up only so long: it starts again beside whoever gave it)
+  busy = late => !broken && (game.share.id || lobby.inRoom() || !$('select').hidden || !$('lobby').hidden || sure.open || prefs.isOpen || game.modes.on
+    || (playing && !late && (learnt || running(game.story.state) || game.trouble.wanted.stars || welcome.open || tales.open || sport.open || shop.isOpen || trouble.open)));
+  doing = () => { keepPlace(); return !playing || atMenu ? 'menu' : paused ? 'paused' : running(game.story.state) && game.story.state.id === LESSON.id ? 'lesson' : 'playing'; };
+  if (straightIn || (before && before !== 'menu')) enter(); else first();
   if (before === 'paused') pause();
   loader.done();
   last = performance.now();

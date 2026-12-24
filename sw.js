@@ -126,6 +126,12 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
   for (const page of await self.clients.matchAll({ type: 'window' })) page.navigate(page.url).catch(() => {});
 })()));
 
+// a page has seen that there is a newer build: fetch it now, and say whether it is all here
+self.addEventListener('message', event => {
+  if (event.data !== 'fetch') return;
+  event.waitUntil(download().then(() => true, () => false).then(ok => event.ports[0]?.postMessage(ok)));
+});
+
 self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
