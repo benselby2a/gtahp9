@@ -14,6 +14,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { assert, test, run, MAP, DT, createGame } from './helpers.js';
 import { clean, fresh, rebind, actionFor } from '../js/settings.js';
+import { boardSpot } from '../js/places.js';
+import { roadAt } from '../js/world.js';
 import { createHelp } from '../js/help.js';
 import { createTrains } from '../js/trains.js';
 import { revs, mixOf } from '../js/engines.js';
@@ -131,6 +133,15 @@ test('the shops sell what they say, to somebody who can pay', () => {
   t.money = 200;
   assert.ok(buy(g, 'word'));
   assert.equal(t.wanted.stars, 0);
+});
+
+test('the boards that mark shops and garages stand clear of the road', () => {
+  const g = createGame(MAP), { shops, garages } = g.story.places;
+  for (const [list, width] of [[shops, 1.6], [garages, 3.6]]) for (const at of list) {
+    const b = boardSpot(g.world, at, width);
+    assert.ok(b && Math.hypot(b.x - at.x, b.y - at.y) < 12, `${at.name || at.kind}: nowhere near`);
+    for (const k of [-0.5, 0, 0.5]) assert.ok(!roadAt(g.world, b.x - Math.sin(b.a) * width * k, b.y + Math.cos(b.a) * width * k), `${at.name || at.kind}: in the road`);
+  }
 });
 
 test('a garage mends the car you drive on to it, for money', () => {

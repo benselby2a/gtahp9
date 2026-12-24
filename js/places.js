@@ -2,7 +2,7 @@
 // player has the same spots. No drawing here.
 import { rng, SEED, nearSeg } from './util.js';
 import { roadAt, buildingAt, insideMap, doorstep, MAIN } from './world.js';
-import { clutterNear } from './clutter.js';
+import { clutterNear, besideClutter } from './clutter.js';
 import { signSpots } from './frontage.js';
 import { quietZones } from './pavements.js';
 import { onRoadNear, roadPath } from './pilot.js';
@@ -18,6 +18,31 @@ const SHOPS = [
   ['holtspur', 'food', 'Sainsbury’s Local'], ['holtspur', 'tools', 'Nuts About Bolts'], ['holtspur', 'sport', 'Jolly Good Sport'],
 ];
 const GARAGES = [['start', 'AJ Dunlop Car Servicing'], ['waitrose', 'Broadway Autocentres'], ['holtspur', 'First 4 Service Automotive']];
+
+/**
+ * Where to stand a board of that width that marks a place: as near as there is room for all of it off the
+ * road and out of doors, side on to the road and facing it (a: which way). Null if there is none.
+ */
+export function boardSpot(world, at, width) {
+  const clear = (x, y) => {
+    if (roadAt(world, x, y, 0, 0.5) || buildingAt(world, x, y)) return false;
+    const [fx, fy] = besideClutter(world, x, y, 0.3);      // moved, if something stands there
+    return fx === x && fy === y;
+  };
+  for (let r = 1.3; r < 16; r += 0.7) {
+    let best = null;
+    for (let i = 0; i < 24; i++) {
+      const x = at.x + Math.cos(i * Math.PI / 12) * r, y = at.y + Math.sin(i * Math.PI / 12) * r;
+      let road = null;
+      for (const s of world.roads.near(x, y, 40)) { const n = nearSeg(x, y, s.ax, s.ay, s.bx, s.by); if (!s.lv && (!road || n.d < road.d)) road = n; }
+      const a = road ? Math.atan2(road.y - y, road.x - x) : Math.PI / 2, along = [-Math.sin(a), Math.cos(a)];
+      if (![-0.5, -0.25, 0, 0.25, 0.5].every(k => clear(x + along[0] * width * k, y + along[1] * width * k))) continue;
+      if (!best || (road?.d ?? 99) < best.d) best = { x, y, a, d: road?.d ?? 99 };
+    }
+    if (best) return best;
+  }
+  return null;
+}
 
 /** The door of the nearest building to a spot that trades under that name. */
 function business(world, name, at) {

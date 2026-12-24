@@ -7,7 +7,7 @@ import { walk } from './moves.js';
 import { shapes, material } from './shapes.js';
 import { CASTS } from './sunlight.js';
 import { dogShape, catShape } from './folkview.js';
-import { nearSeg } from './util.js';
+import { boardSpot } from './places.js';
 import { nameTag, signModel } from './art.js';
 import { carModel } from './cars.js';
 import { TYPES } from './vehicles.js';
@@ -112,14 +112,12 @@ export function createStoryView(scene, game) {
     scene.add(m);
     return m;
   });
-  // real shops have their own fascias: a small board marks the spot, on the side away from the road and facing it. Only the stall is built
+  // real shops have their own fascias: a small board marks the spot, beside the road and facing it. Only the stall is built
   const marked = (at, text, width, style, stall = null) => {
     const sign = signModel(text, width, style);
-    let road = null;
-    for (const s of game.world.roads.near(at.x, at.y, 40)) { const n = nearSeg(at.x, at.y, s.ax, s.ay, s.bx, s.by); if (!road || n.d < road.d) road = n; }
-    const a = road ? Math.atan2(road.y - at.y, road.x - at.x) : Math.PI / 2, back = stall ? 0 : 1.3;
-    sign.position.x = at.x - Math.cos(a) * back + (stall ? 1.4 : 0); sign.position.z = at.y - Math.sin(a) * back;
-    sign.rotation.y = Math.PI / 2 - a;
+    const spot = boardSpot(game.world, stall ? { x: at.x + 1.4, y: at.y } : at, width) || { ...at, a: Math.PI / 2 };
+    sign.position.x = spot.x; sign.position.z = spot.y;
+    sign.rotation.y = Math.PI / 2 - spot.a;
     sign.visible = false;
     scene.add(sign);
     stall?.position.set(at.x - 1.4, 0, at.y);
