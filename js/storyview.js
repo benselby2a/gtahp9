@@ -7,6 +7,7 @@ import { walk } from './moves.js';
 import { shapes, material } from './shapes.js';
 import { CASTS } from './sunlight.js';
 import { dogShape, catShape } from './folkview.js';
+import { nearSeg } from './util.js';
 import { nameTag, signModel } from './art.js';
 import { carModel } from './cars.js';
 import { TYPES } from './vehicles.js';
