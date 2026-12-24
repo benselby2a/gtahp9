@@ -3,8 +3,7 @@
 import { inPoly } from './util.js';
 import { DRIVE } from './world.js';
 import { KIND } from './surfaces.js';
-import { TILE, as, quad, fill, disc, ribbon, piece, dashes, box, shaded } from './mesh.js';
-import { areaOf } from './frontage.js';
+import { TILE, as, fill, disc, ribbon, piece, dashes, box, shaded } from './mesh.js';
 import { BAY, corner } from './parking.js';
 import { gardens } from './gardenview.js';
 import { highStreet } from './highstreet.js';
