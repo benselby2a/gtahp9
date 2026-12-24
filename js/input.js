@@ -13,17 +13,17 @@ export function createInput(root) {
   const RADIUS = 46, DEAD = 0.14, FULL = 0.55;
   // how quickly the steering answers
   const STEER = {
-    lock: 85,        // drag this far sideways for full steering
-    curve: 1.3,      // above 1, small stick movements steer gently
-    touch: 1.15,     // and the same for a thumb on the screen: all but even, so the car does what the wheel shows
-    keyStart: 0.35,  // share of full lock the moment a key goes down
-    keyFull: 0.28,   // seconds of holding it to reach full lock
-    tapStart: 0.3, tapFull: 0.3,        // the same, for the arrows on the screen
+    lock: 60,        // drag this far sideways for full steering
+    curve: 1.1,      // above 1, small stick movements steer gently
+    touch: 1,        // and the same for a thumb on the screen: even all the way, so the car does what the wheel shows
+    keyStart: 0.6,   // share of full lock the moment a key goes down
+    keyFull: 0.14,   // seconds of holding it to reach full lock
+    tapStart: 0.5, tapFull: 0.16,       // the same, for the arrows on the screen
   };
   // driving with one thumb: down is go, sideways steers, pulled back brakes and then reverses
   const THUMB = {
-    lock: 80,        // drag this far sideways for full steering
-    slack: 0.07,     // this share of it does nothing, so a steady thumb goes straight
+    lock: 58,        // drag this far sideways for full steering
+    slack: 0.04,     // this share of it does nothing, so a steady thumb goes straight
     back: 0.4,       // pulled back this far (of RADIUS) and it is the brake
     gather: 0.3,     // seconds to full power, so that a dab is only a nudge
   };
