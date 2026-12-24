@@ -10,7 +10,11 @@ await check('playing in a browser', async () => {
   while (await p.isVisible('#welcome')) await p.click('#welcome .go');
   const time = () => game(() => window.bucks.game.time), going = async () => wait(p, t => window.bucks.game.time > t, await time());
 
-  // the tutorial: what you must do is only said; what you could miss stops the game
+  // the tutorial: the camera first, which stops the game until you have read it; what you must do is only said
+  await p.waitForSelector('#lesson:not([hidden])');
+  await p.keyboard.press('c');
+  await wait(p, () => window.bucks.view.view.chase);
+  await p.keyboard.press('c');
   await going();
   assert.equal(await p.isVisible('#lesson'), false);
   await game(() => { const { person, story } = window.bucks.game, at = story.places.haunts.marjorie; Object.assign(person, { x: at.x - 1.2, y: at.y }); });

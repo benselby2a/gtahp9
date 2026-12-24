@@ -59,7 +59,9 @@ test('a key given to one job is taken from the other', () => {
 test('the first job explains itself, a step at a time, and then stops', () => {
   const g = createGame(MAP);
   const help = createHelp(g), steps = s => { for (let i = 0; i < s / DT; i++) stepGame(g, {}, DT); };
-  assert.equal(help.next(DT, false).say, 'find');
+  assert.equal(help.next(DT, false, false).say, 'find', 'nothing about the camera at the menus');
+  assert.equal(help.next(DT, false).say, 'camera');
+  assert.equal(help.next(7, false).say, 'find');
   g.story.save.taught = 1;
   assert.equal(help.next(DT, false).say, 'next');
   const at = g.story.places.haunts.marjorie;

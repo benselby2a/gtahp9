@@ -183,7 +183,7 @@ test('the first job: Marjorie, the car park behind GAIL’s, a mugging, and a cr
   assert.equal(drive(60), 'drive');
   const street = MAP.edges.find(e => e.n === 'London End' && !e.l), parked = { x: car.x, y: car.y };
   Object.assign(car, { x: street.p[0], y: street.p[1] });
-  assert.deepEqual([1, 7, 7, 7, 7].map(drive), ['drive', 'brake', 'radio', 'camera', 'horn']);
+  assert.deepEqual([1, 7, 7, 7].map(drive), ['drive', 'brake', 'radio', 'horn']);
   Object.assign(car, parked);
   const [park] = story.targets(), { door } = story.places.croissant;
   assert.ok(g.world.bays.some(b => b.x === park.x && b.y === park.y && b.lot.n === 'Penncroft Car Park'), 'a proper space');

@@ -2,6 +2,7 @@
 // to get any further, which the bar at the top says by itself. What it says
 // is worked out in help.js and lesson.js; not in a room, where the others can't wait.
 import { WELCOME as W } from './storytext.js';
+import { settings, actionFor } from './settings.js';
 
 const el = (tag, className = '', text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
 const WAIT = 350;      // milliseconds before it can be dismissed, or a thumb on its way down would do it unread
@@ -10,11 +11,13 @@ const WORTH = ['map', 'brake', 'radio', 'camera', 'horn', 'swap', 'target'];    
 export function createLessonCard() {
   const root = document.getElementById('lesson'), paused = document.getElementById('paused');
   const seen = new Set();
-  let opened = 0;
+  let opened = 0, about = '';
   const close = () => { if (performance.now() - opened > WAIT) root.hidden = true; };
   // any of the usual keys will do, and the game behind hears none of them
   addEventListener('keydown', e => {
     if (root.hidden || !paused.hidden) return;
+    // doing what it says is as good as reading it
+    if (actionFor(settings, e.code) === about) { root.hidden = true; return; }
     e.stopImmediatePropagation();
     e.preventDefault();
     if (!e.repeat && ['Enter', 'Space', 'Escape', 'KeyE'].includes(e.code)) close();
@@ -26,6 +29,7 @@ export function createLessonCard() {
     tell(key, text) {
       if (seen.has(key) || !WORTH.includes(key)) return;
       seen.add(key);
+      about = key;
       const card = el('div', 'card'), ok = el('button', 'go', W.gotIt);
       ok.type = 'button';
       ok.addEventListener('click', close);

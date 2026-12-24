@@ -3,10 +3,14 @@
 import { running } from './missions.js';
 import { GIVER } from './missiondata.js';
 import { LESSON } from './lesson.js';
+import { settings } from './settings.js';
+
+const LOOK = 6;        // seconds the camera is mentioned for, first of all, unless you try it sooner
 
 export function createHelp(game) {
-  /** { say: a key of HELP, at: where to head, or null }, or null when there is nothing to add. */
-  function next(dt, cardOpen) {
+  let looked = 0, was = null;
+  /** { say: a key of HELP, at: where to head, or null }, or null when there is nothing to add. playing: not still at the menus. */
+  function next(dt, cardOpen, playing = true) {
     const story = game.story, state = story.state, car = game.car;
     if (game.modes.on) return null;
     if (running(state) && state.id === LESSON.id) return story.lesson.next(dt);
@@ -18,6 +22,11 @@ export function createHelp(game) {
     }
     const at = story.places.haunts.marjorie;
     if (cardOpen) return { say: 'take', at: null };
+    if (playing && !story.save.taught && looked < LOOK) {
+      was ??= settings.view;
+      looked = settings.view === was ? looked + dt : LOOK;
+      if (looked < LOOK) return { say: 'camera', at };
+    }
     if (story.nearCast() === GIVER.first) return { say: 'talk', at: null };
     return { say: story.save.taught ? 'next' : 'find', at };
   }

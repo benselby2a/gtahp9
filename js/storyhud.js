@@ -138,7 +138,7 @@ export function createStoryHud(game, view, { say, caught, open: cardOpen, offer 
     job.hidden = !label;
     if (label && job.textContent !== label) job.textContent = label;
     if (!talk.hidden && !near) close();
-    const tip = help.next(dt, !talk.hidden);
+    const tip = help.next(dt, !talk.hidden, document.body.classList.contains('playing'));
     guide = tip?.at || null;
     goal.hidden = !step && !sport && !tip;
     document.body.classList.toggle('onjob', !goal.hidden);

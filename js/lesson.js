@@ -9,7 +9,7 @@ import { DOWN, FIGHT, react } from './reactions.js';
 
 export const LESSON = {
   id: 'first',
-  tips: [[6, 'drive'], [13, 'brake'], [20, 'radio'], [27, 'camera'], [34, 'horn']],      // seconds driving along a street, not in the car park, and what is said until then
+  tips: [[6, 'drive'], [13, 'brake'], [20, 'radio'], [27, 'horn']],      // seconds driving along a street, not in the car park, and what is said until then
   moving: 3,            // m/s that counts as driving
   map: 15,              // seconds in the car before giving up on you opening the big map
   walk: 9,              // metres on foot before anybody turns up
