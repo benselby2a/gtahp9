@@ -5,7 +5,7 @@
 // files: one is picked each time, never the same twice running. loud: 0 to 1. vary: how much the
 // pitch wanders, so that no two are quite alike. far: metres at which it has faded away.
 export const SOUNDS = {
-  step: { files: ['step1', 'step2', 'step3'], loud: 0.16, vary: 0.08 },
+  step: { files: ['step1', 'step2', 'step3'], loud: 0.32, vary: 0.08 },
   crash: { files: ['crash1', 'crash2', 'crash3'], loud: 0.6, vary: 0.12, far: 70 },
   glass: { files: ['glass1', 'glass2', 'glass3'], loud: 0.4, vary: 0.08, far: 60 },
   thump: { files: ['thump'], loud: 0.7, vary: 0.1, far: 70 },
@@ -27,6 +27,8 @@ export const SOUNDS = {
 
 /** Sounds that go round and round: seconds in one turn of each recording. */
 export const TURN = 2;
+/** The siren's two notes take 1.46 seconds, and were stretched to fill its turn: this puts them back. */
+export const SIREN = 1.37;
 /** What the builder adds at each end of a loop, so that the join never shows. */
 export const LEAD = 0.2;
 

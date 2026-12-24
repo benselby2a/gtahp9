@@ -39,10 +39,13 @@ SHOTS = {
     'win': ('sting-playful-short.flac', 0, None, 0.2),
     'lose': ('notification-failure-deflate.flac', 0, None, 0.1),
     'tap': ('click-tap-soft.flac', 0, None, 0.02),
+    'bark1': ('Barking_of_a_dog_2.ogg', 0, 0.45, 0.1),
+    'bark2': ('Barking_of_a_dog_2.ogg', 2.35, 0.45, 0.1),
     'horn': ('Car_Horn.wav', 0.42, 0.42, 0.06),
 }
-# name: (original, from second): two steady seconds that go round without a join
+# name: (original, from second, shortest and longest turn): a steady turn that goes round without a join, stretched to TURN
 LOOPS = {
+    'siren': ('WWS_Policecarsiren.ogg', 5.0, 1.4, 1.55),      # both notes once
     'skid': ('skid.ogg', 0.2),
     'small_run': ('engine_small.ogg', 0.5),
     'beetle_idle': ('WWS_VolkswagenBeetle8211engine.ogg', 47.5),
@@ -71,13 +74,13 @@ def shot(path, start, length, fade):
     return x / abs(x).max() * 0.89
 
 
-def loop(path, start):
-    """The turn, near two seconds, whose end sounds most like its beginning; the join is blended."""
+def loop(path, start, short=1.8, long=2.2):
+    """The turn whose end sounds most like its beginning; the join is blended."""
     x = load(path)[int(start * RATE):]
     x = x - x.mean()
     mix = int(0.12 * RATE)
     head = x[:mix]
-    best = max(range(int(1.8 * RATE), min(int(2.2 * RATE), len(x) - mix), 2), key=lambda n: np.dot(head, x[n:n + mix]) / (np.linalg.norm(x[n:n + mix]) + 1e-9))
+    best = max(range(int(short * RATE), min(int(long * RATE), len(x) - mix), 2), key=lambda n: np.dot(head, x[n:n + mix]) / (np.linalg.norm(x[n:n + mix]) + 1e-9))
     alike = np.dot(head, x[best:best + mix]) / (np.linalg.norm(head) * np.linalg.norm(x[best:best + mix]))
     turn = x[:best].copy()
     k = np.linspace(0, 1, mix)
@@ -99,7 +102,7 @@ if __name__ == '__main__':
     for name, (f, *how) in SHOTS.items():
         if not only or name in only:
             save(name, shot(src / f, *how))
-    for name, (f, start) in LOOPS.items():
+    for name, (f, *how) in LOOPS.items():
         if not only or name in only:
-            save(name, loop(src / f, start))
+            save(name, loop(src / f, *how))
     print(sum(p.stat().st_size for p in OUT.glob('*.mp3')) // 1024, 'KB')

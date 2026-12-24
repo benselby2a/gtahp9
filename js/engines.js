@@ -3,10 +3,10 @@
 import { desk } from './audio.js';
 import { speedOf } from './vehicles.js';
 import { sirenOn } from './units.js';
-import { ENGINES, ENGINE_OF, TURN, LEAD, placed } from './sounds.js';
+import { ENGINES, ENGINE_OF, SIREN, TURN, LEAD, placed } from './sounds.js';
 
 const GEARS = [0, 7, 13, 21, 45];        // m/s where each gear starts
-export const MIX = { mine: 0.3, other: 0.34, skid: 0.3, siren: 0.3, others: 2, near: 45, wail: 130, sound: 200 };      // sound: m/s, slower than life so that you notice it pass
+export const MIX = { mine: 0.6, other: 0.55, skid: 0.3, siren: 0.3, others: 2, near: 45, wail: 130, sound: 200 };      // sound: m/s, slower than life so that you notice it pass
 
 /** How hard the engine is turning, 0 to 1, with a drop at each gear change. */
 export function revs(speed) {
@@ -110,7 +110,7 @@ export function createEngines(game) {
       const me = game.car || game.ride || game.person, dx = wail.x - ear.x, dy = wail.y - ear.y, d = Math.hypot(dx, dy) || 1;
       const away = ((wail.vx - me.vx) * dx + (wail.vy - me.vy) * dy) / d, at = placed(dx, dy, MIX.wail, ear.yaw);
       made.siren.place(at.clear, at.pan);
-      made.siren.one('siren', MIX.siren * (wail === car ? 0.5 : at.loud), Math.max(0.85, Math.min(1.15, 1 - away / MIX.sound)));
+      made.siren.one('siren', MIX.siren * (wail === car ? 0.5 : at.loud), SIREN * Math.max(0.85, Math.min(1.15, 1 - away / MIX.sound)));
     } else if (made.d.ready.has('siren')) made.siren.one('siren', 0, 1);
   };
 }

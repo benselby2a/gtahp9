@@ -6,6 +6,7 @@ Real recordings, cut to length and levelled by `tools/build_sounds.py`. Nothing 
 |---|---|---|
 | `beetle_idle`, `beetle_run` | "WWS VolkswagenBeetle8211engine", Work With Sounds / Technical Museum of Slovenia, Wikimedia Commons | CC BY 4.0 |
 | `siren` | "WWS Policecarsiren", Work With Sounds / Konrad Gutkowski, Wikimedia Commons | CC BY 4.0 |
+| `bark1`, `bark2` | "Barking of a dog 2", Amada44, Wikimedia Commons | CC BY-SA 3.0 |
 | `small_run` | `engine_small`, Iwan "qubodup" Gabovitch, 2012, from SuperTuxKart | CC BY-SA 3.0 |
 | `big_run` | `engine_large`, Mike Koenig, "Stephan", Marianne Gagnon and others, from SuperTuxKart | CC BY-SA 3.0 |
 | `skid` | Tom "audible-edge" Haigh, 2009, and Iwan "qubodup" Gabovitch, 2012, from SuperTuxKart | CC BY 3.0 |
