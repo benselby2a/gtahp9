@@ -277,6 +277,7 @@ test('the car radio: one song after another, never the same twice running; and i
   assert.ok(played.length >= 5 && played.slice(2).every(([name, at], i) => at === 0 && name !== played[i + 1][0]));
   const car = { car: { type: 'hatch' } };
   assert.ok(tuned(car, 'game', { radio: true }) && !tuned(car, 'paused', { radio: true }) && !tuned({}, 'game', { radio: true }) && !tuned(car, 'game', { radio: false }));
+  for (const type of ['police', 'watch', 'ambulance', 'fire']) assert.ok(!tuned({ car: { type } }, 'game', { radio: true }), `a ${type} has no radio`);
 });
 
 test('the siren has a switch, in a parked police car and in one taken from the police, and friends hear of it', () => {

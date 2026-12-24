@@ -1,5 +1,6 @@
 // The car radio: one made-up station that plays one song after another, and nobody talks (the user asked).
 // It carries on where it was each time you get in.
+import { hasSiren } from './units.js';
 
 /** Seconds in one turn of each loop. The file runs on a little after it. */
 export const SONGS = {
@@ -14,8 +15,10 @@ export const RADIO_MIX = {
   plays: ['bossa', 'surf', 'riley', 'elevator', 'sunny', 'hyperfun', 'weasel', 'getaway'],
 };
 
-/** Whether you can hear the radio: it is on, and you are in a car. */
-export const tuned = (game, where, settings) => where === 'game' && settings.radio && !!(game.car || game.ride);
+/** Whether there is a radio where you are: in any car but the police's and the other emergency services' (the user asked). */
+export const hasRadio = game => { const car = game.car || game.ride; return !!car && !hasSiren(car); };
+/** Whether you can hear it: it is on, and you are in a car that has one. */
+export const tuned = (game, where, settings) => where === 'game' && settings.radio && hasRadio(game);
 
 /** Everything in turn, in a new order each time round, and never the same thing twice running. */
 export function shuffled(list, random = Math.random) {

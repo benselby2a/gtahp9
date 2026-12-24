@@ -34,6 +34,7 @@ import { createWelcome } from './welcome.js';
 import { keyOf } from './lockon.js';
 import { load, store, fresh, loadWhere, storeWhere, clearWhere } from './save.js';
 import { MAKER, STORY_UI } from './storytext.js';
+import { hasRadio } from './radio.js';
 import { setSiren, sirenOn, hasSiren } from './units.js';
 import { VEHICLE_JOBS } from './missiondata.js';
 import { running } from './missions.js';
@@ -350,7 +351,7 @@ async function start() {
     else if (action === 'closearms') trouble.menu(false);
     else if (action.startsWith('pick') && tales.open) tales.choose(+action.slice(4) - 1);
     else if (action.startsWith('pick')) trouble.pick(+action.slice(4) - 1);
-    else if (action === 'radio' && (game.car || game.ride)) {
+    else if (action === 'radio' && hasRadio(game)) {
       settings.radio = !settings.radio;
       hearing.radio(settings.radio);
       keep();

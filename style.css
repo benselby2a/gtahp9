@@ -49,14 +49,7 @@ body:not(.playing) #hud { visibility: hidden; }
 /* get in or out, with the horn beside it: above it where one thumb drives, as the stick is alongside */
 #doors { position: absolute; right: calc(14px + env(safe-area-inset-right)); bottom: calc(190px + env(safe-area-inset-bottom)); display: flex; gap: 8px; }
 #hud > #doors { pointer-events: none; }
-/* two by two on a phone: a job and the siren above, the horn and the door below */
-.touch.driving #doors { display: grid; grid-template-columns: auto auto; }
-.touch.driving #doors #getin { grid-column: 2; }
 #doors button { pointer-events: auto; }
-.touch.driving.thumbdrive #doors { display: flex; flex-direction: column; }
-@media (max-height: 480px) { .touch.driving.thumbdrive #doors { flex-direction: row; } }
-/* a phone on its side: clear of the camera and pause buttons, which are at the same height */
-@media (max-height: 480px) { .touch.lefty.driving #hud #doors { left: calc(122px + env(safe-area-inset-left)); } }
 body:not(.touch) #doors { left: 50%; right: auto; transform: translateX(-50%); bottom: 40px; }
 body:not(.touch).driving #doors { left: auto; right: 16px; transform: none; bottom: 20px; }
 #pedals { position: absolute; right: calc(12px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); display: none; grid-template-columns: repeat(2, 76px); gap: 12px; justify-items: center; align-items: end; pointer-events: none !important; }
@@ -313,7 +306,6 @@ body.welcoming #goal { visibility: hidden; }
 .touch.driving.thumbdrive #stickzone { left: 0; right: 0; width: 100%; }      /* either thumb will do */
 .touch.driving.thumbdrive #pedals { grid-template-columns: 92px; }
 .touch.driving.thumbdrive #brake { width: 92px; height: 92px; font-size: 18px; }
-.touch.driving.thumbdrive #doors { right: calc(120px + env(safe-area-inset-right)); bottom: calc(52px + env(safe-area-inset-bottom)); }
 
 /* joystick on the right (how it comes): the thumbs change sides */
 .lefty #stickzone { left: auto; right: 0; }
@@ -321,12 +313,7 @@ body.welcoming #goal { visibility: hidden; }
 .lefty #wheel, .lefty #arrows { left: auto; right: calc(14px + env(safe-area-inset-right)); }
 .lefty #pedals, .lefty #fight { right: auto; left: calc(12px + env(safe-area-inset-left)); }
 .lefty.touch #doors { right: auto; left: calc(14px + env(safe-area-inset-left)); }
-.lefty.touch:not(.driving) #doors, .lefty.touch.driving.thumbdrive #doors { right: auto; left: calc(120px + env(safe-area-inset-left)); }
-/* one thumb on a tall phone: a column up the edge above BRAKE, clear of your car */
-@media (min-height: 481px) {
-  .touch.driving.thumbdrive #doors { right: calc(12px + env(safe-area-inset-right)); bottom: calc(142px + env(safe-area-inset-bottom)); }
-  .lefty.touch.driving.thumbdrive #doors { right: auto; left: calc(12px + env(safe-area-inset-left)); }
-}
+.lefty.touch:not(.driving) #doors { right: auto; left: calc(120px + env(safe-area-inset-left)); }
 .lefty #arms { right: auto; left: calc(116px + env(safe-area-inset-left)); }
 
 /* reduced motion */
@@ -475,16 +462,35 @@ body.asked #caught { visibility: hidden; }
   .touch.lefty #arms { right: auto; left: calc(218px + env(safe-area-inset-left)); }
   .touch #wheel { bottom: calc(12px + env(safe-area-inset-bottom)); }
   .touch:not(.driving) #doors { right: calc(218px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); }
-  .touch.driving:not(.thumbdrive) #doors { right: calc(188px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); }
   .touch.lefty:not(.driving) #hud #doors { right: auto; left: calc(218px + env(safe-area-inset-left)); }
-  .touch.lefty.driving:not(.thumbdrive) #hud #doors { right: auto; left: calc(188px + env(safe-area-inset-left)); }
 }
-/* a short phone held upright: the column of buttons becomes two */
-@media (min-height: 481px) and (max-height: 600px) { .touch.driving.thumbdrive #doors { display: grid; } }
 /* a very narrow one: room for the arrows and the pedals */
 @media (max-width: 360px) {
   .touch #pedals { grid-template-columns: repeat(2, 64px); gap: 8px; }
   .touch #pedals button { width: 64px; }
   .touch #arrows { gap: 8px; }
   .touch #arrows button { width: 62px; }
+}
+/* driving on a phone: small buttons in a column up the edge, above the pedals, so that nothing covers your car */
+.touch.driving #hud #doors { --edge: 12px; --wide: 68px; flex-direction: column; gap: 6px; right: calc(var(--edge) + env(safe-area-inset-right)); bottom: calc(136px + env(safe-area-inset-bottom)); }
+.touch.driving.lefty #hud #doors { right: auto; left: calc(var(--edge) + env(safe-area-inset-left)); }
+.touch.driving #doors button { width: var(--wide); min-width: 0; min-height: 44px; padding: 2px 4px; font-size: 13px; line-height: 1.1; }
+.touch.driving #hoot:not([hidden]) { display: grid; gap: 6px; order: -1; }
+/* the radio, on top, says its piece upwards */
+.touch.driving #station { top: auto; bottom: calc(100% + 12px); right: 0; translate: none; max-width: 110px; font-size: 13px; transform-origin: bottom right; pointer-events: none; }
+.touch.driving.lefty #station { right: auto; left: 0; transform-origin: bottom left; }
+.touch.driving #station::after { left: auto; right: calc(var(--wide) / 2 - 8px); top: 100%; translate: none; border: 8px solid transparent; border-top-color: #fff; border-bottom: 0; }
+.touch.driving.lefty #station::after { right: auto; left: calc(var(--wide) / 2 - 8px); }
+/* less height, so two short columns; and on its side, they go between the pedals and the car */
+@media (max-height: 600px) {
+  .touch.driving #hud #doors { display: grid; align-items: end; }
+  .touch.driving #doors #hoot { grid-area: 2 / 1 / span 2; }
+  .touch.driving #doors #job { grid-area: 1 / 2; }
+  .touch.driving #doors #siren { grid-area: 2 / 2; }
+  .touch.driving #doors #getin { grid-area: 3 / 2; }
+}
+@media (max-height: 480px) {
+  .touch.driving #hud #doors { --edge: 186px; --wide: 50px; bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .touch.driving.thumbdrive #hud #doors { --edge: 114px; }
+  .touch.driving #doors button { font-size: 12px; }
 }

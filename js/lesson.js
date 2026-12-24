@@ -5,6 +5,7 @@ import { running } from './missions.js';
 import { inSight } from './wanted.js';
 import { WEAPON } from './weapons.js';
 import { roadAt } from './world.js';
+import { hasRadio } from './radio.js';
 import { DOWN, FIGHT, react } from './reactions.js';
 
 export const LESSON = {
@@ -126,7 +127,8 @@ export function createLesson(game) {
       const far = Math.hypot(at.x - car.x, at.y - car.y);
       if (far < LESSON.arrive) return { say: 'arrive', at };
       if (wheel && heldUp(car)) return { say: 'horn', at };
-      return { say: LESSON.tips.find(([t]) => wheel < t)?.[1] || 'follow', at };
+      const say = LESSON.tips.find(([t]) => wheel < t)?.[1] || 'follow';
+      return { say: say === 'radio' && !hasRadio(game) ? 'follow' : say, at };
     }
     if (s.step === 4) {
       const me = car || game.person, near = Math.hypot(at.x - me.x, at.y - me.y) < LESSON.home;

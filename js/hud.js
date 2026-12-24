@@ -11,6 +11,7 @@ import { atShop, atGarage, repairCost } from './shop.js';
 import { healthOf, DAMAGE } from './damage.js';
 import { clamp } from './util.js';
 import { speedOf } from './vehicles.js';
+import { hasRadio } from './radio.js';
 import { hasSiren, sirenOn } from './units.js';
 import { SHOP_UI, CAR_UI, SETTINGS_UI } from './noticetext.js';
 import { carInReach } from './game.js';
@@ -320,7 +321,8 @@ export function createHud(game, guide = () => null) {
       const inside = game.car || game.ride, own = !inside && !talk && !shop && carInReach(game), can = inside ? !game.modes.fixed : talk || shop || own || rideInReach(game);
       button.hidden = !can;
       hooter.hidden = !game.car;
-      $('hoot').hidden = radio.hidden = !inside;
+      $('hoot').hidden = !inside;
+      radio.hidden = !hasRadio(game);
       if (inside) radio.setAttribute('aria-pressed', settings.radio);
       siren.hidden = !hasSiren(game.car);
       if (!siren.hidden) siren.setAttribute('aria-pressed', sirenOn(game.car));

@@ -99,7 +99,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/invite.js`, `js/myrooms.js` | the card asking who wants to play a game; rooms kept on this device, with friends and wins |
 | `js/passengers.js` | riding in a friend's car: getting in and out, seats, who is in what |
 | `js/music.js`, `music/`, `tools/build_music.py` | which song goes with what, fetching it when first needed, and fading; the loops and who wrote them (`CREDITS.md`); cutting them |
-| `js/radio.js` | the car radio, one made-up station with music only (the user asked): what plays when, the length of each song |
+| `js/radio.js` | the car radio, one made-up station with music only, and none in emergency vehicles (the user asked): what plays when, the length of each song |
 | `js/clockface.js` | the clock on the map: the time in the game |
 | `js/keyhints.js` | the key in brackets on each button, on a computer |
 | `js/fair.js`, `js/characters.js`, `js/save.js` | Charter Fair and dodgems; what a character can look like; saving and save codes |
