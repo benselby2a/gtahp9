@@ -86,6 +86,7 @@ export function createSettingsView(game, { lesson }) {
       choice(T.view, T.above, T.chase, settings.view === 'above', above => { settings.view = above ? 'above' : 'chase'; }),
       toggle(T.still, settings.still, () => { settings.still = !settings.still; }),
       toggle(T.safe, settings.safe, () => { settings.safe = !settings.safe; }),
+      toggle(T.fps, settings.fps, () => { settings.fps = !settings.fps; }),
       cycle(T.sky, T.skies, settings.sky, next => { settings.sky = next; }),
       cycle(T.season, T.seasons, settings.season, next => { settings.season = next; }),
       ...(game.story.save.made ? [button(MAKER.edit, changeLook, 'wide')] : []),

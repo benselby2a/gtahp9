@@ -6,6 +6,7 @@ export const SETTINGS_UI = {
   sky: 'Sky', skies: { clock: 'Clock', day: 'Day', night: 'Night' },
   season: 'Trees', seasons: { date: 'By the date', spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' },
   view: 'Camera', above: 'From above', chase: 'From behind', side: 'Joystick side', left: 'Left (buttons right)', right: 'Right (buttons left)', still: 'Reduced motion', safe: 'Colour-safe markers',
+  fps: 'Show frame rate', speed: '{fps} fps · slowest {worst} ms · detail {level} of {levels}',
   keys: 'Keys', keysAbout: 'Tap one, then press the new key. Arrows, Enter and Escape always work.', press: 'Press a key…', resetKeys: 'Put the keys back',
   actions: {
     up: 'Forward', down: 'Back', left: 'Left', right: 'Right', handbrake: 'Handbrake, or hit on foot', sprint: 'Run', getin: 'Get in or out',
@@ -18,8 +19,7 @@ export const HELP = {
   brake: { touch: 'Hold BRAKE, or pull your thumb back, to slow for corners.', keys: 'Press {key} to slow for corners, and Space for the handbrake.' },
   camera: { touch: 'Tap the camera button to see from behind, or from above.', keys: 'Press {key} to see from behind, or from above.' },
   map: { touch: 'Tap the little map to see the whole town.', keys: 'Press {key} to see the whole town.' },
-  // phones have no horn button
-  horn: { touch: 'Follow the blue line. Keep left, it’s that sort of town.', keys: 'Somebody in the way? Press {key} for the horn.' },
+  horn: { touch: 'Somebody in the way? Tap Horn.', keys: 'Somebody in the way? Press {key} for the horn.' },
   follow: 'Follow the blue line to the car park behind GAIL’s.',
   arrive: { touch: 'Nearly there. Hold BRAKE and park in the ring.', keys: 'Nearly there. Hold {key} and park in the ring.' },
   getout: { touch: 'Tap Get out.', keys: 'Press {key} to get out.' },

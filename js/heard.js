@@ -11,8 +11,8 @@ export function createHearing(game) {
   const again = (key, wait) => { const now = performance.now(); if (now - (recent.get(key) ?? -1e9) < wait) return false; recent.set(key, now); return true; };
   const carAt = e => game.all.find(c => Math.abs(c.x - e.x) < 3 && Math.abs(c.y - e.y) < 3);
 
-  // every button clicks, whoever it belongs to
-  document.addEventListener('click', e => { if (e.target.closest?.('button')) play('tap'); }, true);
+  // every button clicks, whoever it belongs to, but the horn speaks for itself
+  document.addEventListener('click', e => { if (e.target.closest?.('button:not(#horn)')) play('tap'); }, true);
 
   return {
     /** Something has happened. */
@@ -27,6 +27,7 @@ export function createHearing(game) {
       else if (e.type === 'splash') play('splash', e);
       else if (e.type === 'thwack') { if (e.yours || again('thwack', 60)) play('smack', e); }
       else if (e.type === 'splat') play('splat', e);
+      else if (e.type === 'shove' && game.car) play('smack', e, { rate: 0.8 });      // somebody thumping the roof
       else if (e.type === 'hurt') play('smack', null, { rate: 0.85 });
       else if (e.type === 'bang') play('boom', e);
       else if (e.type === 'pickup') play('gnome', null, { loud: 0.6, rate: 1.2 });

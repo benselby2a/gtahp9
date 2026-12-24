@@ -22,6 +22,7 @@ export const fresh = still => ({
   sound: 0.8,
   still: !!still,         // reduced motion
   safe: false,            // colour-safe markers
+  fps: false,             // the frame rate and detail level, in the corner
   sky: 'clock',           // how it looks: by the game's clock, or always 'day' or 'night'
   season: 'date',         // the trees: by the calendar, or always 'spring', 'summer', 'autumn' or 'winter'
   view: 'above',          // or 'chase', from behind
@@ -32,7 +33,7 @@ export const fresh = still => ({
 export function clean(data, still) {
   const out = fresh(still);
   if (!data || typeof data !== 'object') return out;
-  for (const k of ['lefty', 'still', 'safe', 'easy']) if (typeof data[k] === 'boolean') out[k] = data[k];
+  for (const k of ['lefty', 'still', 'safe', 'easy', 'fps']) if (typeof data[k] === 'boolean') out[k] = data[k];
   if (!(data.v >= 3)) out.lefty = true;      // an older 'left' was only what it came with
   if (data.steering === 'buttons' || (data.steering === 'wheel' && data.v >= 2)) out.steering = data.steering;
   if (data.view === 'chase') out.view = 'chase';

@@ -72,7 +72,7 @@ const everything = game => [...game.cars, ...game.traffic.active()];
 
 function folkContext(game, now) {
   const id = game.share?.id || 1, p = game.car || game.person;
-  const who = (id, o, foot) => ({ id, x: o.x, y: o.y, lv: o.lv, foot, speed: Math.hypot(o.vx, o.vy) });
+  const who = (id, o, foot) => ({ id, x: o.x, y: o.y, lv: o.lv, foot, speed: Math.hypot(o.vx, o.vy), a: o.a, len: o.spec?.len, wid: o.spec?.wid });
   const players = [{ ...who(id, p, !game.car && !game.ride), open: !!game.chase }];
   for (const q of game.share?.peers.values() || []) {
     if (!q.shown) continue;

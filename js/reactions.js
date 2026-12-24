@@ -10,6 +10,7 @@ export const ATTACKED = {
   witness: 16,         // metres within which others take notice
   mob: 3,              // most who will set about one person
   run: 4.2, punch: 1.4,
+  car: 12,             // metres: how far they chase somebody at the wheel before giving up
   rise: 0.9,           // seconds to get back on their feet
   stagger: [2, 0.16], floor: [2.6, 0.32],      // knocked back: metres a second, and for how long
 };
@@ -63,6 +64,12 @@ export function witness(w, by, temper, fighters, say, speak) {
   if (speak) say(w, SET.witness, temper);
 }
 
+/** Metres from the side of a car to x, y. */
+function byCar(p, x, y) {
+  const dx = x - p.x, dy = y - p.y, c = Math.cos(p.a || 0), s = Math.sin(p.a || 0);
+  return Math.hypot(Math.max(0, Math.abs(dx * c + dy * s) - (p.len || 4.4) / 2), Math.max(0, Math.abs(dy * c - dx * s) - (p.wid || 1.9) / 2));
+}
+
 /** One step for somebody reacting. Returns { x, y, speed } to head for. */
 export function behave(w, players, dt) {
   if (w.state === DOWN) {
@@ -76,10 +83,10 @@ export function behave(w, players, dt) {
   const dx = p.x - w.x, dy = p.y - w.y, d = Math.hypot(dx, dy) || 1;
   if (w.state === FLEE) return { x: w.x - dx / d * 8, y: w.y - dy / d * 8, speed: ATTACKED.run };
   if (w.state === PHONE) { w.a = wrap(Math.atan2(dy, dx)); return null; }
-  // fighting: go for them on foot, and give up on anybody who drives off
-  if (!p.foot || d > 25) { w.state = 0; w.cool = 15; return null; }
+  // fighting: go for them on foot, or thump the car if it was the horn that did it; and give up on anybody who drives off
+  if (p.foot ? d > 25 : !w.irate || d > ATTACKED.car + 6 || p.speed > 6 && d > 5) { w.state = 0; w.cool = 15; return null; }
   w.a = wrap(Math.atan2(dy, dx));
-  if (d < 1.2) {
+  if (p.foot ? d < 1.2 : byCar(p, w.x, w.y) < 0.75) {
     w.punch = (w.punch || 0) - dt;
     if (w.punch <= 0) { w.punch = ATTACKED.punch; w.shove = 0.4; }
     return null;

@@ -7,6 +7,7 @@ export const UI = {
   loading: 'Loading',
   getIn: 'Get in',
   getOut: 'Get out',
+  horn: 'Horn',
   rideAlong: 'Ride along',
   clock: 'The time is {time}',
   go: 'GO',
@@ -32,7 +33,7 @@ export const UI = {
     joining: 'Finding the room…',
     on: '',
     lost: 'Lost the room. Still trying. Carry on meanwhile.',
-    full: 'That room is full: four is a committee. You are playing alone.',
+    full: 'That room is full: four’s a crowd. You are playing alone.',
     old: 'Your game is out of date. Please refresh the page.',
     newer: 'Your game is newer than the room’s. Ask the others to refresh.',
     replaced: 'You joined this room from somewhere else.',
@@ -48,14 +49,14 @@ export const UI = {
   updateNow: 'Update',
   later: 'Later',
   pausedTitle: 'Paused',
-  pausedLine: 'The parish will wait.',
+  pausedLine: 'Put the kettle on. No rush.',
   pausedRoom: 'The others carry on without you. Main menu leaves the room.',
   resume: 'Carry on',
   mainMenu: 'Main menu',
   arrestedTitle: 'Arrested',
   hospitalTitle: 'Knocked out',
   tryAgain: 'Try again',
-  broke: 'Something has gone wrong. The parish council has been informed.',
+  broke: 'It’s all gone a bit pear-shaped. Sorry about that.',
 };
 
 /** What it is doing while it loads, and how many of them. */
@@ -70,12 +71,12 @@ export const LOAD_STEPS = {
 
 export const LOADING = [
   'Straightening the hanging baskets…',
-  'Convening a sub-committee…',
+  'Faffing about with the settings…',
   'Counting wheelie bins. Twice.',
   'Waking the goose. Regrettably.',
   'Laying out very small cones…',
   'Apologising to the road surface…',
-  'Reading last year’s minutes…',
+  'Taking you round the houses…',
 ];
 
 export const ROAD_CLOSED = [
@@ -83,7 +84,7 @@ export const ROAD_CLOSED = [
   'Road closed until further notice. This is the further notice.',
   'No through road. No through anything.',
   'Roadworks. No works.',
-  'Closed pending a meeting about the meeting.',
+  'Road closed. It is what it is.',
   'Diversion ahead. Behind you, really.',
 ];
 
@@ -111,17 +112,17 @@ export const LIVERIES = [
 
 // What drivers shout. Kept short enough to read while driving.
 export const SHOUTS = [
-  'Some of us have a jam to judge!',
+  'Some of us have homes to go to!',
   'I heard you the first time.',
-  'This is a bus stop of the mind!',
+  'That is simply not on!',
   'You’ve dented my Tuesday.',
   'Sorry! No, you hit me. Sorry.',
-  'That’s going in the newsletter.',
+  'That’s a bit rich, coming from you!',
   'I only washed it on Sunday!',
   'Mind the paintwork. It’s beige!',
-  'I shall be raising this.',
+  'Well, that takes the biscuit!',
   'Do you mind? I’m indicating.',
-  'My quiche was on that seat!',
+  'My coffee was in that holder!',
   'Honestly. In daylight.',
   'I’ve got a roof box! And I’ll use it!',
   'That’s a lease car, you animal!',
@@ -137,11 +138,11 @@ export const SHOUTS = [
 export const ARGUE = [
   'Right. I’m writing your number down.',
   'I’ve got all day. I’m retired.',
-  'Do you know who I know? Marjorie.',
-  'I’m not angry. I’m minuting it.',
+  'I hear what you’re saying. You’re wrong.',
+  'I’m not angry. I’m just disappointed.',
   'Look me in the headlights.',
   'You’ve had my mirror AND my faith.',
-  'We’ll see what the committee says.',
+  'That’s going to cost an arm and a leg.',
   'I was in a perfectly good mood.',
   'I’m a very calm person. ASK ANYONE.',
   'I shall be writing to The Times.',
@@ -154,10 +155,10 @@ export const ARGUE = [
 // From a driver whose car you have just taken.
 export const JACKED = [
   'That’s my car! I’ve only just hoovered it!',
-  'Bring it back by six. I’ve got choir.',
+  'Bring it back by six. I’ve got tennis.',
   'You could have asked!',
   'The seat’s set just how I like it!',
-  'I’m telling Marjorie!',
+  'Well, that’s just not cricket!',
   'Mind the clutch. It’s shy.',
   'There’s a cool bag in there! With good cheese!',
   'At least take your shoes off!',
@@ -169,8 +170,8 @@ export const JACKED = [
 
 /** Said by wardens, officers, crews and the dog, over their heads. */
 export const UNIT_LINES = {
-  warden: ['Excuse me! EXCUSE me!', 'I have a clipboard!', 'Stop, in the name of the parish!', 'You can’t leave that there.', 'Is that a residents’ bay I see before me?', 'Two wheels on the kerb. TWO.'],
-  officer: ['Stop there. I’ve got paperwork.', 'Don’t make me run. I’ve had a pasty.', 'PC Dabney says stop!', 'Come along. My tea’s going cold.', 'We don’t have crime here. Look at the hanging baskets.', 'Now then. Think of the property prices.'],
+  warden: ['Excuse me! EXCUSE me!', 'I have a clipboard!', 'We do things by the book here!', 'You can’t leave that there.', 'Is that a residents’ bay I see before me?', 'Two wheels on the kerb. TWO.'],
+  officer: ['Stop there. I’ve got paperwork.', 'Don’t make me run. I’ve had a pasty.', 'PC Dabney says stop!', 'Come along. My tea’s going cold.', 'We don’t have crime here. It’s all storms in teacups.', 'Now then. Think of the property prices.'],
   medic: ['On a scale of one to ten, how much fuss?', 'Don’t move. You’ll spoil my notes.', 'Have you had a sit down?', 'It’s a sprained dignity. Very common round here.'],
   fireman: ['It’s the same car. It’s always the same car.', 'Stand back. Further. Bit more.', 'Who had the barbecue?', 'It’s always the wood-fired pizza oven.'],
   dog: ['WOOF!', 'Woof. Woof woof.'],
@@ -179,11 +180,11 @@ export const UNIT_LINES = {
 export const YIELD = ['After you! No, after you!', 'I’m pulling over! I’m pulling over!', 'Off you pop! Mind how you go!', 'I’m on the verge! In both senses!', 'It’s all right, we pay our council tax!'];
 
 export const WANTED_NAMES = ['', 'Tutting', 'Strongly Worded Letter', 'Neighbourhood Watch', 'Actual Police', 'Front Page of the Local Paper'];
-export const WANTED_GONE = ['They’ve stopped for a cup of tea.', 'Everyone has lost interest. It’s lunch.', 'The committee has moved on to bins.', 'Somebody’s asked for planning permission. You’re old news.', 'It’s been forgiven, but it will be mentioned at Christmas.'];
+export const WANTED_GONE = ['They’ve stopped for a cup of tea.', 'Everyone has lost interest. It’s lunch.', 'It was all a storm in a teacup.', 'Somebody’s asked for planning permission. You’re old news.', 'It’s been forgiven, but it will be mentioned at Christmas.'];
 export const ARRESTED = [
-  'You have been fined £{n} and made treasurer.', 'PC Dabney has filled in a form. It cost you £{n}.',
-  'Fined £{n}. The police station thanks you for your custom.', 'You are bound over to judge the marrows. Also £{n}.',
-  'Fined £{n}, and your name has come up at book club.', 'Released with a caution and a leaflet about composting. £{n}.',
+  'Fined £{n}. Fair play, you gave them a run for it.', 'PC Dabney has filled in a form. It cost you £{n}.',
+  'Fined £{n}. The police station thanks you for your custom.', 'Fined £{n}. Still, mustn’t grumble.',
+  'Fined £{n}, and your name has come up at book club.', 'Released with a caution and a very long sigh. £{n}.',
 ];
 export const HOSPITAL = [
   'The nurse says you’ll be fine. Joan has sent a cake. The nurse says to reconsider. Bill: £{n}.',

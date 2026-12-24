@@ -15,6 +15,9 @@ export function whereNow(game) {
   return { x: tenth(me.x), y: tenth(me.y), lv: me.lv || 0, driving: !!game.car, mission: mission?.id || null };
 }
 
+/** How to open a game on your own: 'new' for the welcome, 'ask' if they left part way through the tutorial, or null for straight in. */
+export const opening = (save, where) => save.taught || save.done ? null : where ? 'ask' : 'new';
+
 /** A mission under way starts again beside whoever gave it; otherwise you are where you were. */
 export function resume(game, where) {
   if (!where) return false;

@@ -11,7 +11,7 @@ import { atShop, atGarage, repairCost } from './shop.js';
 import { healthOf, DAMAGE } from './damage.js';
 import { clamp } from './util.js';
 import { speedOf } from './vehicles.js';
-import { SHOP_UI, CAR_UI } from './noticetext.js';
+import { SHOP_UI, CAR_UI, SETTINGS_UI } from './noticetext.js';
 import { carInReach } from './game.js';
 import { meOf, rideInReach } from './passengers.js';
 import { questOf } from './modes.js';
@@ -47,7 +47,8 @@ function drawMap(map) {
 }
 
 /** guide() is where the first-time help wants you, or null: a route there is drawn on the maps. */
-export function createHud(game, fps, guide = () => null) {
+export function createHud(game, guide = () => null) {
+  const pace = { t: 0, n: 0, worst: 0 };
   let route = [], routed = 0, line = null;     // line: the way to the next place and the one after, drawn in the world
   let aim = '', leading = false;               // leading: to a waypoint or a job, not just the first-time help
   // where you tapped on the big map: { x, y, name, kind }
@@ -80,7 +81,7 @@ export function createHud(game, fps, guide = () => null) {
     }
   }
   const picture = drawMap(game.world.map);
-  const mini = $('mini'), big = $('bigmap'), bigCanvas = $('bigcanvas'), street = $('street'), button = $('getin');
+  const mini = $('mini'), big = $('bigmap'), bigCanvas = $('bigcanvas'), street = $('street'), button = $('getin'), hooter = $('horn');
   const dash = $('dash'), mph = $('mph'), carState = $('carstate'), chunks = [...$('carhp').children], fix = $('repair');
   let dashed = '';
   /** Speed and damage, and the garage's offer when you have stopped there with something to mend. */
@@ -316,6 +317,7 @@ export function createHud(game, fps, guide = () => null) {
       const shop = !talk && atShop(game);
       const inside = game.car || game.ride, own = !inside && !talk && !shop && carInReach(game), can = inside ? !game.modes.fixed : talk || shop || own || rideInReach(game);
       button.hidden = !can;
+      hooter.hidden = !game.car;
       if (can) button.textContent = inside ? UI.getOut : talk ? STORY_UI.talk : shop ? SHOP_UI.button : own ? UI.getIn : UI.rideAlong;
       timer -= dt;
       plan(dt);
@@ -330,14 +332,16 @@ export function createHud(game, fps, guide = () => null) {
         if (name !== lastStreet) { lastStreet = name; street.textContent = name; street.hidden = !name; }
       }
     },
-    frame(ms, now) {
+    /** now: the detail level, of so many; 0 is the best. show: put the frame rate in the corner. */
+    frame(ms, now, levels, show) {
       level = now;
-      if (!fps) return;
-      fps.t = (fps.t || 0) + ms; fps.n = (fps.n || 0) + 1; fps.worst = Math.max(fps.worst || 0, ms);
-      if (fps.t >= 500) {
-        $('fps').textContent = `${Math.round(1000 * fps.n / fps.t)} fps · worst ${Math.round(fps.worst)} ms · quality ${level}`;
-        fps.t = fps.n = fps.worst = 0;
-      }
+      if ($('fps').hidden === show) $('fps').hidden = !show;
+      if (!show || ms > 1000) return;      // that long means the page was in the background
+      pace.t += ms; pace.n++; pace.worst = Math.max(pace.worst, ms);
+      if (pace.t < 500) return;
+      const told = { fps: Math.round(1000 * pace.n / pace.t), worst: Math.round(pace.worst), level: level + 1, levels };
+      $('fps').textContent = SETTINGS_UI.speed.replace(/{(\w+)}/g, (_, k) => told[k]);
+      pace.t = pace.n = pace.worst = 0;
     },
   };
 }

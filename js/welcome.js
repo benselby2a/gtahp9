@@ -6,7 +6,7 @@ const el = (tag, className = '', text = '') => Object.assign(document.createElem
 
 export function createWelcome() {
   const root = document.getElementById('welcome');
-  let pages = [], at = 0, then = null;
+  let pages = [], at = 0, then = null, yes = '';
 
   const button = (text, act, className = '') => {
     const b = el('button', className, text);
@@ -37,7 +37,7 @@ export function createWelcome() {
   function draw() {
     const card = el('div', 'card'), last = at === pages.length - 1;
     card.append(...pages[at]());
-    const on = button(last ? W.go : W.next, () => { if (last) finish(true); else { at++; draw(); } }, 'go');
+    const on = button(last ? yes : W.next, () => { if (last) finish(true); else { at++; draw(); } }, 'go');
     card.append(on);
     if (last) card.append(button(W.skip, () => finish(false), 'second'));
     if (pages.length > 1) {
@@ -59,7 +59,13 @@ export function createWelcome() {
     /** name: who to greet, or null to leave that card out. done(play): whether they want the tutorial. */
     show(name, done) {
       pages = [...(name === null ? [] : [() => hello(name)]), () => points(W.missionsTitle, W.missions), () => points(W.otherTitle, W.other), start];
-      at = 0; then = done;
+      at = 0; then = done; yes = W.go;
+      draw();
+    },
+    /** For somebody who left part way through the tutorial: one card, to start it again or skip it. */
+    ask(name, done) {
+      pages = [() => [el('span', 'tag', W.tag), el('h2', '', W.backTitle.replace('{name}', name)), ...W.back.map(t => el('p', '', t))]];
+      at = 0; then = done; yes = W.again;
       draw();
     },
   };

@@ -27,7 +27,7 @@ export const STORY_UI = {
     extra: 'Side jobs done: {jobs}. Gnomes found: {gnomes} of {of}.',
   },
   gnomes: 'Gnome found: {n} of 25. £{pay}.',
-  allGnomes: 'All 25 gnomes! The parish pays a £500 bounty and asks no questions.',
+  allGnomes: 'All 25 gnomes! A proper job. £500, and no questions asked.',
   fair: 'The Charter Fair is in the Old Town today.',
   adopted: '{dog} is yours now. {dog} agrees.',
   metres: '{n} m',
@@ -55,9 +55,9 @@ export const MAKER = {
 
 /** The cast, and what they say as you come near. */
 export const CAST = {
-  marjorie: { name: 'Marjorie, council chair', lines: ['I have minuted that.', 'Item one: you. Item two: your parking.', 'I remember a similar slight in 1987.', 'Clive! Second this.', 'We do things properly here. Eventually.', 'I’m not cross. I’m chairing.'] },
-  clive: { name: 'Clive, vice-chair', lines: ['Seconded.', 'I second that. And the opposite.', 'Marjorie says I may have an opinion on Friday.', 'Is this a motion? I love a motion.', 'I’ve been vice since before it was fashionable.', 'Seconded, before you say it.'] },
-  pippa: { name: 'Reverend Pippa', lines: ['Bless you! Mind the bumper.', 'Everyone’s welcome. Stall holders by eight.', 'I only drove over it gently.', 'The fête is not a game. It is a campaign.', 'Lovely to see you. Lovely to see anyone.', 'I’ve forgiven the hedge.'] },
+  marjorie: { name: 'Marjorie, council chair', lines: ['With all due respect, no.', 'I hear what you’re saying. Now hear me.', 'I remember a similar slight in 1987.', 'Your parking was very brave.', 'We do things by the book here. I wrote it.', 'I’m not cross. This is my face.'] },
+  clive: { name: 'Clive, vice-chair', lines: ['Quite right. Whatever it was.', 'Swings and roundabouts, isn’t it?', 'Marjorie says I may have an opinion on Friday.', 'I can see both sides. It’s exhausting.', 'Horses for courses. I’m not good with horses.', 'I agree. Before you say it.'] },
+  pippa: { name: 'Reverend Pippa', lines: ['Bless you! Mind the bumper.', 'Never a dull moment in my line of work.', 'I only drove over it gently.', 'Sundays are chock-a-block. Well, Easter is.', 'Lovely to see you. Lovely to see anyone.', 'I’ve forgiven the hedge.'] },
   desmond: { name: 'Desmond, verger', lines: ['It’s my left foot again.', 'You don’t want to know what’s in the crypt.', 'I’ve got a corn you could stand on. I do.', 'The crypt’s damp. So are my socks.', 'Sit down, I’ll tell you about my arches.', 'Some say it’s gout. I say it’s character.'] },
   joan: { name: 'Joan, tea urn', lines: ['Slice of something?', 'It’s courgette. And some of the shed.', 'Nobody’s finished one yet. You could be first.', 'The urn’s been on since Easter.', 'Take two. They’re very structural.', 'I used what was there. There was a lot there.'] },
   walter: { name: 'Old Walter, farmer', lines: ['That reminds me of a goose.', 'Had a goose like you once.', 'It weren’t the fox. It were the goose.', 'My father knew a goose. Never recovered.', 'Gerald? I taught him everything. Regret it.', 'Is it Tuesday? The goose hates Tuesdays.'] },
@@ -87,12 +87,12 @@ export const MISSIONS = {
     done: 'Walter has his 4x4, without a mark on it. He is deeply suspicious.',
   },
   model: {
-    title: 'Model Citizen', brief: 'The council’s anniversary display needs a locomotive. Bekonscot has lovely ones. We’ll call it a loan. Seconded.',
+    title: 'Model Citizen', brief: 'The council’s anniversary display needs a locomotive. Bekonscot has lovely ones. We’ll call it a loan. Bob’s your uncle.',
     steps: ['Go to Bekonscot Model Village', 'Borrow the tiny locomotive', 'Lose the police', 'Take the locomotive home again'],
     done: 'The little locomotive is home. The model villagers are still talking about the giant.',
   },
   five: {
-    title: 'Beaconsfield 5K', brief: 'The parish 5K. Nobody has run it since 1987, so we drive it now. Three of the committee are entering. Please beat them, my feet can’t bear their gloating.',
+    title: 'Beaconsfield 5K', brief: 'The town 5K. Nobody has run it since 1987, so we drive it now. Marjorie, Clive and I have all entered. Please win. My feet can’t bear their gloating.',
     steps: ['Drive to the 5K start line and stop', 'Race round the 5K course'],
     done: 'You won the 5K. Desmond’s feet have never been happier.',
   },
@@ -118,7 +118,7 @@ export const WHY = {
   spilled: 'You bumped it. Everything inside is now one thing.',
   gone: 'He got away, and posted it.',
   beaten: 'Beaten to the line. They will be unbearable.',
-  quit: 'You gave up. It has been minuted.',
+  quit: 'You gave up. No harm done. Not even tutting.',
 };
 
 export const ADOPT = {
@@ -130,7 +130,7 @@ export const ADOPT = {
 /** The cards that open a new game. */
 export const WELCOME = {
   title: 'Welcome to Beaconsfield, {name}',
-  hello: ['It’s a nice town. Nice people, nice hedges, very strong views on parking.', 'You’ve just moved in, with £200, a small red car and no plans. The parish council has noticed.'],
+  hello: ['It’s a nice town. Nice people, nice hedges, very strong views on parking.', 'You’ve just moved in, with £200, a small red car and no plans. The neighbours have noticed.'],
   missionsTitle: 'How missions work',
   missions: [
     ['❗', 'Look for the !', 'Anybody with one over their head has a job for you. They’re on the maps too.'],
@@ -148,6 +148,8 @@ export const WELCOME = {
   start: ['She chairs the council, and she’s standing just along the pavement with a ! over her head.', 'Go and talk to her. She has a small errand, and you’ll pick up the controls as you go.'],
   next: 'Next', go: 'Find Marjorie', skip: 'Skip the tutorial', page: 'Card {n} of {of}',
   done: 'Tutorial complete',
+  // for somebody who left before the end of it
+  backTitle: 'Welcome back, {name}', back: ['You hadn’t finished the tutorial. Start it again, or skip it and get on with things?'], again: 'Start the tutorial again',
 };
 /** The man behind the bakery, one after another. */
 export const THIEF = ['Croissant money. Now, please.', 'I know where you’re going. Hand it over.', 'I’ve been doing yoga for this.', 'There’s ONE almond one left and it’s mine.', 'I’m from the good end of Gerrards Cross!'];

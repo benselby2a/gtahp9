@@ -32,11 +32,17 @@ body:not(.playing) #hud { visibility: hidden; }
 
 #mini { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); width: clamp(104px, 24vmin, 180px); height: clamp(104px, 24vmin, 180px); border-radius: 50%; border: 4px solid #2b2233; cursor: pointer; }
 #street { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: calc(clamp(104px, 24vmin, 180px) + 16px + env(safe-area-inset-top)); min-width: clamp(104px, 24vmin, 180px); max-width: 220px; text-align: center; background: #fffdf2; color: #2b2233; border: 3px solid #2b2233; border-radius: 8px; padding: 2px 8px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none !important; }
-#fps { position: absolute; right: calc(8px + env(safe-area-inset-right)); top: calc(56px + env(safe-area-inset-top)); background: #000a; padding: 2px 8px; border-radius: 6px; font: 12px monospace; }
+#fps { position: fixed; right: calc(6px + env(safe-area-inset-right)); bottom: calc(100% - var(--tall, 100%) + env(safe-area-inset-bottom)); background: #000a; padding: 0 6px; border-radius: 4px; font: 11px/1.5 system-ui, sans-serif; color: #fff; pointer-events: none; z-index: 4; }
 
-#getin { position: absolute; right: calc(14px + env(safe-area-inset-right)); bottom: calc(190px + env(safe-area-inset-bottom)); background: #2f8f55; }
-body:not(.touch) #getin { left: 50%; right: auto; transform: translateX(-50%); bottom: 40px; }
-body:not(.touch).driving #getin { left: auto; right: 16px; transform: none; bottom: 20px; }
+#getin { background: #2f8f55; }
+#horn { background: #b8650a; }
+/* get in or out, with the horn beside it: above it where one thumb drives, as the stick is alongside */
+#doors { position: absolute; right: calc(14px + env(safe-area-inset-right)); bottom: calc(190px + env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+#hud > #doors { pointer-events: none; }
+#doors button { pointer-events: auto; }
+.touch.driving.thumbdrive #doors { flex-direction: column; }
+body:not(.touch) #doors { left: 50%; right: auto; transform: translateX(-50%); bottom: 40px; }
+body:not(.touch).driving #doors { left: auto; right: 16px; transform: none; bottom: 20px; }
 #pedals { position: absolute; right: calc(12px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); display: none; grid-template-columns: repeat(2, 76px); gap: 12px; justify-items: center; align-items: end; pointer-events: none !important; }
 .touch.driving #pedals { display: grid; }
 #pedals button { width: 76px; padding: 0; font-size: 14px; background: #2b2233cc; touch-action: none; }
@@ -116,7 +122,7 @@ body:not(.playing) #bubbles { visibility: hidden; }
 .driving #fight, .driving #arms, body:not(.touch) #attack { display: none; }
 body:not(.touch) #fight { bottom: 20px; }
 /* on foot the weapon and HIT fill the right edge, so Get in sits beside them */
-.touch:not(.driving) #getin { right: calc(120px + env(safe-area-inset-right)); bottom: calc(52px + env(safe-area-inset-bottom)); }
+.touch:not(.driving) #doors { right: calc(120px + env(safe-area-inset-right)); bottom: calc(52px + env(safe-area-inset-bottom)); }
 #caught, #paused { position: fixed; inset: 0 0 auto; height: var(--tall, 100%); display: grid; place-items: center; background: #2b223388; padding: 16px; z-index: 5; }
 #caught h2, #paused h2 { margin: 0; font-size: 30px; color: #ffd45c; }
 #caught button, #paused button { margin-top: 14px; background: #2f8f55; }
@@ -237,15 +243,15 @@ body.welcoming #goal { visibility: hidden; }
 .touch.driving.thumbdrive #stickzone { left: 0; right: 0; width: 100%; }      /* either thumb will do */
 .touch.driving.thumbdrive #pedals { grid-template-columns: 92px; }
 .touch.driving.thumbdrive #brake { width: 92px; height: 92px; font-size: 18px; }
-.touch.driving.thumbdrive #getin { right: calc(120px + env(safe-area-inset-right)); bottom: calc(52px + env(safe-area-inset-bottom)); }
+.touch.driving.thumbdrive #doors { right: calc(120px + env(safe-area-inset-right)); bottom: calc(52px + env(safe-area-inset-bottom)); }
 
 /* joystick on the right (how it comes): the thumbs change sides */
 .lefty #stickzone { left: auto; right: 0; }
 .lefty #stick { left: calc(100% - 88px - env(safe-area-inset-right)); }
 .lefty #wheel, .lefty #arrows { left: auto; right: calc(14px + env(safe-area-inset-right)); }
 .lefty #pedals, .lefty #fight { right: auto; left: calc(12px + env(safe-area-inset-left)); }
-.lefty.touch #getin, .lefty #job { right: auto; left: calc(14px + env(safe-area-inset-left)); }
-.lefty.touch:not(.driving) #getin, .lefty.touch.driving.thumbdrive #getin { right: auto; left: calc(120px + env(safe-area-inset-left)); }
+.lefty.touch #doors, .lefty #job { right: auto; left: calc(14px + env(safe-area-inset-left)); }
+.lefty.touch:not(.driving) #doors, .lefty.touch.driving.thumbdrive #doors { right: auto; left: calc(120px + env(safe-area-inset-left)); }
 .lefty #arms { right: auto; left: calc(116px + env(safe-area-inset-left)); }
 
 /* reduced motion */

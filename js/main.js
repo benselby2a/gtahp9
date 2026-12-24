@@ -28,12 +28,11 @@ import { createClockFace } from './clockface.js';
 import { createInvite } from './invite.js';
 import { showKeys } from './keyhints.js';
 import { helpText } from './storyhud.js';
-import { LESSON } from './lesson.js';
 import { createWelcome } from './welcome.js';
 import { keyOf } from './lockon.js';
 import { load, store, fresh, loadWhere, storeWhere, clearWhere } from './save.js';
 import { MAKER, STORY_UI } from './storytext.js';
-import { whereNow, resume } from './resume.js';
+import { whereNow, resume, opening } from './resume.js';
 import { createUpdateCheck, CHECK } from './update.js';
 
 const STEP = 1 / 60;
@@ -106,14 +105,13 @@ async function start() {
   const game = createGame(window.MAP, load());
   const view = await createRenderer($('game'), game, reach);
   const input = createInput(document.body);
-  const hud = createHud(game, params.has('fps') ? {} : null, () => tales.guide);
+  const hud = createHud(game, () => tales.guide);
   const trouble = createTroubleHud(game);
   const tales = createStoryHud(game, view, { say: trouble.say, caught: trouble.caught, open: () => trouble.open, offer: trouble.offer });
   const sport = createModeHud(game, { caught: trouble.caught, closeMap: () => hud.toggleMap(false), scored: () => lobby.refresh() });
   const clockFace = createClockFace(game);
   const invite = createInvite(game, trouble.say);
   const quality = createQuality(LEVELS.length, view.setQuality);
-  if (params.has('fps')) $('fps').hidden = false;
   const prefs = createSettingsView(game, { lesson: () => { hud.toggleMap(false); unpause(); teach(null); } }), shop = createShopHud(game);
   const engines = createEngines(game);
   startTraffic(game);
@@ -157,22 +155,23 @@ async function start() {
     unlock();
     stayAwake();
     // on your own, you carry on from where you left off
-    if (!game.share.id) resume(game, loadWhere());
+    const where = loadWhere();
+    if (!game.share.id) resume(game, where);
     // a new game opens with a welcome and the tutorial; a room gets straight on
-    const under = game.story.state?.id === LESSON.id && !!game.story.step;
-    if (!game.share.id && !lobby.inRoom() && !save.taught && !save.done && !under && !game.story.step) teach(save.name);
+    const how = game.share.id || lobby.inRoom() || game.story.step ? null : opening(save, where);
+    if (how) teach(save.name, how === 'ask');
     playing = true;
     setInterval(keepPlace, 2000);
     toGame();
   }
-  /** The welcome, and then Marjorie has the tutorial for them, if they want it. With no name, it is being played again. */
-  function teach(name) {
+  /** The welcome, and then Marjorie has the tutorial for them, if they want it. With no name, it is being played again. back: they left part way through it, so only ask. */
+  function teach(name, back = false) {
     document.body.classList.add('welcoming');
-    welcome.show(name, play => {
+    welcome[back ? 'ask' : 'show'](name, play => {
       document.body.classList.remove('welcoming');
       input.actions.length = 0;
       unlock();
-      if (play) { if (name === null) game.story.relearn(); }
+      if (play) { if (back || name === null) game.story.relearn(); }
       else if (!save.taught) { save.taught = 1; store(save); trouble.say(STORY_UI.skipped, 5); }
     });
   }
@@ -191,7 +190,7 @@ async function start() {
     toGame();
   };
   // where to carry on from, in case the game is closed
-  const keepPlace = () => { if (playing) storeWhere(whereNow(game)); };
+  const keepPlace = () => { if (playing && !welcome.open) storeWhere(whereNow(game)); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) keepPlace(); });
   addEventListener('pagehide', keepPlace);
   // The pause card stops the game. In a room the others carry on, so only your own hands come off.
@@ -228,12 +227,17 @@ async function start() {
     $('title').hidden = false;
     play.focus();
   }
-  // Hidden or minimised, the game stops. In a room there is no card.
-  document.addEventListener('visibilitychange', () => {
-    if (!playing || atMenu || !document.hidden) return;
+  // Hidden, minimised or behind another window, the game stops and so does all sound. In a room
+  // there is no card, and the sound comes back when you do.
+  const away = () => {
+    if (!playing || atMenu) return;
     hush();
-    if (!game.share.id) pause();
-  });
+    if (!game.share.id && !paused) pause();
+  };
+  const back = () => { if (playing && !atMenu && $('paused').hidden && !document.hidden) unlock(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else back(); });
+  addEventListener('blur', away);
+  addEventListener('focus', back);
   $('resume').addEventListener('click', unpause);
   $('mainmenu').addEventListener('click', toMenu);
 
@@ -376,7 +380,7 @@ async function start() {
     invite.update();
     shop.update();
     hud.update(dt);
-    hud.frame(ms, view.view.level);
+    hud.frame(ms, view.view.level, LEVELS.length, settings.fps || params.has('fps'));
     quality.frame(ms - view.town.rising.spent);      // building the town is no reason to lower the detail
     requestAnimationFrame(frame);
   }

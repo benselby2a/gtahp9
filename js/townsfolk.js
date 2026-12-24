@@ -7,7 +7,7 @@ import { levelFor } from './world.js';
 import { createPavements } from './pavements.js';
 import { stepDog, stepGoose, tether, danger, clearOfCars, carsNear, ANIMALS } from './animals.js';
 import { createDecks, SET, TRIGGERS } from './chatter.js';
-import { struck, behave, fling, DOWN } from './reactions.js';
+import { struck, behave, fling, react as setAbout, DOWN, FIGHT } from './reactions.js';
 
 export const PER_PLAYER = 32, SLOTS = PER_PLAYER * 4 + 1, GOOSE = SLOTS - 1;
 export const FOLK = {
@@ -26,10 +26,17 @@ export const FOLK = {
   say: 3,                  // seconds a line stays up
   dodge: 11,               // m/s: faster than this and most people can't get out of the way
 };
+/** A horn, and who minds. Lists go by temper, as below. */
+export const HONK = {
+  far: 14,                          // metres
+  speak: [0.4, 0.7, 0.55, 0.85],    // share with something to say
+  glare: 2.6,                       // seconds the cross ones stand and face you
+  attack: [0, 0.01, 0, 0.12],       // share who come for you; more each time you have already annoyed them
+};
 /** 0 polite (most), 1 indignant, 2 nosy, 3 feisty. */
 export const temperOf = seed => [0, 0, 0, 0, 1, 1, 2, 2, 3][seed % 9];
 // how often each cause gets words out of them
-const SPEAKS = { bumped: 0.35, honked: 0.35, followed: 1, nearly: 0.6 };
+const SPEAKS = { bumped: 0.35, followed: 1, nearly: 0.6 };
 const WAIT = [0.3, 2.5, 1.4, 0.4];       // how long each will stand there before getting round you
 export const IDLE = 0, TALK = 1;
 /** How far off a player can see, or nearly: further the faster they drive. */
@@ -44,7 +51,7 @@ export function createFolk(world, seed = SEED + 13) {
   function fill(w, { seed, dog = 0, loose = false, path = 0, s = 0, dir = 1, x, y }) {
     Object.assign(w, { off: false, gone: false, remote: false, seed, dog, loose, path, s, dir, x, y, px: x, py: y, a: 0, pa: 0, lv: 0, lat: 0, latT: 0,
       state: IDLE, set: 0, line: 0, part: 0, sayT: 0, target: 0, cool: 0, shoutCool: 0, cross: 0, crossT: 0, blocked: 0, ghost: 0, followed: 0, held: 0, met: false,
-      stuck: 0, speed: 0, leap: null, shove: 0, hurt: 0, struck: 0, fly: null, rise: 0, downT: 0, timer: 0, punch: 0, rest: 0, hiss: 0, chased: 0, thug: false, tough: 0, wander: 0, tx: x, ty: y, odd: (seed % 17) / 17,
+      stuck: 0, speed: 0, leap: null, shove: 0, hurt: 0, struck: 0, fly: null, rise: 0, downT: 0, timer: 0, punch: 0, rest: 0, hiss: 0, chased: 0, thug: false, irate: false, glare: 0, tough: 0, wander: 0, tx: x, ty: y, odd: (seed % 17) / 17,
       pet: dog ? { x, y, px: x, py: y, a: 0, leap: null, bark: 0, wander: 0, tx: x, ty: y, speed: 0 } : null });
   }
   const remove = w => { w.off = true; w.remote = false; w.pet = null; };
@@ -127,6 +134,18 @@ export function createFolk(world, seed = SEED + 13) {
     if (t === 3 && trigger !== 'followed') w.shove = 0.4;
   }
 
+  /** Somebody has sounded a horn near them. Most let it go; some answer; hardly any come for you, and only one at a time. */
+  function hears(w, h) {
+    if (w.cool > 0 || w.state > IDLE || w.dog) return;
+    const t = temperOf(w.seed);
+    if (random() >= HONK.speak[t]) { w.cool = 3; return; }
+    w.cross = Math.min(3, w.cross + 1); w.crossT = 60; w.cool = 5; w.target = h.id;
+    w.a = Math.atan2(h.y - w.y, h.x - w.x);
+    if (t === 1 || t === 3 || w.cross > 1) w.glare = HONK.glare;
+    say(w, SET.provoked, decks.draw(SET.provoked, TRIGGERS.indexOf('honked') * 4 + t));
+    if (random() < HONK.attack[t] * w.cross && !list.some(o => !o.off && o.state === FIGHT)) { setAbout(w, FIGHT, h); w.irate = true; }
+  }
+
   /** Stand and talk to whoever has walked up. */
   function chat(w, player) {
     w.state = TALK; w.target = player.id; w.blocked = 0;
@@ -195,7 +214,7 @@ export function createFolk(world, seed = SEED + 13) {
       clearOfCars(w, ctx.cars);
     }
     w.speed = Math.hypot(w.x - w.px, w.y - w.py) / dt;
-    if (w.state === IDLE && !w.loose) w.s = ground.nearest(w.path, w.x, w.y);
+    if (w.state === IDLE) { w.irate = false; if (!w.loose) w.s = ground.nearest(w.path, w.x, w.y); }
   }
 
   // a player tearing along is often too quick for them; the traffic never is
@@ -227,7 +246,7 @@ export function createFolk(world, seed = SEED + 13) {
       const car = ctx.players.find(p => !p.foot && p.speed > 8 && Math.hypot(p.x - w.x, p.y - w.y) < 11);
       if (car) { w.shoutCool = 25; if (random() < 0.2 && ctx.quiet <= 0) { ctx.quiet = 8; say(w, SET.passing, decks.draw(SET.passing)); } }
     }
-    for (const h of honks) if (Math.hypot(h.x - w.x, h.y - w.y) < 12) provoke(w, 'honked', h);
+    for (const h of honks) if (Math.hypot(h.x - w.x, h.y - w.y) < HONK.far) hears(w, h);
     for (const p of onFoot) if (p.speed > 1 && Math.hypot(p.x - w.x, p.y - w.y) < 0.7 && w.ghost <= 0) provoke(w, 'bumped', p);
 
     // a chat takes staying with them; otherwise just the odd word in passing
@@ -244,6 +263,7 @@ export function createFolk(world, seed = SEED + 13) {
     w.px = w.x; w.py = w.y; w.pa = w.a;
     const goal = w.state === TALK ? null : heading(w, dt);
     let speed = goal?.speed || 0, ux = 0, uy = 0;
+    if (w.glare > 0) { w.glare -= dt; speed = 0; }
     if (goal) {
       const d = Math.hypot(goal.x - w.x, goal.y - w.y) || 1;
       ux = (goal.x - w.x) / d; uy = (goal.y - w.y) / d;

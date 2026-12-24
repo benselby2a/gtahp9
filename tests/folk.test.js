@@ -1,3 +1,4 @@
+import { react, behave, FIGHT } from '../js/reactions.js';
 import { test, run, assert, DT, flatWorld, MAP } from './helpers.js';
 import { createWorld, buildingAt, roadAt } from '../js/world.js';
 import { createCar } from '../js/vehicles.js';
@@ -210,6 +211,40 @@ test('you can’t walk through anybody, and nobody can pin you', () => {
   w.owner = 1;
   for (let i = 0; i < 60; i++) stepGame(g, {}, DT);
   assert.ok(Math.hypot(p.x - home.x, p.y - home.y) < 0.05 && nearest(w) > 0.7);
+});
+
+test('a horn: some answer, the cross ones stop and face you, and hardly anybody comes for you', () => {
+  const game = quietGame(), folk = game.folk, id = 1;
+  const car = createCar('hatch', 0, 0, 0);
+  game.cars.push(car); game.car = car; car.driver = 'player';
+  let heard = 0, spoke = 0, came = 0;
+  for (let n = 0; n < 400; n++) {
+    const w = folk.active().filter(o => !o.dog && o.slot !== GOOSE)[n % 10];
+    Object.assign(w, { seed: n, state: 0, cool: 0, cross: 0, sayT: 0, glare: 0, irate: false, fly: null, leap: null });
+    place(car, w.x + 6, w.y);
+    folk.honk(car.x, car.y, id);
+    folk.step({ id, me: car, players: [{ id, x: car.x, y: car.y, lv: 0, foot: false, speed: 0 }], cars: [], loose: { list: [] }, want: 0, spawning: false }, DT);
+    heard++; spoke += w.sayT > 0; came += w.state === FIGHT;
+    for (const o of folk.active()) o.state = 0;
+  }
+  assert.ok(spoke > heard * 0.35 && spoke < heard * 0.75, `${spoke} of ${heard} spoke`);
+  assert.ok(came > 0 && came < heard * 0.05, `${came} of ${heard} came`);
+});
+
+test('somebody set off by a horn thumps the car, and gives up when you drive away', () => {
+  const p = { id: 1, x: 0, y: 0, a: 0, foot: false, speed: 0, len: 4, wid: 1.8 };
+  const w = { x: 8, y: 0, state: 0 };
+  react(w, FIGHT, p); w.irate = true;
+  let blows = 0;
+  for (let t = 0; t < 6; t += DT) {
+    const to = behave(w, [p], DT);
+    if (to) { const d = Math.hypot(to.x - w.x, to.y - w.y); w.x += (to.x - w.x) / d * to.speed * DT; w.y += (to.y - w.y) / d * to.speed * DT; }
+    if (w.shove) { blows++; w.shove = 0; }
+  }
+  assert.ok(blows >= 2 && w.x > 2, `${blows} blows from ${w.x.toFixed(1)}`);
+  Object.assign(p, { x: -20, speed: 12 });
+  behave(w, [p], DT);
+  assert.equal(w.state, 0);
 });
 
 await run('folk');

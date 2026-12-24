@@ -1,7 +1,8 @@
+import { createQuality } from '../js/quality.js';
 import { fullHeight } from '../js/screen.js';
 import { MODE_UI } from '../js/text.js';
 import { surveyDecks, heightAt, DECK_Y } from '../js/deckheight.js';
-import { whereNow, resume } from '../js/resume.js';
+import { whereNow, resume, opening } from '../js/resume.js';
 import { marks, LOOK } from '../js/mapmarks.js';
 import { STORY_UI, MISSIONS } from '../js/storytext.js';
 import { readFileSync, copyFileSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
@@ -76,6 +77,7 @@ test('the first job explains itself, a step at a time, and then stops', () => {
 
 test('the engine drops its revs at a gear change', () => {
   assert.ok(revs(8) < revs(6.9));
+  for (const v of [5, 12, 20, 30]) assert.ok(revs(v, 0) < 0.45 && revs(v, 0) < revs(v, 1) - 0.2, `coasting at ${v}`);
   for (let v = 0; v < 60; v += 0.5) assert.ok(revs(v) > 0 && revs(v) <= 1);
 });
 
@@ -299,10 +301,42 @@ test('engines rise with the revs and never stretch a recording far', () => {
   assert.ok(Object.values(ENGINE_OF).every(k => ENGINES[k]));
 });
 
+test('leaving part way through the tutorial brings a question, not the whole welcome', () => {
+  assert.equal(opening({ taught: 0, done: 0 }, null), 'new');
+  assert.equal(opening({ taught: 0, done: 0 }, { x: 1, y: 1 }), 'ask');
+  assert.equal(opening({ taught: 1, done: 0 }, { x: 1, y: 1 }), null);
+  assert.equal(opening({ taught: 0, done: 1 }, { x: 1, y: 1 }), null);
+});
+
 test('the clock by the map', () => {
   assert.deepEqual(handsAt(15.5), { hour: 105, minute: 180 });
   assert.equal(timeOf(9.1), '9:06');
   assert.equal(timeOf(23.9999), '23:59');
+});
+
+test('the detail level is remembered, and one that keeps failing is left alone for a few days', () => {
+  let kept = null, at = 1e12;
+  const store = { read: () => kept && { ...kept }, write: d => { kept = d; } }, applied = [];
+  const visit = () => createQuality(4, l => applied.push(l), store, () => at);
+  const play = (q, ms, seconds) => { for (let t = 0; t < seconds * 1000; t += ms) { q.frame(ms); at += ms; } };
+  let q = visit();
+  assert.deepEqual(applied, []);
+  play(q, 40, 7);
+  const low = q.level;
+  assert.ok(low > 0);
+  q = visit();
+  assert.equal(applied.at(-1), low);                 // starts where it left off
+  play(q, 16.7, 30);
+  assert.equal(q.level, low - 1);                    // quick for a while: up one
+  play(q, 40, 2);
+  assert.equal(q.level, low);
+  play(q, 16.7, 60);
+  q = visit(); play(q, 16.7, 60);
+  assert.equal(q.level, low);                        // it has had its chance
+  at += 4 * 24 * 3600e3;
+  q = visit(); play(q, 16.7, 30);
+  assert.equal(q.level, low - 1);
+  for (const bad of [{ level: 9 }, { level: 'x' }, { level: -1 }, 5, { firm: 1e15 }]) { kept = bad; assert.equal(visit().level, 0); }
 });
 
 await run('polish');

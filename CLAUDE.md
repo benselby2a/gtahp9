@@ -17,6 +17,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 - Anything random that players must agree on comes from the shared seed, never `Math.random()`.
 - Real street, landmark and business names (`docs/names.md`). No real business in a crime storyline (the wanted level is cleared only at a made-up stall).
 - Schools and nurseries: plain unnamed buildings, no pedestrians, no missions.
+- What people say is dry Middle England (“mustn’t grumble”, “that takes the biscuit”, “bit of a mare”), not village fête: no more bunting, marrows, raffles, quiche or parish committees (the user asked, 2026-12-24).
 - Cartoon violence only: people are knocked out and get up again.
 - Don't write anyone's home address or postcode into the repo.
 - No map credit on screen (the user asked, 2026-12-22). The OpenStreetMap credit stays in `README.md`.
@@ -59,7 +60,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/mesh.js`, `js/shapes.js` | drawing helpers for the fixed town and for moving models |
 | `js/art.js` | signs, name tags, the ring, flying bits |
 | `js/input.js` | keyboard, touch (one thumb walks and drives, or wheel and pedals), mouse, gamepad |
-| `js/hud.js`, `js/quality.js` | minimap, big map, buttons; automatic detail levels |
+| `js/hud.js`, `js/quality.js` | minimap, big map, buttons, frame rate; automatic detail levels, remembered on the device |
 | `js/screen.js` | the screen's true height (home-screen iPhones report it short) |
 | `js/resume.js` | where you were when you left, and carrying on from there |
 | `js/routeline.js`, `js/roadline.js` | the blue line on the road to where you go next, and a paler one to the place after; which places, and the way by road |
