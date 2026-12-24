@@ -31,9 +31,9 @@ export const CRASH = {
 };
 // what a player gets that the computer doesn't, to make steering easier
 export const HANDLING = {
-  grip: 1.3, turn: 0.75,      // times the car's own
+  grip: 2.2, turn: 0.75,      // times the car's own
   fade: 0.55,                 // share of the steering gone at top speed (0.35 for the computer)
-  answer: 9,                  // how fast the wheels follow your hands (9 for the computer too)
+  answer: 22,                 // how fast the wheels follow your hands (9 for the computer)
   bite: 4,                    // m/s for full steering (7 for the computer)
   coast: 5,                   // m/s² it slows by when you let go, with easy controls (1.5 without)
   bend: 13, scrub: 9,         // and above this speed, how hard a sharp bend slows it
