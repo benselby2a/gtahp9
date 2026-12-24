@@ -45,7 +45,7 @@
 "js/gardenview.js": "cbeb70f2f6169e2de738e415a9bc746708888c14",
 "js/ground.js": "00769a3f07ee1cec4e32db8f90cd4bc8376e06c2",
 "js/heard.js": "608439aa00e8cb7d0f0212442c1fd28aed3183ef",
-"js/help.js": "349bc161bd08458d2f7707e783f701c84e8797f3",
+"js/help.js": "7d51d755d2eba69bbe22a675973ef096fabf035a",
 "js/highstreet.js": "a548a3e9917cd377d5a3ed975b4be48eda463fa2",
 "js/hilldata.js": "868626e673aca131edd4e2ce89bb05413ae180aa",
 "js/hills.js": "a4f45fd6e03835d3ce5372ef3da655ee69bbdbd4",
@@ -59,7 +59,7 @@
 "js/knocks.js": "94120fd37f80ec31c99ab99c6e49e33dbb1b1818",
 "js/landmarks.js": "be43dab12c32ff6060afd0dd999b5c92e75b916c",
 "js/lesson.js": "ef0ed94d9950a72f15b6fb1dea3627c98e74b0dc",
-"js/lessoncard.js": "78a7f1521f269a973811002bf853161f3667813b",
+"js/lessoncard.js": "8a52876e64fef996d777212f6178610c7b30776c",
 "js/lobby.js": "766d3fb942d853c409a5ccf1d7bedb544cc63069",
 "js/lockon.js": "ea18f9f47c7ecb56e8ea03fc2e158140567464d8",
 "js/lockview.js": "54d6a916001d15560d7506d8a2ad6842eaed4710",
@@ -79,7 +79,7 @@
 "js/net.js": "673f87940ba9e9b5f3bbc7925c413609c09ea4ae",
 "js/newtown.js": "c44d3f6756b25ecd3e0df33a2afa08939fa5b35c",
 "js/night.js": "d54e0194ab6799b8153993b85c26216f791590f2",
-"js/noticetext.js": "d578e64b11b2bd818a9401eb05f5fe4e98127a8f",
+"js/noticetext.js": "d616a0a620b116289b02d9731f57c8aa106dd651",
 "js/oldtown.js": "59741fc8c8abff70c1f0de34538ac3e6a3472c54",
 "js/parades.js": "af282b5534222dab90e3438eab4e24e3da178b53",
 "js/parking.js": "b51f276928456b657082349c55a87000ca4447df",
@@ -154,7 +154,7 @@
 "js/update.js": "62aa58db12a94c27b4c1e4a37e66081c65d1593e",
 "js/util.js": "cc5172e13a6f20514e6e9fadb615a204375b894f",
 "js/vehicles.js": "1dbad45c3907945338166f16c5c49d8a32a2f120",
-"js/version.js": "bff64f76176871a986b03a6620079089b30cd544",
+"js/version.js": "d17636df0f9ec202acf65b0dff156c81f35be54f",
 "js/wake.js": "731f7ee0840b5d4fd3336ed74a33d731b2a88c5b",
 "js/wanted.js": "71a2f01470727f6ef36b1ec4a9f4cd32cf122289",
 "js/weaponmodels.js": "e5b6d97d1a95aa88962292895e661571606343cd",
@@ -202,5 +202,5 @@
 "sounds/tap.mp3": "91bf15e5a18d00f0157ee079d596b5722fcd2522",
 "sounds/thump.mp3": "a357517808b6d576732c49ce926908e199e52d23",
 "sounds/win.mp3": "70aa82e57ff954caaba8b4f91974c1e6b615c384",
-"style.css": "4a67d5e40add2eb363066eba866b2abd911c9ae9"
+"style.css": "f8323043d0d476507dea787c51776cf64ea15003"
 }

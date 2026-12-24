@@ -8,13 +8,15 @@ const el = (tag, className = '', text = '') => Object.assign(document.createElem
 const WAIT = 350;      // milliseconds before it can be dismissed, or a thumb on its way down would do it unread
 // which of HELP, and the button each is about
 const WORTH = { map: 'mini', brake: 'brake', radio: 'radio', camera: 'camera', horn: 'horn', swap: 'weapon', target: 'retarget' };
+// and those that are only lit up, while the bar at the top says it
+const LIT = { ...WORTH, walk: 'stick' };
 const ROOM = 6;        // pixels between a button and the ring round it
 
 export function createLessonCard() {
   const root = document.getElementById('lesson'), paused = document.getElementById('paused');
   const seen = new Set();
   let opened = 0, about = '', lit = null;
-  const buttonFor = key => { const b = document.getElementById(WORTH[key] || ''); return b?.getClientRects().length ? b : null; };
+  const buttonFor = key => { const b = document.getElementById(LIT[key] || ''); return b?.getClientRects().length ? b : null; };
   const close = () => { if (performance.now() - opened > WAIT) root.hidden = true; };
   // any of the usual keys will do, and the game behind hears none of them
   addEventListener('keydown', e => {

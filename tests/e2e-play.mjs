@@ -16,6 +16,12 @@ await check('playing in a browser', async () => {
   await p.waitForSelector('#lesson:not([hidden])');
   await p.keyboard.press('c');
   await wait(p, () => window.bucks.view.view.chase);
+  // then walking, which goes away once you have
+  await wait(p, () => /Walk with W A S D/.test(document.querySelector('#goaltext').textContent));
+  assert.equal(await p.isVisible('#lesson'), false);
+  await p.keyboard.down('w');
+  await wait(p, () => /find Marjorie|Marjorie\. Press/.test(document.querySelector('#goaltext').textContent));
+  await p.keyboard.up('w');
   await p.keyboard.press('c');
   await going();
   assert.equal(await p.isVisible('#lesson'), false);

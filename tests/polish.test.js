@@ -61,7 +61,9 @@ test('the first job explains itself, a step at a time, and then stops', () => {
   const help = createHelp(g), steps = s => { for (let i = 0; i < s / DT; i++) stepGame(g, {}, DT); };
   assert.equal(help.next(DT, false, false).say, 'find', 'nothing about the camera at the menus');
   assert.equal(help.next(DT, false).say, 'camera');
-  assert.equal(help.next(7, false).say, 'find');
+  assert.equal(help.next(7, false).say, 'walk', 'then how to walk');
+  g.person.x += 4;
+  assert.equal(help.next(DT, false).say, 'find', 'until you have');
   g.story.save.taught = 1;
   assert.equal(help.next(DT, false).say, 'next');
   const at = g.story.places.haunts.marjorie;
@@ -97,7 +99,7 @@ test('there are as many jokes as the guide asks for', () => {
   for (const k of Object.keys(LINES)) assert.ok(flat(k).length < 256);
   for (const line of Object.keys(LINES).flatMap(k => flat(k).flat())) assert.ok(line.length <= 60, line);
   for (const list of [ROAD_CLOSED]) assert.equal(new Set(list).size, list.length, 'a line twice');
-  assert.ok(HELP.find.keys.includes('{key}') && SETTINGS_UI.actions.up);
+  assert.ok(HELP.walk.keys.includes('{key}') && SETTINGS_UI.actions.up);
 });
 
 test('the shops sell what they say, to somebody who can pay', () => {

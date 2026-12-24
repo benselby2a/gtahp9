@@ -185,6 +185,10 @@ body:not(.touch) #fight { bottom: 20px; }
 #lesson.pointing.low { align-items: end; }
 #lesson .ring { position: fixed; border: 4px solid #ffd45c; box-shadow: 0 0 0 200vmax #2b2233b0; cursor: pointer; }
 #lesson .card { position: relative; z-index: 1; }
+/* the joystick shows what to do with it, until a thumb takes over */
+.touch #stick.hinted { opacity: 1; }
+#stick.hinted:not(.on) #knob { animation: drag 1.8s ease-in-out infinite; }
+@keyframes drag { 0%, 15% { translate: 0 0; } 45%, 70% { translate: 0 -40px; } 100% { translate: 0 0; } }
 .hinted { outline: 4px solid #ffd45c; outline-offset: 3px; }
 @media (prefers-reduced-motion: no-preference) {
   #lesson .ring, .hinted { animation: lit 0.7s ease-in-out infinite alternate; }

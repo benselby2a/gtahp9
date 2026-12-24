@@ -5,10 +5,12 @@ import { GIVER } from './missiondata.js';
 import { LESSON } from './lesson.js';
 import { settings } from './settings.js';
 
-const LOOK = 6;        // seconds the camera is mentioned for, first of all, unless you try it sooner
+const LOOK = 1;        // seconds the camera is mentioned for, first of all, unless you try it sooner (its card stops the clock)
+const LOOK_ROOM = 6;   // and in a room, where there is no card
+const STEPS = 3;       // metres on foot before you are taken to know how
 
 export function createHelp(game) {
-  let looked = 0, was = null;
+  let looked = 0, was = null, walked = 0, from = null;
   /** { say: a key of HELP, at: where to head, or null }, or null when there is nothing to add. playing: not still at the menus. */
   function next(dt, cardOpen, playing = true) {
     const story = game.story, state = story.state, car = game.car;
@@ -22,10 +24,14 @@ export function createHelp(game) {
     }
     const at = story.places.haunts.marjorie;
     if (cardOpen) return { say: 'take', at: null };
-    if (playing && !story.save.taught && looked < LOOK) {
+    if (playing && !story.save.taught) {
+      const { x, y } = game.person, long = game.share?.id ? LOOK_ROOM : LOOK;
+      if (from) walked += Math.hypot(x - from.x, y - from.y);
+      from = { x, y };
       was ??= settings.view;
-      looked = settings.view === was ? looked + dt : LOOK;
-      if (looked < LOOK) return { say: 'camera', at };
+      if (looked < long) looked = settings.view === was ? looked + dt : long;
+      if (looked < long) return { say: 'camera', at };
+      if (walked < STEPS && !car) return { say: 'walk', at };
     }
     if (story.nearCast() === GIVER.first) return { say: 'talk', at: null };
     return { say: story.save.taught ? 'next' : 'find', at };
