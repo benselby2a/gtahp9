@@ -24,6 +24,7 @@ import { createWake } from './wake.js';
 import { DAY } from './daynight.js';
 import { createStoryHud } from './storyhud.js';
 import { createModeHud } from './modehud.js';
+import { createInvite } from './invite.js';
 import { showKeys } from './keyhints.js';
 import { helpText } from './storyhud.js';
 import { LESSON } from './lesson.js';
@@ -102,6 +103,7 @@ async function start() {
   const trouble = createTroubleHud(game);
   const tales = createStoryHud(game, view, { say: trouble.say, caught: trouble.caught, open: () => trouble.open, offer: trouble.offer });
   const sport = createModeHud(game, { caught: trouble.caught, closeMap: () => hud.toggleMap(false), scored: () => lobby.refresh() });
+  const invite = createInvite(game, trouble.say);
   const quality = createQuality(LEVELS.length, view.setQuality);
   if (params.has('fps')) $('fps').hidden = false;
   const prefs = createSettingsView(game, { lesson: () => { hud.toggleMap(false); unpause(); teach(null); } }), shop = createShopHud(game);
@@ -209,12 +211,13 @@ async function start() {
   function toMenu() {
     keepPlace();
     lobby.leave();
+    $('rejoin').hidden = true;
+    lobby.rooms();
     hush();
     hud.toggleMap(false);
     paused = atMenu = true;
     $('paused').hidden = true;
     document.body.classList.remove('playing');
-    $('rejoin').hidden = true;
     play.textContent = UI.carryOnGame;
     play.classList.remove('second');
     again.hidden = !save.made;
@@ -235,7 +238,7 @@ async function start() {
   game.share = createShare(game, data => lobby.send(data));
   const drawFriends = createFriends(view, game);
   let spread = false;
-  lobby = createLobby(game.share, () => { spread = false; go(); }, { ready: withYou, get name() { return save.name; }, wins: id => ({ n: game.modes.winsOf(id), crown: game.modes.leads(id) }) });
+  lobby = createLobby(game.share, () => { spread = false; go(); }, { ready: withYou, get name() { return save.name; }, wins: id => ({ n: game.modes.winsOf(id), crown: game.modes.leads(id) }), get board() { return game.modes.board; }, seat: board => game.modes.seat(board) });
 
   const play = $('play');
   if (save.made && !lobby.offered) play.textContent = UI.carryOnGame;      // a game is under way
@@ -383,6 +386,7 @@ async function start() {
     trouble.update(dt);
     tales.update(dt);
     sport.update();
+    invite.update();
     shop.update();
     hud.update(dt);
     hud.frame(ms, view.view.level);

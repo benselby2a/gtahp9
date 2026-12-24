@@ -81,17 +81,19 @@ export function createModeHud(game, { caught, closeMap, scored }) {
       return b;
     };
     box.append(el('h2', T.games));
-    for (const id of ROUTES) button(T.routes[id], () => modes.race(id));
+    if (modes.busy) box.append(el('p', T.busy));
+    const none = modes.busy;
+    for (const id of ROUTES) button(T.routes[id], () => modes.race(id)).disabled = none;
     box.append(el('p', T.raceAbout));
-    button(T.pubRace, () => modes.pubs());
+    button(T.pubRace, () => modes.pubs()).disabled = none;
     box.append(el('p', T.pubAbout));
     const company = [...(game.share?.peers.values() || [])].some(p => p.shown);
     box.append(el('h3', T.needsFriends));
     if (!company) box.append(el('p', T.needFriend));
-    button(T.cops, () => modes.cops()).disabled = !company;
+    button(T.cops, () => modes.cops()).disabled = !company || none;
     box.append(el('p', T.copsAbout));
     for (const kind of PARTY_KINDS) {
-      button(T.party[kind][0], () => modes.party(kind)).disabled = !company;
+      button(T.party[kind][0], () => modes.party(kind)).disabled = !company || none;
       box.append(el('p', T.party[kind][1]));
     }
     if (modes.on) button(T.stop, () => modes.stop(), 'second');
@@ -123,7 +125,7 @@ export function createModeHud(game, { caught, closeMap, scored }) {
 
   /** A card at the end of each round and each game. */
   function update() {
-    const wins = everyone().map(id => `${id}:${modes.winsOf(id)}`).join();
+    const wins = JSON.stringify(modes.board);
     if (wins !== tally) { tally = wins; scored?.(); }
     const g = modes.state;
     if (!g) return;
@@ -131,6 +133,7 @@ export function createModeHud(game, { caught, closeMap, scored }) {
     if (now === shown) return;
     const before = shown;
     shown = now;
+    if (g.ph === 'ask') return;
     if (g.ph === 'go') {
       if (put) $('caught').hidden = true;      // the next round has begun
       put = false;

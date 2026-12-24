@@ -91,6 +91,7 @@ Top-down cartoon driving game set in Beaconsfield. Phones and desktops, solo or 
 | `js/places.js`, `js/route5k.js` | where the cast, gnomes and jobs are; the 5K course |
 | `js/modes.js`, `js/modedata.js`, `js/modehud.js` | races, the pub dash and cops and robbers: rounds, scores and who has won most; courses and numbers; menu and results |
 | `js/partygames.js`, `js/partyview.js` | Pass the Gnome, Parking Wars, Getaway Driver, Protect the Trifle: their rules and numbers; the gnome, trifle, spaces and crown |
+| `js/invite.js`, `js/myrooms.js` | the card asking who wants to play a game; rooms kept on this device, with friends and wins |
 | `js/passengers.js` | riding in a friend's car: getting in and out, seats, who is in what |
 | `js/keyhints.js` | the key in brackets on each button, on a computer |
 | `js/fair.js`, `js/characters.js`, `js/save.js` | Charter Fair and dodgems; what a character can look like, and traits; saving and save codes |

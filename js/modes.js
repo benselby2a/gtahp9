@@ -1,11 +1,12 @@
 // Races, the pub crawl, cops and robbers, the games in partygames.js, and who has won most. As with
 // the story, the player who has been in the room longest keeps the score and runs the rounds; the state is small and plain, so whoever takes over carries
 // on from it. Each device counts its own checkpoints and lines itself up. No drawing, no words.
-import { RACE, COPS, PUBS, ROUTES, course, crawl, patch, gridSpot } from './modedata.js';
+import { ASK, RACE, COPS, PUBS, ROUTES, course, crawl, patch, gridSpot } from './modedata.js';
 import { enterCar } from './game.js';
 import { drivenBy, hopIn, meOf } from './passengers.js';
 import { PARTY, createParty } from './partygames.js';
 import { WEAPON } from './weapons.js';
+import { cleanBoard, mergeBoards } from './myrooms.js';
 
 /** What there is to do just now, for the markers, the maps and the goal bar. */
 export const questOf = game => game.modes.on ? game.modes : game.story;
@@ -15,6 +16,7 @@ const fresh = () => ({ cp: 0, t: 0, out: false, got: 0, last: null });
 
 export function createModes(game) {
   const story = game.story, places = story.places, pois = game.world.map.pois;
+  let board = {}, reply = null;      // everybody's wins; what I said to the game on offer: { n, yes }
   let g = null, ask = null, asked = 0, me = 1, hosting = true;
   let lined = '', tried = 0, mine = fresh(), room = game.share?.id || 0, kit = null, loaded = null;
   const handled = new Map(), patches = new Map();
@@ -23,7 +25,8 @@ export function createModes(game) {
   const peers = () => game.share?.peers || new Map();
   const present = id => id === myId() || peers().has(id);
   const patchOf = seed => patches.get(seed) || patches.set(seed, patch(seed, places, pois)).get(seed);
-  const live = () => !!g && g.ph !== 'end';
+  const live = () => !!g && g.ph !== 'end';      // or being asked about
+  const asking = () => !!g && g.ph === 'ask';
   const playing = () => live() && g.ids.includes(myId());
   const key = () => `${g.n}:${g.round}`;
   const since = () => game.clock - g.t0;
@@ -43,13 +46,17 @@ export function createModes(game) {
     change();
   }
 
-  function begin(q) {
-    const ids = [myId(), ...[...peers().values()].filter(p => p.shown).map(p => p.id)].sort((a, b) => a - b);
-    if (games[q.kind] || q.kind === 'cops' ? ids.length < 2 : q.kind !== 'pubs' && !ROUTES.includes(q.route)) return;
-    story.quit();
+  /** Everybody who could play: here, and in the town. */
+  const about = () => [myId(), ...[...peers().values()].filter(p => p.shown).map(p => p.id)].sort((a, b) => a - b);
+  const least = kind => games[kind] || kind === 'cops' ? 2 : 1;
+  const known = q => !!games[q.kind] || q.kind === 'cops' || q.kind === 'pubs' || (q.kind === 'race' && ROUTES.includes(q.route));
+
+  function begin(q, ids) {
+    // a mission goes on for whoever would rather finish it
+    if (about().every(id => ids.includes(id))) story.quit();
     const each = nrob(ids.length);
-    const board = g?.board || {};
-    g = { n: (g?.n || 0) + 1, v: 0, board, kind: q.kind, route: q.kind === 'race' ? q.route : '', ids, order: ids.slice(), each,
+    // go: how many have been played, for taking turns at the wheel
+    g = { n: (g?.n || 0) + 1, go: (g?.go || 0) + 1, v: 0, kind: q.kind, route: q.kind === 'race' ? q.route : '', ids, order: ids.slice(), each,
       rounds: q.kind === 'cops' ? Math.ceil(ids.length / each) : games[q.kind]?.rounds?.() || 1, seed: q.seed, scores: Object.fromEntries(ids.map(id => [id, 0])) };
     round(0);
   }
@@ -72,11 +79,47 @@ export function createModes(game) {
   const nameOf = id => id === myId() ? story.save.name : peers().get(id)?.name || '';
   /** By name, so that somebody who drops out and comes back still has theirs. */
   const slate = id => '@' + (nameOf(id) || id);
-  const winsOf = id => present(id) && Number(g?.board?.[slate(id)]) || 0;
-  function chalk(id) { g.board = { ...g.board, [slate(id)]: winsOf(id) + 1 }; }
+  const winsOf = id => present(id) && board[slate(id)] || 0;
+  function chalk(id) { board = cleanBoard({ ...board, [slate(id)]: winsOf(id) + 1 }); }
   /** Out in front, on their own or level. */
   const leads = id => { const n = winsOf(id); return n > 0 && [myId(), ...peers().keys()].every(o => winsOf(o) <= n); };
-  const handle = q => { if (q.stop) halt('stopped'); else begin(q); };
+
+  // ---- asking the others -------------------------------------------------------------------
+
+  /** Is somebody besides them in the middle of a game, or waiting for an answer? */
+  const busy = by => live() && (asking() || g.ids.some(id => id !== by));
+  function invite(q, by) {
+    g = { n: (g?.n || 0) + 1, go: g?.go || 0, v: 0, ph: 'ask', kind: q.kind, route: q.kind === 'race' ? q.route : '', seed: q.seed, by, t0: game.clock, round: 0,
+      ids: [], order: [], yes: [by], no: [], scores: {}, why: '' };
+  }
+  const coming = () => g.yes.filter(id => about().includes(id));
+  function start() {
+    const ids = coming().sort((a, b) => a - b);
+    if (ids.length < least(g.kind)) return halt('few');
+    begin(g, ids);
+  }
+  function judgeAsk() {
+    if (!present(g.by)) return halt('few');
+    const said = id => (id === myId() ? reply : peers().get(id)?.note?.gr);
+    for (const id of about()) {
+      const r = said(id);
+      if (id === g.by || !r || r.n !== g.n) continue;
+      const [to, from] = r.yes ? [g.yes, g.no] : [g.no, g.yes];
+      if (to.includes(id)) continue;
+      to.push(id);
+      if (from.includes(id)) from.splice(from.indexOf(id), 1);
+      change();
+    }
+    if (since() > ASK.time || about().every(id => g.yes.includes(id) || g.no.includes(id))) start();
+  }
+
+  function handle(q, by = myId()) {
+    if (q.stop) { if (!asking() || g.by === by) halt('stopped'); return; }
+    if (q.now) { if (asking() && g.by === by && coming().length >= least(g.kind)) start(); return; }
+    if (busy(by) || !known(q)) return;
+    if (about().length > 1) invite(q, by);
+    else if (least(q.kind) < 2) begin(q, [myId()]);
+  }
   function request(q) {
     if (hosting) handle(q);
     else ask = { k: ++asked, ...q };
@@ -160,6 +203,7 @@ export function createModes(game) {
   const took = () => { let n = 0; for (let b = g.bits; b; b >>= 1) n += b & 1; return n; };
 
   function judge(dt) {
+    if (asking()) return judgeAsk();
     const staying = g.ids.filter(present);
     if (staying.length !== g.ids.length) { g.ids = staying; change(); }
     if (party() && g.ids.length < 2) return halt('left');
@@ -268,9 +312,10 @@ export function createModes(game) {
 
   function update(dt) {
     // joining or leaving a room starts the score sheet afresh
-    if (me !== myId() || room !== (game.share?.id || 0)) { me = myId(); room = game.share?.id || 0; g = null; ask = null; lined = ''; }
+    if (me !== myId() || room !== (game.share?.id || 0)) { me = myId(); room = game.share?.id || 0; g = null; ask = null; reply = null; lined = ''; }
     hosting = story.hosting;
     for (const p of peers().values()) {
+      if (p.note?.b) board = mergeBoards(board, p.note.b);
       const theirs = p.note?.g;
       if (theirs && (!g || theirs.n > g.n || (theirs.n === g.n && theirs.v > g.v))) g = structuredClone(theirs);
     }
@@ -278,7 +323,7 @@ export function createModes(game) {
       const wants = p.note?.gq;
       if (!wants || handled.get(p.id) === wants.k) continue;
       handled.set(p.id, wants.k);
-      if (hosting) handle(wants);
+      if (hosting) handle(wants, p.id);
     }
     for (const id of handled.keys()) if (!peers().has(id)) handled.delete(id);
     if (hosting) ask = null;
@@ -344,10 +389,23 @@ export function createModes(game) {
     /** They have you: what that means here. */
     nabbed() { if (playing()) party()?.nabbed?.(g, mine); },
     winsOf, leads,
+    /** Everybody's wins in this room, to keep; and coming back to it with what was kept. */
+    get board() { return board; },
+    seat(kept) { board = cleanBoard(kept); },
+    /** To the game on offer: yes or no, or null if I have yet to say. */
+    get reply() { return asking() && reply?.n === g.n ? reply.yes : null; },
+    answer(yes) { if (asking()) reply = { n: g.n, yes: !!yes }; },
+    /** Enough have said yes to make a start. */
+    get enough() { return asking() && coming().length >= least(g.kind); },
+    now: () => request({ now: true }),
+    /** Whether a new game can't be started just now, because of one that others are in. */
+    get busy() { return busy(myId()); },
+    plays: id => live() && g.ids.includes(id),
     targets, role,
     /** A robber the police have lost sight of: no dot on their map. */
     secret: (id, person) => playing() && g.ph === 'go' && role(myId()) === 'police' && g.robbers.includes(id) && !spotted(person),
-    note: () => ({ ...(ask && { gq: ask }), ...(report() && { gm: report() }), ...(hosting && g && { g }) }),
+    note: () => ({ ...(ask && { gq: ask }), ...(report() && { gm: report() }), ...(hosting && g && { g }),
+      ...(asking() && reply?.n === g.n && { gr: reply }), ...(game.share?.id && Object.keys(board).length && { b: board }) }),
     update,
     race: route => request({ kind: 'race', route, seed: 0 }),
     pubs: () => request({ kind: 'pubs', seed: 0 }),

@@ -81,6 +81,8 @@ export function createStory(game, save) {
   /** What has changed since last time, for this player. */
   function notice() {
     if (!state) return;
+    // it is somebody else's while you are off playing a game; come back before it ends and it is yours again
+    if (game.modes?.on && state.why !== 'quit') { if (!running(state)) settled = state.n; return; }
     if (running(state)) watched = state.n;
     const now = stamp(state) + state.result;
     if (now === lastStamp) return;
@@ -177,7 +179,11 @@ export function createStory(game, save) {
     for (const id of handled.keys()) if (!game.share?.peers.has(id)) handled.delete(id);
     if (game.share?.id && running(state) && state.id === LESSON.id) quit(state);      // for one player
     lesson.step(dt);
-    if (hosting && running(state)) judge(state, stepsFor(state), players(), game.clock, dt);
+    if (hosting && running(state)) {
+      // whoever has gone off to play a game is not on the job
+      const list = players().filter(p => !game.modes?.plays(p.id));
+      if (list.length) judge(state, stepsFor(state), list, game.clock, dt);
+    }
     if (hosting) ask = null;
     notice();
     gnomes();

@@ -64,3 +64,11 @@ export function room() {
   }
   return { add, leave, tick, members };
 }
+
+/** Somebody in a room suggests a game, and everybody else says yes. what(modes) asks for it. */
+export function agree(r, m, what) {
+  what(m.g.modes);
+  r.tick(0.3);
+  for (const o of r.members) if (o !== m && !o.gone) o.g.modes.answer(true);
+  r.tick(0.3);
+}

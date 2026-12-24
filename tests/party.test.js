@@ -1,17 +1,18 @@
 // Riding with friends, the four party games, and the evening's scores.
 import { test, run, assert, MAP } from './helpers.js';
-import { put, room } from './roomkit.js';
+import { put, room, agree } from './roomkit.js';
 import { getInOrOut } from '../js/game.js';
 import { rideInReach, ridersWith } from '../js/passengers.js';
 import { PARTY, neatness, wobble } from '../js/partygames.js';
-import { patch, COPS } from '../js/modedata.js';
+import { patch, COPS, ASK } from '../js/modedata.js';
+import { remember, cleanRooms, cleanBoard, KEEP } from '../js/myrooms.js';
 import { WEAPON } from '../js/weapons.js';
 import { roadAt } from '../js/world.js';
 
 const three = () => { const r = room(), all = [r.add(), r.add(), r.add()]; r.tick(1); return [r, ...all]; };
 const two = () => { const r = room(), all = [r.add(), r.add()]; r.tick(1); return [r, ...all]; };
 const st = m => m.g.modes.state;
-const begin = (r, m, kind, wait = PARTY.count + 0.3) => { m.g.modes.party(kind); r.tick(wait); };
+const begin = (r, m, kind, wait = PARTY.count + 0.3) => { agree(r, m, x => x.party(kind)); r.tick(wait - 0.3); };
 /** One driving about, the other standing by the car. */
 function lift(r, a, b) {
   const c = a.g.cars[0];
@@ -237,12 +238,105 @@ test('wins are kept when whoever is in charge goes home, but not in a new room',
   r.leave(a);
   r.tick(0.6);
   assert.ok(b.g.modes.hosting);
-  b.g.modes.party('gnome');
-  r.tick(0.5);
   assert.equal(c.g.modes.winsOf(b.id), 1);
+  c.g.modes.seat({});
   c.share.stop();
   c.g.modes.update(1 / 60);
   assert.equal(c.g.modes.winsOf(1), 0);
+});
+
+test('somebody suggests a game: only those who say yes are in it', () => {
+  const [r, a, b, c] = three();
+  b.g.story.start('tea');
+  r.tick(0.5);
+  b.g.modes.race('dash');
+  r.tick(0.4);
+  assert.deepEqual([st(a).ph, st(c).by, c.g.modes.on, c.g.modes.reply], ['ask', b.id, false, null]);
+  a.g.modes.pubs();
+  r.tick(0.3);
+  assert.equal(st(c).route, 'dash', 'one at a time');
+  a.g.modes.answer(true);
+  r.tick(0.4);
+  assert.equal(st(b).ph, 'ask', 'waiting for the last');
+  assert.ok(b.g.modes.enough);
+  c.g.modes.answer(false);
+  r.tick(0.5);
+  assert.deepEqual([st(c).ph, st(c).ids], ['go', [a.id, b.id]]);
+  assert.ok(!c.g.modes.on && a.g.modes.on && c.g.modes.busy);
+  assert.equal(c.g.car, null, 'left where they were');
+  assert.equal(c.g.story.step && c.g.story.state.id, 'tea', 'with the mission still going');
+  a.g.modes.stop();
+  r.tick(0.5);
+  assert.ok(!b.g.modes.on && b.g.story.step, 'and the others come back to it');
+  // everybody in: the mission is over
+  agree(r, a, m => m.pubs());
+  r.tick(0.5);
+  assert.equal(c.g.story.step, null);
+});
+
+test('nobody wants to, or nobody answers', () => {
+  const [r, a, b] = two();
+  a.g.modes.party('gnome');
+  r.tick(0.3);
+  b.g.modes.answer(false);
+  r.tick(0.4);
+  assert.deepEqual([st(b).ph, st(a).why], ['end', 'few']);
+  a.g.modes.party('gnome');
+  r.tick(ASK.time + 1);
+  assert.equal(st(b).why, 'few');
+  // a race needs nobody else, and needn't wait
+  b.g.modes.race('dash');
+  r.tick(0.3);
+  b.g.modes.now();
+  r.tick(0.4);
+  assert.deepEqual([st(a).ph, st(a).ids], ['go', [b.id]]);
+  // called off, by whoever asked and nobody else
+  b.g.modes.stop();
+  r.tick(0.4);
+  a.g.modes.party('trifle');
+  r.tick(0.3);
+  b.g.modes.stop();
+  r.tick(0.3);
+  assert.equal(st(a).ph, 'ask');
+  a.g.modes.stop();
+  r.tick(0.3);
+  assert.equal(st(b).why, 'stopped');
+  // the one who asked goes home
+  b.g.modes.party('gnome');
+  r.tick(0.3);
+  r.leave(b);
+  r.tick(0.3);
+  assert.equal(st(a).why, 'few');
+});
+
+test('an invitation outlives whoever is in charge', () => {
+  const [r, a, b, c] = three();
+  b.g.modes.party('gnome');
+  r.tick(0.3);
+  r.leave(a);
+  r.tick(1.5);
+  c.g.modes.answer(true);
+  r.tick(0.5);
+  assert.deepEqual([st(b).ph, st(c).ids], ['go', [b.id, c.id]]);
+});
+
+test('a room is remembered: who was there, and their wins', () => {
+  let list = remember([], 'ABCDE', ['Bob'], { '@Ann': 2 }, 10);
+  list = remember(list, 'FGHJK', ['Dee'], {}, 20);
+  list = remember(list, 'ABCDE', ['Cat'], { '@Ann': 1, '@Cat': 3 }, 30);
+  assert.deepEqual(list.map(q => [q.code, q.with.join()]), [['ABCDE', 'Cat,Bob'], ['FGHJK', 'Dee']]);
+  assert.deepEqual(list[0].board, { '@Cat': 3, '@Ann': 2 });
+  for (const code of ['MNPQR', 'STUVW']) list = remember(list, code, ['Eve'], {}, 40);
+  assert.equal(list.length, KEEP.rooms);
+  assert.deepEqual(remember([], 'ABCDE', [], {}, 1), [], 'nobody came');
+  assert.deepEqual(cleanRooms([null, { code: '<b>' }, { code: 'ABCDE', with: [7], board: 4 }, 'x']), []);
+  assert.deepEqual(cleanBoard({ '@a': 1.5, b: 3, '@c': -1, '@d': 'x', '@e': 4 }), { '@e': 4 });
+  // everybody back another day: whoever kept the scores brings them
+  const [r, a, b] = two();
+  a.g.story.save.name = b.g.share.peers.get(a.id).name = 'Ann';
+  a.g.modes.seat({ '@Ann': 2 });
+  r.tick(0.6);
+  assert.ok(b.g.modes.winsOf(a.id) === 2 && b.g.modes.leads(a.id));
 });
 
 await run('party');

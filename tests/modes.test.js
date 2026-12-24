@@ -1,6 +1,6 @@
 import { test, run, assert, DT, MAP } from './helpers.js';
 import { stepGame } from '../js/game.js';
-import { game, steps, put, room } from './roomkit.js';
+import { game, steps, put, room, agree } from './roomkit.js';
 import { course, patch, crawl, ROUTES, COPS, RACE, PUBS } from '../js/modedata.js';
 import { roadAt } from '../js/world.js';
 import { nextStops, legsTo, roadLine, inLane, aheadFrom } from '../js/roadline.js';
@@ -122,7 +122,7 @@ test('the pub dash: any order, lines to the two nearest, and the most pubs wins'
 test('the pub dash with a friend: both scores reach both of them', () => {
   const r = room(), a = r.add(), b = r.add();
   r.tick(2);
-  a.g.modes.pubs();
+  agree(r, a, m => m.pubs());
   r.tick(RACE.count + 1);
   const { pubs } = crawl(a.g.world);
   assert.ok(a.g.car && b.g.car && a.g.car.slot !== b.g.car.slot || a.g.car !== b.g.car);
@@ -145,7 +145,7 @@ test('four in a race, and the one in charge leaves partway', () => {
   const r = room(), all = [r.add(), r.add(), r.add(), r.add()];
   const [a, b, c, d] = all;
   r.tick(3);
-  c.g.modes.race('dash');
+  agree(r, c, m => m.race('dash'));
   r.tick(RACE.count + 2);
   for (const m of all) assert.ok(m.g.modes.on && m.g.car, `player ${m.id} is racing`);
   assert.equal(new Set(all.map(m => m.g.cars.indexOf(m.g.car))).size, 4, 'a car each');
@@ -167,7 +167,7 @@ for (const count of [2, 3, 4]) {
   test(`cops and robbers with ${count}: loot and escape, arrest, swap and scores`, () => {
     const r = room(), all = Array.from({ length: count }, () => r.add());
     r.tick(3);
-    all[0].g.modes.cops();
+    agree(r, all[0], m => m.cops());
     r.tick(2);
     const boss = all[0].g, state = () => boss.modes.state;
     const team = side => all.filter(m => !m.gone && boss.modes.role(m.id) === side);
@@ -206,7 +206,7 @@ for (const count of [2, 3, 4]) {
 test('cops and robbers carries on when the one in charge leaves, and ends if a side goes', () => {
   const r = room(), [a, b, c] = [r.add(), r.add(), r.add()];
   r.tick(3);
-  b.g.modes.cops();
+  agree(r, b, m => m.cops());
   r.tick(COPS.count + 2);
   r.leave(a);          // the first robber, and in charge
   r.tick(1);

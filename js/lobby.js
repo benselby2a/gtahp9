@@ -2,6 +2,7 @@
 import { UI, MODE_UI } from './text.js';
 import { COLOURS, cleanCode, cleanName, cleanColour, makeCode, validCode } from './protocol.js';
 import { connect } from './net.js';
+import { cleanRooms, remember } from './myrooms.js';
 
 const $ = id => document.getElementById(id);
 const REMEMBER = 12 * 3600 * 1000;
@@ -17,7 +18,7 @@ function setUrl(code) {
   history.replaceState(null, '', url);
 }
 
-/** play() starts the game. share is the shared-town rules. you: { name, ready(then), wins(id) }: ready sees that you have a character; wins is { n, crown }. */
+/** play() starts the game. share is the shared-town rules. you: { name, ready(then), wins(id) }: ready sees that you have a character; wins is { n, crown }; board and seat(board) are the room's scoreboard. */
 export function createLobby(share, play, you) {
   const profile = store.get('profile') || {};
   const before = cleanName(profile.name);      // from when a room asked for a name of its own
@@ -55,6 +56,8 @@ export function createLobby(share, play, you) {
       return li;
     });
     $('players').replaceChildren(...rows);
+    const friends = [...share.peers.values()].map(p => p.name).filter(Boolean);
+    if (status === 'on' && friends.length) store.set('rooms', remember(store.get('rooms'), room, friends, you.board, Date.now()));
   }
 
   /** In a room, or on the way into one. */
@@ -66,6 +69,7 @@ export function createLobby(share, play, you) {
     share.stop();
     store.set('room', null);
     setUrl(null);
+    you.seat({});
     panel();
   }
 
@@ -81,6 +85,8 @@ export function createLobby(share, play, you) {
     net?.close();
     share.stop();
     room = code;
+    status = '';
+    you.seat(cleanRooms(store.get('rooms')).find(r => r.code === code)?.board);
     store.set('room', { code, at: Date.now() });
     setUrl(code);
     net = connect(code, profile, {
@@ -89,7 +95,7 @@ export function createLobby(share, play, you) {
       status(s) {
         status = s;
         if (s !== 'on' && s !== 'joining') share.stop();
-        if (s === 'full' || s === 'old' || s === 'newer') { store.set('room', null); setUrl(null); }
+        if (s === 'full' || s === 'old' || s === 'newer') { store.set('room', null); setUrl(null); you.seat({}); }
         panel();
       },
     });
@@ -108,6 +114,29 @@ export function createLobby(share, play, you) {
     $('play').textContent = UI.alone;
     $('play').classList.add('second');
   }
+
+  /** On the title screen: the rooms you have shared, and who with. */
+  const company = names => UI.with.replace('{who}', names.length > 1 ? names.slice(0, -1).join(', ') + UI.and + names.at(-1) : names[0]);
+  function rooms() {
+    const all = cleanRooms(store.get('rooms')), offered = !$('rejoin').hidden && offer, list = all.filter(r => r.code !== offered), box = $('myrooms');
+    const last = all.find(r => r.code === offered);
+    if (last) $('rejoin').replaceChildren(`${UI.rejoin} ${offered}`, Object.assign(document.createElement('small'), { textContent: company(last.with) }));
+    box.hidden = !list.length;
+    box.replaceChildren(Object.assign(document.createElement('h2'), { textContent: UI.yourRooms }), ...list.map(r => {
+      const row = document.createElement('div'), go = document.createElement('button'), bin = document.createElement('button');
+      row.className = 'row';
+      go.type = bin.type = 'button';
+      go.append(Object.assign(document.createElement('b'), { textContent: r.code }), Object.assign(document.createElement('small'), { textContent: company(r.with) }));
+      go.addEventListener('click', () => join(r.code));
+      bin.className = 'second';
+      bin.textContent = '✕';
+      bin.setAttribute('aria-label', UI.forget.replace('{code}', r.code));
+      bin.addEventListener('click', () => { store.set('rooms', cleanRooms(store.get('rooms')).filter(o => o.code !== r.code)); rooms(); });
+      row.append(go, bin);
+      return row;
+    }));
+  }
+  rooms();
 
   // the pop-up over the title screen
   const open = on => { $('lobby').hidden = !on; $(on ? 'create' : 'friends').focus(); };
@@ -132,7 +161,7 @@ export function createLobby(share, play, you) {
 
   return {
     send: data => net?.send(data),
-    refresh: panel, before, leave, inRoom,
+    refresh: panel, before, leave, inRoom, rooms,
     get offered() { return offer ? $('rejoin') : null; },
   };
 }

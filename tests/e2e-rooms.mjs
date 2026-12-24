@@ -154,8 +154,29 @@ try {
   await b.evaluate(() => window.bucks.game.story.quit());
   for (const p of [a, b, c, again]) await wait(p, () => window.bucks.game.story.state?.why === 'quit');
 
+  // whoever is asked says yes on the card; a phone's shape for one of them, to look at
+  const everybody = [a, b, c, again];
+  const propose = async (from, start, look) => {
+    // nobody can start another while the last is going on
+    await from.evaluate(() => { if (window.bucks.game.modes.on) window.bucks.game.modes.stop(); });
+    await Promise.all(everybody.map(p => wait(p, () => !window.bucks.game.modes.on)));
+    const others = everybody.filter(p => p !== from);
+    await from.evaluate(start);
+    await Promise.all(others.map(p => p.waitForSelector('#invite button.go', { state: 'visible' })));
+    if (look) {
+      const was = b.viewportSize();
+      await b.setViewportSize({ width: 390, height: 740 });
+      await shoot(b, 'invite.png');
+      await b.setViewportSize({ width: 740, height: 360 });
+      await shoot(b, 'invite-wide.png');
+      await b.setViewportSize(was);
+      await shoot(from, 'asking.png');
+    }
+    await Promise.all(others.map(p => p.click('#invite button.go')));
+  };
+
   // cops and robbers: everybody is lined up in a car of their own, and can stop it
-  await c.evaluate(() => window.bucks.game.modes.cops());
+  await propose(c, () => window.bucks.game.modes.cops(), true);
   for (const p of [a, b, c, again]) await wait(p, () => window.bucks.game.modes.on && window.bucks.game.car);
   const cars = await Promise.all([a, b, c, again].map(p => p.evaluate(() => window.bucks.game.cars.indexOf(window.bucks.game.car))));
   assert.equal(new Set(cars).size, 4, `a car each: ${cars}`);
@@ -164,16 +185,15 @@ try {
   for (const p of [a, b, c, again]) await wait(p, () => window.bucks.game.modes.state?.why === 'stopped');
 
   // a getaway: everybody in the one car, and nobody else's stars
-  const everybody = [a, b, c, again];
-  await c.evaluate(() => { window.bucks.game.modes.party('getaway'); });
-  await Promise.all(everybody.map(p => wait(p, () => window.bucks.game.modes.state.kind === 'getaway' && (window.bucks.game.ride || window.bucks.game.car))));
+  await propose(c, () => window.bucks.game.modes.party('getaway'));
+  await Promise.all(everybody.map(p => wait(p, () => window.bucks.game.modes.on && window.bucks.game.modes.state.kind === 'getaway' && (window.bucks.game.modes.state.driver === window.bucks.game.share.id ? window.bucks.game.car : window.bucks.game.ride))));
   const riding = await Promise.all(everybody.map(p => p.evaluate(() => window.bucks.game.ride?.owner || 0)));
   assert.equal(riding.filter(Boolean).length, 3, `three along for the ride: ${riding}`);
   await shoot(everybody[riding.findIndex(Boolean)], 'getaway.png');
   // the rest start, and the first two to finish are chalked up in the room's list
   for (const kind of ['trifle', 'parking', 'gnome']) {
-    await a.evaluate(k => window.bucks.game.modes.party(k), kind);
-    await Promise.all(everybody.map(p => wait(p, k => window.bucks.game.modes.state.kind === k && window.bucks.game.car, kind)));
+    await propose(a, { trifle: () => window.bucks.game.modes.party('trifle'), parking: () => window.bucks.game.modes.party('parking'), gnome: () => window.bucks.game.modes.party('gnome') }[kind]);
+    await Promise.all(everybody.map(p => wait(p, k => window.bucks.game.modes.on && window.bucks.game.modes.state.kind === k && window.bucks.game.car, kind)));
     await shoot(a, `${kind}.png`);
   }
   const boss = everybody[(await Promise.all(everybody.map(p => p.evaluate(() => window.bucks.game.modes.hosting)))).indexOf(true)];
@@ -196,6 +216,15 @@ try {
   await c.click('#pause');
   const before = await c.evaluate(() => window.bucks.game.clock);
   await wait(c, t => window.bucks.game.clock !== t, before);
+  await c.click('#mainmenu');
+  await wait(c, () => !document.querySelector('#title').hidden && !window.bucks.game.share.id);
+  // the room is kept, with who was in it, and so are the wins
+  assert.match(await c.textContent('#myrooms'), /with /);
+  await shoot(c, 'myrooms.png');
+  await c.click('#myrooms .row button');
+  await wait(c, () => window.bucks.game.share.id > 0 && document.querySelector('#players').textContent.includes('👑'));
+  await c.evaluate(() => { document.querySelector('#caught').hidden = true; });
+  await c.click('#pause');
   await c.click('#mainmenu');
   await wait(c, () => !document.querySelector('#title').hidden && !window.bucks.game.share.id);
   await c.click('#friends');

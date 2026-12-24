@@ -4,6 +4,8 @@ import { SEED } from './util.js';
 import { RIVALS } from './missiondata.js';
 import { onRoadNear } from './pilot.js';
 
+/** Asking the others in the room: how long they have to say yes. */
+export const ASK = { time: 20 };
 export const RACE = { count: 3, gate: 120, r: 16, patience: 90, longest: 900 };
 export const COPS = {
   count: 3, lead: 7,                 // the robbers are away this long before the police may move

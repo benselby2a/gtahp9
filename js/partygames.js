@@ -179,7 +179,7 @@ export function createParty(game, m) {
   const bagsLeft = g => spotsOf(g).bags.filter((_, i) => !(g.bits & (1 << i)));
   /** What the driver's own device says has become of them. */
   const lost = g => { const n = m.noted(g.driver); return n && n.n === g.n && n.out ? n.out : 0; };
-  const turn = g => g.order[g.n % g.order.length];
+  const turn = g => g.order[g.go % g.order.length];
   const settle = (g, win, why) => { g.win = win; m.halt(why); };
 
   const getaway = {
